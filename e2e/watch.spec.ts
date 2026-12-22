@@ -42,3 +42,38 @@ test.describe("logged out", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 });
+
+test("videos filter by category and tag", async ({ page }) => {
+  await page.goto("/videos");
+  const card = (name: string) =>
+    page.getByRole("link", { name: new RegExp(name) }).filter({
+      visible: true,
+    });
+  await page
+    .getByRole("navigation", { name: messages.watch.category })
+    .getByRole("link", { name: "Tutorial" })
+    .click();
+  await expect(card("Coloring Lantern Street")).toBeVisible();
+  await expect(card("Behind the Pages")).toHaveCount(0);
+
+  await page
+    .getByRole("navigation", { name: messages.watch.tags })
+    .getByRole("link", { name: "#Behind the Scenes" })
+    .click();
+  await expect(card("Sketching Characters")).toHaveCount(0);
+  await expect(card("Coloring Lantern Street")).toBeVisible();
+  await expect(page).toHaveURL(/category=tutorial&tag=behind-the-scenes/);
+});
+
+test("a similar video opens with only one player alive", async ({ page }) => {
+  await page.goto(TITLE);
+  await page
+    .getByRole("region", { name: messages.watch.similar })
+    .getByRole("link", { name: /Animating Midnight Bakery Cat/ })
+    .click();
+  await expect(
+    page.locator('iframe[src*="seed-animating-midnight-bakery-cat"]'),
+  ).toBeVisible();
+  // Next keeps the old page hidden in the DOM; its player must not stay alive.
+  await expect(page.locator("iframe")).toHaveCount(1);
+});

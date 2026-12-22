@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
 import { requireUser } from "@/server/auth/require";
-import { getTitleBySlug } from "@/server/catalog/queries";
+import { getTitleBySlug, similarVideos } from "@/server/catalog/queries";
 
 export default async function TitlePage({
   params,
@@ -22,7 +22,9 @@ export default async function TitlePage({
     throw error;
   });
   if (!title) notFound();
-  if (title.type === "VIDEO") return <VideoDetails title={title} />;
+  if (title.type === "VIDEO") {
+    return <VideoDetails title={title} similar={await similarVideos(title)} />;
+  }
 
   return (
     <article className="mx-auto max-w-6xl px-4 pt-8 md:px-8">

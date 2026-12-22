@@ -5,9 +5,11 @@ import { seed } from "../../../prisma/seed-core";
 import { cleanDatabase } from "../../../test/clean-database";
 import {
   getChapter,
-  listGenres,
   getTitleBySlug,
+  listCategories,
+  listGenres,
   listTitles,
+  similarVideos,
   searchTitles,
 } from "./queries";
 
@@ -266,5 +268,52 @@ describe("a video", () => {
       data: { status: "FAILED" },
     });
     expect((await getTitleBySlug("behind-the-pages"))?.videoId).toBeNull();
+  });
+});
+
+describe("video filters and suggestions", () => {
+  beforeAll(async () => {
+    await cleanDatabase(db);
+    await seed(db);
+  });
+
+  it("filters videos by category and tag together", async () => {
+    const both = await listTitles({
+      type: "VIDEO",
+      category: "tutorial",
+      genre: "behind-the-scenes",
+    });
+    expect(slugsOf(both)).toEqual(["coloring-lantern-street"]);
+  });
+
+  it("lists only categories with a visible video", async () => {
+    await db.category.create({ data: { name: "Empty", slug: "empty" } });
+    expect((await listCategories()).map((c) => c.slug)).toEqual([
+      "behind-the-scenes",
+      "tutorial",
+      "vlog",
+    ]);
+  });
+
+  it("lists the tags of one category's videos", async () => {
+    const tags = await listGenres({ type: "VIDEO", category: "vlog" });
+    expect(tags.map((t) => t.slug)).toEqual(["slice-of-life"]);
+  });
+
+  it("suggests visible videos that share a tag or the category", async () => {
+    const current = await getTitleBySlug("behind-the-pages");
+    const slugs = async () =>
+      (await similarVideos(current!)).map((t) => t.slug);
+    // Both share the tag; the one in the same category comes first.
+    expect(await slugs()).toEqual([
+      "animating-midnight-bakery-cat",
+      "coloring-lantern-street",
+    ]);
+
+    await db.title.update({
+      where: { slug: "coloring-lantern-street" },
+      data: { status: "DRAFT" },
+    });
+    expect(await slugs()).toEqual(["animating-midnight-bakery-cat"]);
   });
 });

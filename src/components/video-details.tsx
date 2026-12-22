@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { VideoCard } from "@/components/cover-card";
 import { SaveWatchProgress } from "@/components/save-watch-progress";
 import { Badge } from "@/components/ui/badge";
 import { VideoPlayer } from "@/components/video-player";
-import type { TitleDetail } from "@/lib/catalog-schemas";
+import { toCardTitle } from "@/lib/card-title";
+import type { TitleDetail, TitleSummary } from "@/lib/catalog-schemas";
 import { formatDuration } from "@/lib/format-duration";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
@@ -11,7 +13,13 @@ import { getVideoService } from "@/server/video";
 const LINK_CLASS = "rounded-md hover:opacity-80";
 
 /** The page of one video: the player, then what it is. */
-export function VideoDetails({ title }: { title: TitleDetail }) {
+export function VideoDetails({
+  title,
+  similar,
+}: {
+  title: TitleDetail;
+  similar: TitleSummary[];
+}) {
   return (
     <article className="mx-auto flex max-w-4xl flex-col gap-4 px-4 pt-6 md:px-8">
       {title.videoId ? (
@@ -73,6 +81,24 @@ export function VideoDetails({ title }: { title: TitleDetail }) {
         <p className="text-sm text-muted-foreground">
           {messages.titleDetail.rights}: {title.rightsNote}
         </p>
+      ) : null}
+
+      {similar.length > 0 ? (
+        <section aria-labelledby="similar-heading" className="mt-8">
+          <h2
+            id="similar-heading"
+            className="mb-4 font-heading text-2xl font-semibold"
+          >
+            {messages.watch.similar}
+          </h2>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+            {similar.map((video) => (
+              <li key={video.slug} className="min-w-0">
+                <VideoCard title={toCardTitle(video)} />
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
     </article>
   );

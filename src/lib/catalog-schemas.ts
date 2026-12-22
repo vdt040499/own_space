@@ -17,6 +17,8 @@ const limit = z.int().min(1).max(PAGE_SIZE.max).default(PAGE_SIZE.default);
 export const listTitlesInput = z.object({
   type: z.enum(["COMIC", "VIDEO"]).optional(),
   genre: slug.optional(),
+  /** Videos only have one. */
+  category: slug.optional(),
   cursor: cursor.optional(),
   limit,
 });
