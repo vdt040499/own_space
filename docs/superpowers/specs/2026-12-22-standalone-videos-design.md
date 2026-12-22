@@ -1,6 +1,6 @@
 # Standalone videos with a category and tags
 
-Status: waiting for the owner's approval.
+Status: approved and built (local video driver; the live Bunny check is pending).
 Replaces the `Episode` parts of `2026-12-22-comic-video-site-design.md` and of
 the Phase 5 plan. To be built before Phase 5 Task 6 (live Bunny check).
 

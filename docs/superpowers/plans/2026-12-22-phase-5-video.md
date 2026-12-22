@@ -1,5 +1,9 @@
 # Phase 5: Video Implementation Plan
 
+> **Changed:** videos are no longer episodes of a series. The `Episode` parts of
+> Tasks 2, 4 and 5 were replaced by
+> [2026-12-22-standalone-videos.md](2026-12-22-standalone-videos.md). Task 6 still applies.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The owner uploads an episode from `/admin`, it becomes `READY` without manual work even if every webhook is missed, and logged-in friends watch it in Bunny's player on our domain only.

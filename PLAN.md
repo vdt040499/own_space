@@ -55,7 +55,8 @@ Processing runs in the background in the Node process and is safe to run again. 
 | `Genre`, `TitleGenre` | name, slug, many-to-many link |
 | `Chapter` | titleId, number (decimal), name, status, error, publishedAt; unique (titleId, number) |
 | `Page` | chapterId, position, imageKey, width, height; unique (chapterId, position) |
-| `Episode` | titleId, number, name, bunnyVideoId, durationSec, status, error, publishedAt; unique (titleId, number) |
+| `Category` | name, slug; one per video title (`Title.categoryId`) |
+| `Video` | titleId (unique), bunnyVideoId, durationSec, status, error; the one file of a video title |
 
 **Status:** `DRAFT` → `PROCESSING` → `READY` → `PUBLISHED`, or `FAILED` with an error message.
 
@@ -147,7 +148,8 @@ Checked with the `local` storage driver (`e2e/admin-comics.spec.ts`) and, on 202
 ### Phase 5: Video
 - [ ] `VideoService`: create, signed upload, get status, delete
 - [ ] Webhook endpoint, "Refresh status" button and a periodic recheck of videos stuck in `PROCESSING`
-- [ ] Video details and watch pages with the Bunny embedded player
+- [ ] Video pages with the Bunny embedded player, one file per video
+- [ ] Video categories, tag filters and similar-video suggestions
 - [ ] Restrict playback to our domain
 
 **Done when:** an uploaded video becomes `READY` without manual work, even if the webhook is missed.
