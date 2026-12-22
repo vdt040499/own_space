@@ -57,6 +57,9 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
       // Never the owner's real storage, whatever .env says.
       STORAGE_DRIVER: "local",
+      // Never the owner's Bunny library. Check often, so tests do not wait.
+      VIDEO_DRIVER: "local",
+      VIDEO_RECHECK_SECONDS: "1",
       APP_ORIGIN: ORIGIN,
       NEXT_PUBLIC_CDN_URL: CDN_URL,
       NEXT_DIST_DIR: ".next-e2e",

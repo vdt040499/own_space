@@ -50,3 +50,4 @@ npm-debug.log*
 
 # Files written by the local storage driver (development only)
 /.dev-storage/
+/.dev-video/

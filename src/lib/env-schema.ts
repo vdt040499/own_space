@@ -13,6 +13,20 @@ const required = <T extends z.ZodType>(schema: T) =>
 export const STORAGE_DRIVERS = ["local", "b2"] as const;
 export type StorageDriverName = (typeof STORAGE_DRIVERS)[number];
 
+/** Which video provider to use. `local` is for development and tests only. */
+export const VIDEO_DRIVERS = ["local", "bunny"] as const;
+export type VideoDriverName = (typeof VIDEO_DRIVERS)[number];
+
+/** Variables that must be set when VIDEO_DRIVER is `bunny`. */
+export const BUNNY_VARIABLES = [
+  "BUNNY_LIBRARY_ID",
+  "BUNNY_API_KEY",
+  "BUNNY_WEBHOOK_SECRET",
+  "BUNNY_TOKEN_KEY",
+] as const;
+
+const DEFAULT_VIDEO_RECHECK_SECONDS = 60;
+
 /** Variables that must be set when STORAGE_DRIVER is `b2`. */
 export const B2_VARIABLES = [
   "B2_ENDPOINT",
@@ -26,8 +40,8 @@ export const B2_VARIABLES = [
 const optionalText = z.preprocess(emptyAsMissing, z.string().optional());
 
 /**
- * Server environment required in the current phase. Bunny variables are
- * added in the phase that uses them (5).
+ * Server environment. The B2 and Bunny values are needed only when their
+ * driver is chosen.
  */
 export const serverEnvSchema = z
   .object({
@@ -56,6 +70,25 @@ export const serverEnvSchema = z
     B2_APPLICATION_KEY: optionalText,
     B2_PRIVATE_BUCKET: optionalText,
     B2_PUBLIC_BUCKET: optionalText,
+    VIDEO_DRIVER: z.preprocess(
+      emptyAsMissing,
+      z
+        .enum(VIDEO_DRIVERS, { error: "must be local or bunny" })
+        .default("local"),
+    ),
+    BUNNY_LIBRARY_ID: optionalText,
+    BUNNY_API_KEY: optionalText,
+    BUNNY_WEBHOOK_SECRET: optionalText,
+    BUNNY_TOKEN_KEY: optionalText,
+    /** How often stuck videos are checked against the provider. */
+    VIDEO_RECHECK_SECONDS: z.preprocess(
+      emptyAsMissing,
+      z.coerce
+        .number({ error: "must be a number" })
+        .int()
+        .min(1, { error: "must be at least 1" })
+        .default(DEFAULT_VIDEO_RECHECK_SECONDS),
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === "local" && env.NODE_ENV === "production") {
@@ -65,15 +98,29 @@ export const serverEnvSchema = z
         message: "must be b2 in production",
       });
     }
-    if (env.STORAGE_DRIVER !== "b2") return;
-    for (const name of B2_VARIABLES) {
-      if (env[name] === undefined) {
-        ctx.addIssue({
-          code: "custom",
-          path: [name],
-          message: "is required when STORAGE_DRIVER is b2",
-        });
+    if (env.VIDEO_DRIVER === "local" && env.NODE_ENV === "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["VIDEO_DRIVER"],
+        message: "must be bunny in production",
+      });
+    }
+    const require = (names: readonly (keyof typeof env)[], when: string) => {
+      for (const name of names) {
+        if (env[name] === undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: [name],
+            message: `is required when ${when}`,
+          });
+        }
       }
+    };
+    if (env.STORAGE_DRIVER === "b2") {
+      require(B2_VARIABLES, "STORAGE_DRIVER is b2");
+    }
+    if (env.VIDEO_DRIVER === "bunny") {
+      require(BUNNY_VARIABLES, "VIDEO_DRIVER is bunny");
     }
   });
 

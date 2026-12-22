@@ -1,0 +1,151 @@
+import { createHash, createHmac } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { createBunnyDriver } from "./bunny-driver";
+import { VideoError } from "./types";
+
+const CONFIG = {
+  libraryId: "123",
+  apiKey: "API-KEY",
+  webhookSecret: "READ-ONLY",
+  tokenKey: "TOKEN-KEY",
+};
+const NOW = new Date("2026-01-01T00:00:00Z");
+const NO_WAIT = { retryDelayMs: 0 };
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+function fake(respond: (call: Request) => Response) {
+  const calls: Request[] = [];
+  const impl = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    calls.push(request.clone() as Request);
+    return respond(request);
+  };
+  return { impl: impl as typeof fetch, calls };
+}
+
+const driver = (impl?: typeof fetch) =>
+  createBunnyDriver(CONFIG, impl, NO_WAIT);
+
+describe("signUpload", () => {
+  it("signs an upload without exposing the key", () => {
+    const { endpoint, headers } = driver().signUpload("vid", NOW);
+    const expire = String(NOW.getTime() / 1000 + 86400);
+    expect(endpoint).toBe("https://video.bunnycdn.com/tusupload");
+    expect(headers).toEqual({
+      AuthorizationSignature: sha(`123API-KEY${expire}vid`),
+      AuthorizationExpire: expire,
+      LibraryId: "123",
+      VideoId: "vid",
+    });
+  });
+});
+
+describe("API calls", () => {
+  it("creates a video with the key in the header", async () => {
+    const { impl, calls } = fake(() => Response.json({ guid: "new-id" }));
+    expect(await driver(impl).create("Title - 1")).toBe("new-id");
+    expect(calls[0]?.url).toBe("https://video.bunnycdn.com/library/123/videos");
+    expect(calls[0]?.method).toBe("POST");
+    expect(calls[0]?.headers.get("AccessKey")).toBe("API-KEY");
+    expect(await calls[0]?.json()).toEqual({ title: "Title - 1" });
+  });
+
+  it.each([
+    [0, { state: "waiting" }],
+    [1, { state: "processing" }],
+    [2, { state: "processing" }],
+    [3, { state: "processing" }],
+    [4, { state: "ready", durationSec: 90 }],
+    [5, { state: "failed", code: "encode_failed" }],
+    [6, { state: "failed", code: "upload_failed" }],
+    [7, { state: "processing" }],
+    [8, { state: "processing" }],
+    [99, { state: "processing" }],
+  ])("maps API status %i", async (status, expected) => {
+    const { impl } = fake(() =>
+      Response.json({ guid: "vid", status, length: 90 }),
+    );
+    expect(await driver(impl).get("vid")).toEqual(expected);
+  });
+
+  it("gives null for a missing video and accepts deleting one", async () => {
+    const { impl } = fake(() => new Response(null, { status: 404 }));
+    expect(await driver(impl).get("vid")).toBeNull();
+    await expect(driver(impl).delete("vid")).resolves.toBeUndefined();
+  });
+
+  it("retries a busy or unreachable API, then gives up", async () => {
+    let attempt = 0;
+    const flaky = fake(() => {
+      if (++attempt === 1) throw new TypeError("network");
+      return new Response(null, { status: 503 });
+    });
+    await expect(driver(flaky.impl).get("vid")).rejects.toThrow(VideoError);
+    expect(flaky.calls).toHaveLength(3);
+  });
+
+  it("does not retry a refusal", async () => {
+    const denied = fake(() => new Response(null, { status: 401 }));
+    await expect(driver(denied.impl).get("vid")).rejects.toThrow(VideoError);
+    expect(denied.calls).toHaveLength(1);
+  });
+
+  it("never retries create, which could make a second video", async () => {
+    const busy = fake(() => new Response(null, { status: 503 }));
+    await expect(driver(busy.impl).create("t")).rejects.toThrow(VideoError);
+    expect(busy.calls).toHaveLength(1);
+  });
+
+  it("rejects an answer that is not what the API documents", async () => {
+    const { impl } = fake(() => Response.json({ nope: true }));
+    await expect(driver(impl).get("vid")).rejects.toThrow(VideoError);
+  });
+});
+
+describe("embedUrl", () => {
+  it("signs an expiring token and leaks no secret", () => {
+    const url = new URL(driver().embedUrl("vid", NOW));
+    const expires = NOW.getTime() / 1000 + 6 * 3600;
+    expect(url.origin + url.pathname).toBe(
+      "https://player.mediadelivery.net/embed/123/vid",
+    );
+    expect(url.searchParams.get("token")).toBe(sha(`TOKEN-KEYvid${expires}`));
+    expect(url.searchParams.get("expires")).toBe(String(expires));
+    expect(url.searchParams.get("rememberPosition")).toBe("true");
+    for (const secret of ["API-KEY", "TOKEN-KEY", "READ-ONLY"]) {
+      expect(url.toString()).not.toContain(secret);
+    }
+  });
+});
+
+describe("readWebhook", () => {
+  const sign = (body: string) =>
+    new Headers({
+      "x-bunnystream-signature": createHmac("sha256", "READ-ONLY")
+        .update(body)
+        .digest("hex"),
+    });
+  const body = JSON.stringify({ VideoLibraryId: 123, VideoGuid: "vid" });
+
+  it("accepts an authentic event", () => {
+    expect(driver().readWebhook(body, sign(body))).toEqual({ videoId: "vid" });
+  });
+
+  it.each([
+    ["a changed body", `${body} `, sign(body)],
+    ["a missing signature", body, new Headers()],
+    [
+      "a short signature",
+      body,
+      new Headers({ "x-bunnystream-signature": "ab" }),
+    ],
+    ["a signed body that is not JSON", "hello", sign("hello")],
+  ])("refuses %s", (_name, raw, headers) => {
+    expect(driver().readWebhook(raw, headers)).toBeNull();
+  });
+
+  it("refuses an event for another library", () => {
+    const other = JSON.stringify({ VideoLibraryId: 9, VideoGuid: "vid" });
+    expect(driver().readWebhook(other, sign(other))).toBeNull();
+  });
+});
