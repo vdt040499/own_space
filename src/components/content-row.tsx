@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CoverCard, VideoCard } from "@/components/cover-card";
 import { EmptyState } from "@/components/empty-state";
-import type { HomeRow } from "@/lib/placeholder/titles";
+import type { CardTitle, HomeRow } from "@/lib/card-title";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/vi";
 
@@ -19,10 +19,12 @@ type ContentRowProps = {
   row: HomeRow;
   /** Where "Xem tất cả" goes. */
   seeAllHref: string;
+  /** Overrides each card's link target. */
+  getHref?: (item: CardTitle) => string;
 };
 
 /** A titled, horizontally scrolling list of cards. */
-export function ContentRow({ row, seeAllHref }: ContentRowProps) {
+export function ContentRow({ row, seeAllHref, getHref }: ContentRowProps) {
   const variant = row.variant ?? "cover";
   const headingId = `row-${row.id}`;
   const Card = variant === "video" ? VideoCard : CoverCard;
@@ -53,7 +55,7 @@ export function ContentRow({ row, seeAllHref }: ContentRowProps) {
               key={item.slug}
               className={cn("shrink-0 snap-start", ROW_ITEM_WIDTH[variant])}
             >
-              <Card title={item} />
+              <Card title={item} href={getHref?.(item)} />
             </li>
           ))}
         </ul>

@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { messages } from "../src/messages/vi";
 
 const MOBILE_NAV_MAX_WIDTH = 767;
-const LONG_TITLE = "Người Gác Hải Đăng";
+const LONG_TITLE =
+  "The Lantern Keepers' Long Winter Journey Across the Silent Sea";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");

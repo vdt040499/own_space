@@ -18,6 +18,26 @@ export const messages = {
     seeAll: "Xem tất cả",
     emptyRow: "Chưa có nội dung nào ở đây.",
   },
+  browse: {
+    title: "Duyệt",
+    typeAll: "Tất cả",
+    typeComic: "Truyện",
+    typeVideo: "Video",
+    genre: "Thể loại",
+    nextPage: "Trang sau",
+    empty: "Không có nội dung phù hợp.",
+  },
+  search: {
+    title: "Tìm kiếm",
+    label: "Tên truyện hoặc video",
+    submit: "Tìm",
+    prompt: "Nhập tên truyện hoặc video để tìm kiếm.",
+    noResults: "Không tìm thấy kết quả nào.",
+  },
+  notFound: {
+    title: "Không tìm thấy trang này.",
+    back: "Về trang chủ",
+  },
   title: {
     chapter: "Chương",
     episode: "Tập",

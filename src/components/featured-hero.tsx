@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { PlaceholderCover } from "@/components/placeholder-cover";
+import { TitleCover } from "@/components/title-cover";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import type { CardTitle } from "@/lib/placeholder/titles";
+import type { CardTitle } from "@/lib/card-title";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/vi";
@@ -24,9 +24,8 @@ export function FeaturedHero({ title }: FeaturedHeroProps) {
     <section className="relative isolate overflow-hidden">
       {/* Blurred cover as the "screen glow"; decorative. */}
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        <PlaceholderCover
-          seed={title.slug}
-          label=""
+        <TitleCover
+          title={{ ...title, name: "" }}
           ratio="2:3"
           className="scale-125 opacity-70 blur-3xl"
         />
@@ -36,11 +35,7 @@ export function FeaturedHero({ title }: FeaturedHeroProps) {
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-10 pb-12 sm:flex-row sm:items-end md:gap-10 md:px-8 md:pt-16 md:pb-16">
         <div className="w-36 shrink-0 overflow-hidden rounded-md shadow-2xl ring-1 shadow-black/60 ring-white/10 sm:w-48 md:w-60">
           <div className="aspect-[2/3]">
-            <PlaceholderCover
-              seed={title.slug}
-              label={title.name}
-              ratio="2:3"
-            />
+            <TitleCover title={title} ratio="2:3" />
           </div>
         </div>
 
@@ -49,9 +44,11 @@ export function FeaturedHero({ title }: FeaturedHeroProps) {
             {title.name}
           </h1>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>
-              {unit} {title.latestNumber}
-            </span>
+            {title.latestNumber !== null ? (
+              <span>
+                {unit} {title.latestNumber}
+              </span>
+            ) : null}
             {genre ? <Badge variant="secondary">{genre}</Badge> : null}
           </div>
           <p className="mt-4 line-clamp-3 max-w-prose text-base leading-relaxed text-foreground/85">
