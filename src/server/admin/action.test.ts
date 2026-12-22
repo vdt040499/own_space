@@ -103,4 +103,13 @@ describe("adminAction", () => {
     await adminAction(schema, handler)(undefined, form);
     expect(handler).toHaveBeenCalledWith({ name: "Harbor" }, admin);
   });
+
+  it("reads FormData passed as the only argument (plain form action)", async () => {
+    findSessionUser.mockResolvedValue(admin);
+    const handler = vi.fn(async () => ({ ok: true as const, data: null }));
+    const form = new FormData();
+    form.append("name", "Harbor");
+    await adminAction(schema, handler)(form);
+    expect(handler).toHaveBeenCalledWith({ name: "Harbor" }, admin);
+  });
 });

@@ -3,6 +3,11 @@
  * titles, characters or cover art (project content rules).
  */
 
+import { slugify } from "../src/lib/slug";
+
+// App code imports slugify from src/lib/slug; keep the seed's old import path working.
+export { slugify };
+
 export const SEED_RIGHTS_NOTE = "Original work by Own Space (sample data)";
 
 /** Newest seed title gets this date; each next one is a day older. */
@@ -51,15 +56,6 @@ export type SeedTitle = {
   episodes: number;
   publishedAt: Date;
 };
-
-/** Kebab-case slug: lowercase, apostrophes dropped, other symbols become "-". */
-export function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 /** Chapters 1..count, all published. `pageCounts` fixes pages for chosen chapters. */
 function published(

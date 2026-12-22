@@ -1,0 +1,75 @@
+import { z } from "zod";
+import { MAX_UPLOAD_BYTES } from "./image-limits";
+import { slug } from "./catalog-schemas";
+
+const NAME_MAX_LENGTH = 200;
+const GENRE_NAME_MAX_LENGTH = 50;
+const DESCRIPTION_MAX_LENGTH = 2000;
+const RIGHTS_NOTE_MAX_LENGTH = 300;
+const FILE_NAME_MAX_LENGTH = 255;
+const KEY_MAX_LENGTH = 1024;
+
+/** A form sends "" for an empty field; treat it as not set. */
+const blankAsUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+/** A form sends one value as a string and several as an array. */
+const asList = (value: unknown) =>
+  value === undefined || value === ""
+    ? []
+    : Array.isArray(value)
+      ? value
+      : [value];
+
+/** "true" and "false" from a form field. */
+const asBoolean = (value: unknown) =>
+  value === "true" ? true : value === "false" ? false : value;
+
+export const idInput = z.object({ id: z.string().min(1) });
+
+export const genreInput = z.object({
+  name: z.string().trim().min(1).max(GENRE_NAME_MAX_LENGTH),
+});
+export const renameGenreInput = genreInput.extend({ id: z.string().min(1) });
+export type GenreInput = z.output<typeof genreInput>;
+
+export const AGE_RATINGS = ["ALL", "AGE_13", "AGE_16", "AGE_18"] as const;
+
+export const titleInput = z.object({
+  type: z.enum(["COMIC", "VIDEO"]),
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  slug: z.preprocess(blankAsUndefined, slug.optional()),
+  description: z.string().trim().max(DESCRIPTION_MAX_LENGTH).default(""),
+  genreSlugs: z.preprocess(asList, z.array(slug)),
+  ageRating: z.preprocess(blankAsUndefined, z.enum(AGE_RATINGS).optional()),
+  rightsNote: z.preprocess(
+    blankAsUndefined,
+    z.string().trim().max(RIGHTS_NOTE_MAX_LENGTH).optional(),
+  ),
+});
+export type TitleInput = z.output<typeof titleInput>;
+
+export const updateTitleInput = titleInput.extend({ id: z.string().min(1) });
+
+export const publishInput = z.object({
+  id: z.string().min(1),
+  published: z.preprocess(asBoolean, z.boolean()),
+});
+
+/** What the browser says about a file before it uploads (checked again later). */
+export const uploadFileInfo = z.object({
+  name: z.string().min(1).max(FILE_NAME_MAX_LENGTH),
+  size: z.int().min(1).max(MAX_UPLOAD_BYTES),
+  type: z.enum(["image/jpeg", "image/png", "image/webp"]),
+});
+export type UploadFileInfo = z.output<typeof uploadFileInfo>;
+
+export const coverUploadInput = z.object({
+  titleId: z.string().min(1),
+  file: uploadFileInfo,
+});
+
+export const coverProcessInput = z.object({
+  titleId: z.string().min(1),
+  key: z.string().min(1).max(KEY_MAX_LENGTH),
+});

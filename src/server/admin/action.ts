@@ -23,8 +23,8 @@ function formDataToObject(form: FormData): Record<string, unknown> {
  * the ADMIN check and the input check cannot be forgotten.
  *
  * The result can be called directly (`action(input)`) or used as a form
- * action with `useActionState` (`action(previousState, formData)`); when the
- * second argument is FormData, that is the input.
+ * action with `useActionState` (`action(previousState, formData)`); when
+ * either argument is FormData, that is the input.
  *
  * The role check runs first: a READER never reaches the input check or the
  * handler (`forbidden()` throws, giving a 403).
@@ -35,7 +35,13 @@ export function adminAction<S extends z.ZodType, T>(
 ): (first: unknown, second?: unknown) => Promise<ActionResult<T>> {
   return async (first, second) => {
     const user = await requireAdmin();
-    const raw = second instanceof FormData ? formDataToObject(second) : first;
+    const form =
+      second instanceof FormData
+        ? second
+        : first instanceof FormData
+          ? first
+          : null;
+    const raw = form ? formDataToObject(form) : first;
 
     const parsed = schema.safeParse(raw);
     if (!parsed.success) {
