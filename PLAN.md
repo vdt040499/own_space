@@ -81,11 +81,11 @@ Mood: a dark cinema with bright cover art. The covers bring the color and the in
 ## 5. Phases
 
 ### Phase 0: Foundation
-- [ ] Create one Next.js app with strict TypeScript
-- [ ] Add Docker Compose with PostgreSQL for local development
-- [ ] Add linting, formatting and a Vitest setup
-- [ ] Add environment validation that fails at startup when a value is missing
-- [ ] Add a CI workflow for lint, type check and tests
+- [x] Create one Next.js app with strict TypeScript
+- [x] Add Docker Compose with PostgreSQL for local development
+- [x] Add linting, formatting and a Vitest setup
+- [x] Add environment validation that fails at startup when a value is missing
+- [x] Add a CI workflow for lint, type check and tests
 
 **Done when:** one command starts everything, `/health` returns OK, and CI commands pass locally.
 
