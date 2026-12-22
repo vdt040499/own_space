@@ -83,6 +83,8 @@ Only `NEXT_PUBLIC_CDN_URL` reaches the browser. It is built into the app, so bui
 NEXT_PUBLIC_CDN_URL=https://f004.backblazeb2.com/file/<public bucket>
 ```
 
+The S3-style address, `https://s3.<region>.backblazeb2.com/<public bucket>`, also serves public files without a CDN (checked in the live check).
+
 **With Cloudflare** in front ([full steps](https://www.backblaze.com/docs/cloud-storage-deliver-public-backblaze-b2-content-through-cloudflare-cdn)):
 
 1. A proxied CNAME, such as `img.your-site.example`, pointing at the friendly URL's host.

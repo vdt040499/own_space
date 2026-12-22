@@ -135,14 +135,14 @@ Running it again for the same email changes the password and signs that user out
 
 ### Phase 4: Admin comics
 - [x] Admin screens for titles, genres and chapters, with the `ADMIN` check on every action
-- [ ] B2 upload with signed PUT URLs, progress, retry and drag-to-reorder
+- [x] B2 upload with signed PUT URLs, progress, retry and drag-to-reorder
 - [x] B2 setup guide: CORS rules for browser uploads, lifecycle rule for old file versions, app key limited to the two buckets
 - [x] Image validation (real size and type) and WebP conversion with `sharp`
 - [x] "Retry" for failed chapters and an error message on the admin screen
 
 **Done when:** the owner publishes a 30-page chapter from the browser, a `READER` gets 403 on admin actions, and a fake image file is rejected.
 
-Checked with the `local` storage driver (`e2e/admin-comics.spec.ts`). **Still open:** the live check against real B2 (`docs/b2-setup.md` section 7), so the B2 upload task is not ticked. `STORAGE_DRIVER` is `local` by default outside production; production requires `b2`.
+Checked with the `local` storage driver (`e2e/admin-comics.spec.ts`) and, on 2026-12-22, from the browser against real B2 with a 41-page chapter (`docs/b2-setup.md` section 7). `STORAGE_DRIVER` is `local` by default outside production; production requires `b2`. Before going live: add the site's origin to the CORS rule and set the lifecycle rules.
 
 ### Phase 5: Video
 - [ ] `VideoService`: create, signed upload, get status, delete
