@@ -31,3 +31,31 @@ export function uploadFile(
     request.send(file);
   });
 }
+
+/**
+ * Runs tasks with at most `concurrency` in flight, starting them in order. A
+ * task that fails does not stop the others.
+ *
+ * @returns The indices of the failed tasks, ascending.
+ */
+export async function runQueue(
+  tasks: readonly (() => Promise<void>)[],
+  concurrency: number,
+): Promise<{ failed: number[] }> {
+  const failed: number[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < tasks.length) {
+      const index = next++;
+      try {
+        await tasks[index]!();
+      } catch {
+        failed.push(index);
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, tasks.length) }, worker),
+  );
+  return { failed: failed.sort((a, b) => a - b) };
+}

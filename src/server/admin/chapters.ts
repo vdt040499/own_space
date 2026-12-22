@@ -56,8 +56,9 @@ export async function createChapter(
   input: ChapterInput,
   db: PrismaClient,
 ): Promise<ActionResult<{ id: string }>> {
+  // Videos have episodes, not chapters.
   const title = await db.title.findUnique({
-    where: { id: input.titleId },
+    where: { id: input.titleId, type: "COMIC" },
     select: { id: true },
   });
   if (!title) return { ok: false, error: "not_found" };

@@ -48,6 +48,15 @@ async function makeChapter(
 const deps = () => ({ db, enqueue });
 
 describe("createChapter", () => {
+  it("refuses a video title, which has episodes instead", async () => {
+    const video = await db.title.create({
+      data: { type: "VIDEO", name: "V", slug: "v" },
+    });
+    expect(
+      await createChapter({ titleId: video.id, number: 1 }, db),
+    ).toMatchObject({ ok: false, error: "not_found" });
+  });
+
   it("creates a DRAFT and stores a decimal number", async () => {
     const title = await makeTitle();
     const result = await createChapter({ titleId: title.id, number: 12.5 }, db);

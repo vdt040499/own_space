@@ -29,6 +29,13 @@ type ReaderProps = {
   chapter: ChapterWithPages;
   /** Every visible chapter number of the title, ascending. */
   chapterNumbers: number[];
+  /**
+   * "preview" is the admin's look before publishing: no progress is saved and
+   * there is no chapter navigation.
+   */
+  mode?: "read" | "preview";
+  /** Where the back arrow goes; the title page by default. */
+  backHref?: string;
 };
 
 const TYPING_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
@@ -76,7 +83,13 @@ function ChapterNavButton({
 }
 
 /** Full-screen vertical reader for one chapter. */
-export function Reader({ chapter, chapterNumbers }: ReaderProps) {
+export function Reader({
+  chapter,
+  chapterNumbers,
+  mode = "read",
+  backHref,
+}: ReaderProps) {
+  const preview = mode === "preview";
   const router = useRouter();
   const width = useReaderWidth();
   const columnRef = useRef<HTMLDivElement>(null);
@@ -150,6 +163,7 @@ export function Reader({ chapter, chapterNumbers }: ReaderProps) {
       });
     };
     const scheduleSave = () => {
+      if (preview) return;
       saveTimer ??= setTimeout(save, READER_PROGRESS_SAVE_MS);
     };
 
@@ -174,7 +188,7 @@ export function Reader({ chapter, chapterNumbers }: ReaderProps) {
       cancelAnimationFrame(frame);
       if (saveTimer) clearTimeout(saveTimer);
     };
-  }, [titleSlug, titleName, number, pages.length]);
+  }, [titleSlug, titleName, number, pages.length, preview]);
 
   // Keyboard: arrows change chapter; Tab brings the bars back for keyboard users.
   const onKeyDown = useCallback(
@@ -212,8 +226,12 @@ export function Reader({ chapter, chapterNumbers }: ReaderProps) {
       >
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-2">
           <Link
-            href={routes.title(titleSlug)}
-            aria-label={messages.reader.back}
+            href={backHref ?? routes.title(titleSlug)}
+            aria-label={
+              preview
+                ? messages.admin.chapters.backToChapter
+                : messages.reader.back
+            }
             className="grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             <ArrowLeft className="size-5" aria-hidden="true" />
@@ -224,13 +242,15 @@ export function Reader({ chapter, chapterNumbers }: ReaderProps) {
               {messages.title.chapter} {number}
             </h1>
           </div>
-          <ChapterSheet
-            slug={titleSlug}
-            chapterNumbers={chapterNumbers}
-            current={number}
-            open={sheetOpen}
-            onOpenChange={setSheetOpen}
-          />
+          {preview ? null : (
+            <ChapterSheet
+              slug={titleSlug}
+              chapterNumbers={chapterNumbers}
+              current={number}
+              open={sheetOpen}
+              onOpenChange={setSheetOpen}
+            />
+          )}
         </div>
       </header>
 
@@ -257,7 +277,7 @@ export function Reader({ chapter, chapterNumbers }: ReaderProps) {
 
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-4 pt-10 pb-32 text-center">
           <p className="font-heading text-xl">{messages.reader.endOfChapter}</p>
-          {nextHref ? (
+          {preview ? null : nextHref ? (
             <Link href={nextHref} className={buttonVariants({ size: "lg" })}>
               {messages.reader.nextChapter}
             </Link>
@@ -269,29 +289,31 @@ export function Reader({ chapter, chapterNumbers }: ReaderProps) {
         </div>
       </div>
 
-      <nav
-        inert={!barsVisible}
-        aria-label={messages.reader.controls}
-        className={cn(
-          barBase,
-          "bottom-0 border-t border-border pb-[env(safe-area-inset-bottom)]",
-          !barsVisible && "translate-y-full",
-        )}
-      >
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-2 px-2">
-          <ChapterNavButton
-            href={prevHref}
-            label={messages.reader.prevChapter}
-            icon={<ChevronLeft className="size-5" aria-hidden="true" />}
-          />
-          <WidthSetting />
-          <ChapterNavButton
-            href={nextHref}
-            label={messages.reader.nextChapter}
-            icon={<ChevronRight className="size-5" aria-hidden="true" />}
-          />
-        </div>
-      </nav>
+      {preview ? null : (
+        <nav
+          inert={!barsVisible}
+          aria-label={messages.reader.controls}
+          className={cn(
+            barBase,
+            "bottom-0 border-t border-border pb-[env(safe-area-inset-bottom)]",
+            !barsVisible && "translate-y-full",
+          )}
+        >
+          <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-2 px-2">
+            <ChapterNavButton
+              href={prevHref}
+              label={messages.reader.prevChapter}
+              icon={<ChevronLeft className="size-5" aria-hidden="true" />}
+            />
+            <WidthSetting />
+            <ChapterNavButton
+              href={nextHref}
+              label={messages.reader.nextChapter}
+              icon={<ChevronRight className="size-5" aria-hidden="true" />}
+            />
+          </div>
+        </nav>
+      )}
     </>
   );
 }
