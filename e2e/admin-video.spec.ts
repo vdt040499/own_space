@@ -6,6 +6,9 @@ const { admin } = messages;
 /** The local provider "encodes" for 3 s and the server checks every second. */
 const READY_TIMEOUT_MS = 30_000;
 
+// Each test creates a title first, so the wait for READY needs room of its own.
+test.describe.configure({ timeout: 90_000 });
+
 const fixture = (name: string) => `${FIXTURES_DIR}/${name}`;
 
 /** Next keeps the page you came from in the DOM, hidden, so match what shows. */
