@@ -1,0 +1,61 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { VideoError } from "@/server/video/types";
+
+const readWebhook = vi.fn();
+vi.mock("next/server", () => ({ connection: async () => undefined }));
+const sync = vi.fn();
+
+vi.mock("@/server/db/client", () => ({ db: {} }));
+vi.mock("@/server/video", () => ({
+  getVideoService: () => ({ readWebhook }),
+}));
+vi.mock("@/server/jobs/episode-sync", () => ({
+  syncEpisodeByVideoId: (...args: unknown[]) => sync(...args),
+}));
+
+import { POST } from "./route";
+
+const post = (body = "{}", headers: Record<string, string> = {}) =>
+  POST(
+    new Request("http://localhost/api/bunny-webhook", {
+      method: "POST",
+      body,
+      headers,
+    }),
+  );
+
+beforeEach(() => {
+  readWebhook.mockReset().mockReturnValue({ videoId: "vid" });
+  sync.mockReset().mockResolvedValue("READY");
+});
+
+describe("bunny webhook", () => {
+  it("refuses an unsigned event without touching anything", async () => {
+    readWebhook.mockReturnValue(null);
+    expect((await post()).status).toBe(401);
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it("refuses a large body before reading it", async () => {
+    const declared = await post("{}", { "content-length": "70000" });
+    expect(declared.status).toBe(413);
+    expect((await post("x".repeat(70_000))).status).toBe(413);
+    expect(readWebhook).not.toHaveBeenCalled();
+  });
+
+  it("syncs the video named by an authentic event", async () => {
+    expect((await post()).status).toBe(200);
+    expect(sync).toHaveBeenCalledExactlyOnceWith("vid", expect.anything());
+  });
+
+  it("answers 200 for an unknown video, so Bunny stops retrying", async () => {
+    sync.mockResolvedValue(null);
+    expect((await post()).status).toBe(200);
+  });
+
+  it("answers 503 when the provider fails, so Bunny retries", async () => {
+    sync.mockRejectedValue(new VideoError("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await post()).status).toBe(503);
+  });
+});
