@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
 import { cleanDatabase } from "../../../test/clean-database";
+import { LOGIN_EMAIL_LIMIT } from "./config";
 import { attemptLogin } from "./login";
 import { createLoginLimiter } from "./rate-limit";
 import { verifyPassword } from "./password";
@@ -13,7 +14,12 @@ const PASSWORD = "a long enough password";
 function deps() {
   const verify = vi.fn(verifyPassword);
   return {
-    deps: { db, limiter: createLoginLimiter(), verify },
+    deps: {
+      db,
+      limiter: createLoginLimiter(),
+      emailLimiter: createLoginLimiter(LOGIN_EMAIL_LIMIT),
+      verify,
+    },
     verify,
   };
 }
@@ -105,5 +111,18 @@ describe("attemptLogin", () => {
       d,
     );
     expect(result.ok && result.redirectTo).toBe("/browse");
+  });
+
+  it("limits one email even when every attempt claims a different IP", async () => {
+    const { deps: d } = deps();
+    for (let i = 0; i < LOGIN_EMAIL_LIMIT.maxFailures; i++) {
+      await attemptLogin({ email: EMAIL, password: "nope" }, `10.0.0.${i}`, d);
+    }
+    const result = await attemptLogin(
+      { email: EMAIL, password: PASSWORD },
+      "10.9.9.9",
+      d,
+    );
+    expect(result).toEqual({ ok: false, error: "rate_limited" });
   });
 });

@@ -1,11 +1,18 @@
-import { LOGIN_LIMIT } from "./config";
+import { LOGIN_EMAIL_LIMIT, LOGIN_LIMIT, LOGIN_LIMIT_MAX_KEYS } from "./config";
 
-export type LoginLimiterOptions = { maxFailures: number; windowMs: number };
+export type LoginLimiterOptions = {
+  maxFailures: number;
+  windowMs: number;
+  /** Most distinct keys to remember (default `LOGIN_LIMIT_MAX_KEYS`). */
+  maxKeys?: number;
+};
 
 export type LoginLimiter = {
   isBlocked(key: string): boolean;
   recordFailure(key: string): void;
   reset(key: string): void;
+  /** Number of keys currently remembered. */
+  size(): number;
 };
 
 /**
@@ -18,6 +25,7 @@ export function createLoginLimiter(
   options: LoginLimiterOptions = LOGIN_LIMIT,
   now: () => number = Date.now,
 ): LoginLimiter {
+  const maxKeys = options.maxKeys ?? LOGIN_LIMIT_MAX_KEYS;
   const failures = new Map<string, number[]>();
 
   const recent = (key: string): number[] => {
@@ -28,17 +36,31 @@ export function createLoginLimiter(
     return list;
   };
 
+  /** Drops expired keys, then the oldest ones, until there is room for one more. */
+  const makeRoom = (): void => {
+    if (failures.size < maxKeys) return;
+    for (const key of [...failures.keys()]) recent(key);
+    // A Map iterates in insertion order, so the first keys are the oldest.
+    for (const key of [...failures.keys()]) {
+      if (failures.size < maxKeys) break;
+      failures.delete(key);
+    }
+  };
+
   return {
     isBlocked: (key) => recent(key).length >= options.maxFailures,
     recordFailure: (key) => {
       const list = recent(key);
+      if (list.length === 0) makeRoom();
       list.push(now());
       failures.set(key, list);
     },
     reset: (key) => {
       failures.delete(key);
     },
+    size: () => failures.size,
   };
 }
 
 export const loginLimiter = createLoginLimiter();
+export const emailLoginLimiter = createLoginLimiter(LOGIN_EMAIL_LIMIT);

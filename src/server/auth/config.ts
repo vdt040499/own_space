@@ -13,7 +13,15 @@ export const SCRYPT = {
 } as const;
 export const SCRYPT_ALGORITHM_ID = "scrypt";
 
+/** Failures per (email + client IP). The IP comes from a header, so it is not trusted alone. */
 export const LOGIN_LIMIT = {
   maxFailures: 5,
   windowMs: 15 * 60 * 1000,
 } as const;
+/** Failures per email across all IPs: caps guessing even when the IP header is forged. */
+export const LOGIN_EMAIL_LIMIT = {
+  maxFailures: 20,
+  windowMs: 15 * 60 * 1000,
+} as const;
+/** Most distinct keys a limiter remembers, so random emails cannot grow memory without bound. */
+export const LOGIN_LIMIT_MAX_KEYS = 10_000;

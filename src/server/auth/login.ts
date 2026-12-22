@@ -4,7 +4,11 @@ import { loginInput } from "@/lib/auth-schemas";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { db as defaultDb } from "@/server/db/client";
 import { getDummyPasswordHash, verifyPassword } from "./password";
-import { loginLimiter, type LoginLimiter } from "./rate-limit";
+import {
+  emailLoginLimiter,
+  loginLimiter,
+  type LoginLimiter,
+} from "./rate-limit";
 import { createSession } from "./session";
 
 export type LoginResult =
@@ -13,13 +17,17 @@ export type LoginResult =
 
 export type LoginDeps = {
   db: PrismaClient;
+  /** Per email + client IP. */
   limiter: LoginLimiter;
+  /** Per email only: the IP is a client-supplied header and can be forged. */
+  emailLimiter: LoginLimiter;
   verify: typeof verifyPassword;
 };
 
 const defaultDeps: LoginDeps = {
   db: defaultDb,
   limiter: loginLimiter,
+  emailLimiter: emailLoginLimiter,
   verify: verifyPassword,
 };
 
@@ -38,7 +46,9 @@ export async function attemptLogin(
   const { email, password, next } = parsed.data;
 
   const key = `${email}|${ip}`;
-  if (deps.limiter.isBlocked(key)) return { ok: false, error: "rate_limited" };
+  if (deps.limiter.isBlocked(key) || deps.emailLimiter.isBlocked(email)) {
+    return { ok: false, error: "rate_limited" };
+  }
 
   const user = await deps.db.user.findUnique({ where: { email } });
   const stored = user?.passwordHash ?? (await getDummyPasswordHash());
@@ -46,10 +56,12 @@ export async function attemptLogin(
 
   if (!user || !matches) {
     deps.limiter.recordFailure(key);
+    deps.emailLimiter.recordFailure(email);
     return { ok: false, error: "invalid" };
   }
 
   deps.limiter.reset(key);
+  deps.emailLimiter.reset(email);
   const { token, expiresAt } = await createSession(user.id, deps.db);
   return { ok: true, token, expiresAt, redirectTo: safeRedirectPath(next) };
 }

@@ -43,4 +43,18 @@ describe("login rate limiter", () => {
     limiter.reset("a|1");
     expect(limiter.isBlocked("a|1")).toBe(false);
   });
+
+  it("forgets expired keys and caps how many keys it holds", () => {
+    let now = 1_000_000;
+    const limiter = createLoginLimiter(
+      { maxFailures: 5, windowMs: 900_000, maxKeys: 3 },
+      () => now,
+    );
+    for (let i = 0; i < 10; i++) limiter.recordFailure(`k${i}`);
+    expect(limiter.size()).toBeLessThanOrEqual(3);
+
+    now += 900_001;
+    limiter.recordFailure("fresh");
+    expect(limiter.size()).toBe(1);
+  });
 });
