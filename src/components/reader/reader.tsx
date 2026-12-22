@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -37,6 +37,42 @@ const TYPING_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return TYPING_TAGS.has(target.tagName) || target.isContentEditable;
+}
+
+const NAV_BUTTON_CLASS = "h-11 min-w-11 gap-1 px-3";
+
+/**
+ * Previous or next chapter: a link when there is one, a disabled button when
+ * there is not. The label is visible text only from `sm` up, but it is always
+ * the accessible name.
+ */
+function ChapterNavButton({
+  href,
+  label,
+  icon,
+}: {
+  href: string | null;
+  label: string;
+  icon: React.ReactNode;
+}) {
+  const content = (
+    <>
+      {icon}
+      <span className="sr-only sm:not-sr-only">{label}</span>
+    </>
+  );
+  return href ? (
+    <Link
+      href={href}
+      className={cn(buttonVariants({ variant: "secondary" }), NAV_BUTTON_CLASS)}
+    >
+      {content}
+    </Link>
+  ) : (
+    <Button variant="secondary" disabled className={NAV_BUTTON_CLASS}>
+      {content}
+    </Button>
+  );
 }
 
 /** Full-screen vertical reader for one chapter. */
@@ -243,31 +279,17 @@ export function Reader({ chapter, chapterNumbers }: ReaderProps) {
         )}
       >
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-2 px-2">
-          {prevHref ? (
-            <Link
-              href={prevHref}
-              className={buttonVariants({ variant: "secondary" })}
-            >
-              {messages.reader.prevChapter}
-            </Link>
-          ) : (
-            <Button variant="secondary" disabled>
-              {messages.reader.prevChapter}
-            </Button>
-          )}
+          <ChapterNavButton
+            href={prevHref}
+            label={messages.reader.prevChapter}
+            icon={<ChevronLeft className="size-5" aria-hidden="true" />}
+          />
           <WidthSetting />
-          {nextHref ? (
-            <Link
-              href={nextHref}
-              className={buttonVariants({ variant: "secondary" })}
-            >
-              {messages.reader.nextChapter}
-            </Link>
-          ) : (
-            <Button variant="secondary" disabled>
-              {messages.reader.nextChapter}
-            </Button>
-          )}
+          <ChapterNavButton
+            href={nextHref}
+            label={messages.reader.nextChapter}
+            icon={<ChevronRight className="size-5" aria-hidden="true" />}
+          />
         </div>
       </nav>
     </>
