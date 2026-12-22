@@ -150,7 +150,10 @@ export function createBunnyDriver(
     },
 
     embedUrl(videoId, now = new Date()) {
-      const expires = unixSeconds(now) + EMBED_TOKEN_SECONDS;
+      // Rounded up to the hour: the same page re-rendered keeps the same URL,
+      // so the player is not restarted.
+      const expires =
+        Math.ceil((unixSeconds(now) + EMBED_TOKEN_SECONDS) / 3600) * 3600;
       const url = new URL(
         `${PLAYER}/embed/${config.libraryId}/${encodeURIComponent(videoId)}`,
       );
@@ -160,6 +163,9 @@ export function createBunnyDriver(
       );
       url.searchParams.set("expires", String(expires));
       url.searchParams.set("rememberPosition", "true");
+      // Both default to true: that would spend mobile data before "play".
+      url.searchParams.set("autoplay", "false");
+      url.searchParams.set("preload", "false");
       return url.toString();
     },
 

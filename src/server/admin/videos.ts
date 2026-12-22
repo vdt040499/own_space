@@ -47,11 +47,13 @@ export async function prepareVideoUpload(
     if (status === "DRAFT" && bunnyVideoId) {
       const info = await video.get(bunnyVideoId);
       if (info?.state === "waiting") {
-        // Touch the row so the unused-video cleanup starts counting again.
-        await db.video.updateMany({
-          where: { titleId, bunnyVideoId },
+        // Touch the row so the unused-video cleanup starts counting again,
+        // unless a sync has moved it on meanwhile.
+        const touched = await db.video.updateMany({
+          where: { titleId, bunnyVideoId, status: "DRAFT" },
           data: { status: "DRAFT" },
         });
+        if (touched.count === 0) return { ok: false, error: "wrong_status" };
         const signed = video.signUpload(bunnyVideoId);
         return { ok: true, data: { videoId: bunnyVideoId, ...signed } };
       }

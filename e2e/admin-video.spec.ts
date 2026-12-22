@@ -91,6 +91,8 @@ test("finishes even if the browser is closed after the upload", async ({
     .poll(
       async () => {
         await later.goto(url);
+        // Count only once the page has replaced its loading skeleton.
+        await later.getByRole("heading", { level: 1 }).waitFor();
         return shown(later, admin.status.READY).count();
       },
       { timeout: READY_TIMEOUT_MS },

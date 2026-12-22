@@ -43,6 +43,27 @@ describe("bunny webhook", () => {
     expect(readWebhook).not.toHaveBeenCalled();
   });
 
+  it("stops reading an oversized body that declares no length", async () => {
+    let chunks = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunks += 1;
+        if (chunks > 1000) controller.close();
+        else controller.enqueue(new Uint8Array(16 * 1024));
+      },
+    });
+    const response = await POST(
+      new Request("http://localhost/api/bunny-webhook", {
+        method: "POST",
+        body,
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(response.status).toBe(413);
+    expect(chunks).toBeLessThan(20);
+    expect(readWebhook).not.toHaveBeenCalled();
+  });
+
   it("syncs the video named by an authentic event", async () => {
     expect((await post()).status).toBe(200);
     expect(sync).toHaveBeenCalledExactlyOnceWith("vid", expect.anything());

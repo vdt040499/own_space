@@ -1,5 +1,5 @@
 import "server-only";
-import type { PrismaClient } from "@/generated/prisma/client";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
 import type { GenreInput } from "@/lib/admin-schemas";
 import { slugify } from "@/lib/slug";
@@ -61,6 +61,8 @@ export async function renameCategory(
   }
 }
 
+const FOREIGN_KEY_VIOLATION = "P2003";
+
 /**
  * Deletes a category no video uses. The foreign key refuses the rest, so a
  * video never loses its place.
@@ -77,6 +79,13 @@ export async function deleteCategory(
     return { ok: true, data: null };
   } catch (error) {
     if (isNotFound(error)) return { ok: false, error: "not_found" };
+    // A video was filed under it after the count above.
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === FOREIGN_KEY_VIOLATION
+    ) {
+      return { ok: false, error: "conflict" };
+    }
     throw error;
   }
 }

@@ -211,7 +211,7 @@ export async function setTitlePublished(
         ageRating: true,
         categoryId: true,
         publishedAt: true,
-        video: { select: { status: true } },
+        video: { select: { status: true, bunnyVideoId: true } },
       },
     });
     if (!title) return { ok: false, error: "not_found" };
@@ -224,6 +224,7 @@ export async function setTitlePublished(
       title.type === "VIDEO" &&
       (!title.categoryId ||
         title.video?.status !== "READY" ||
+        !title.video.bunnyVideoId ||
         !title.rightsNote?.trim() ||
         !title.ageRating)
     ) {
@@ -250,20 +251,27 @@ export async function deleteTitle(
   storage: StorageService,
   video: VideoService,
 ): Promise<ActionResult<null>> {
-  const title = await db.title.findUnique({
-    where: { id },
-    select: {
-      coverKey: true,
-      video: { select: { bunnyVideoId: true } },
-      _count: { select: { chapters: true } },
-    },
+  // Under the lock an upload cannot attach a new video between reading the
+  // video's id and deleting the row.
+  const deleted = await db.$transaction(async (tx) => {
+    await lockTitle(tx, id);
+    const title = await tx.title.findUnique({
+      where: { id },
+      select: {
+        coverKey: true,
+        video: { select: { bunnyVideoId: true } },
+        _count: { select: { chapters: true } },
+      },
+    });
+    if (!title) return "not_found" as const;
+    if (title._count.chapters > 0) return "conflict" as const;
+    await tx.title.delete({ where: { id } });
+    return title;
   });
-  if (!title) return { ok: false, error: "not_found" };
-  if (title._count.chapters > 0) return { ok: false, error: "conflict" };
-  await db.title.delete({ where: { id } });
-  await deleteQuietly(storage, "public", title.coverKey);
-  if (title.video?.bunnyVideoId) {
-    await deleteVideoQuietly(video, title.video.bunnyVideoId);
+  if (typeof deleted === "string") return { ok: false, error: deleted };
+  await deleteQuietly(storage, "public", deleted.coverKey);
+  if (deleted.video?.bunnyVideoId) {
+    await deleteVideoQuietly(video, deleted.video.bunnyVideoId);
   }
   return { ok: true, data: null };
 }

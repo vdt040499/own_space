@@ -92,6 +92,11 @@ describe("publishing a video", () => {
     expect(await publish(id)).toMatchObject({ ok: true });
   });
 
+  it("needs the file itself, not only a READY status", async () => {
+    const id = await makeVideo({ status: "READY", bunnyVideoId: null });
+    expect(await publish(id)).toEqual(refused);
+  });
+
   it("needs a category, and keeps it while published", async () => {
     const id = await makeVideo(
       { status: "READY", bunnyVideoId: "v" },
@@ -187,6 +192,19 @@ describe("prepareVideoUpload", () => {
     }
   });
 
+  it("does not reset a video that became ready while it was asked about", async () => {
+    const id = await makeVideo({ bunnyVideoId: "there" });
+    video.service.get = async () => {
+      await db.video.update({
+        where: { titleId: id },
+        data: { status: "READY" },
+      });
+      return { state: "waiting" };
+    };
+    expect(await prepare(id)).toMatchObject({ error: "wrong_status" });
+    expect((await row(id)).status).toBe("READY");
+  });
+
   it("reports an unreachable provider and changes nothing", async () => {
     const id = await makeVideo();
     video.service.create = async () => {
@@ -198,13 +216,25 @@ describe("prepareVideoUpload", () => {
 });
 
 describe("deleting a video title", () => {
-  it("removes the row and the provider's video", async () => {
-    const id = await makeVideo({ bunnyVideoId: "old" });
-    const storage = createLocalDriver({
+  const localStorage = () =>
+    createLocalDriver({
       rootDir: root,
       baseUrl: "http://localhost:3000",
       secret: "s".repeat(32),
     });
+
+  it("leaves no video behind when an upload is being prepared", async () => {
+    const id = await makeVideo();
+    await Promise.all([
+      prepare(id),
+      deleteTitle(id, db, localStorage(), video.service),
+    ]);
+    expect([...video.videos.keys()]).toEqual([]);
+  });
+
+  it("removes the row and the provider's video", async () => {
+    const id = await makeVideo({ bunnyVideoId: "old" });
+    const storage = localStorage();
     expect(await deleteTitle(id, db, storage, video.service)).toMatchObject({
       ok: true,
     });

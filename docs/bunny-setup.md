@@ -72,7 +72,9 @@ Uses the real service, which Bunny may bill.
 1. Put the values above in `.env`, then run `pnpm dev`.
 2. For this check from your computer, add `localhost:3000` to Allowed domains. If Bunny refuses it, or the player still answers 403, empty the list and turn "Block Direct URL File Access" off for the check, then restore both.
 3. Log in as `ADMIN`, add a video title with a category, and upload a short clip you own.
-4. Halfway through, turn the network off and on again. The upload should continue.
+4. Halfway through, turn the network off and on again. The upload should continue. Then press "Tạm dừng" and "Tiếp tục": it should continue too. This depends on Bunny still reporting the video as not yet uploaded while bytes are arriving, which its documents do not say; if the page answers that the status does not allow it, tell the developer.
+
+A paused or broken upload can be continued for 24 hours. After that the same file starts again from the beginning.
 5. Wait for "Sẵn sàng" without pressing anything, publish, and watch it on a phone.
 6. Open the player URL with its `token` changed. It must be refused.
 7. After deploying: check that a webhook arrives (the status changes well before 60 seconds), and that the player is refused on a domain not in the list.

@@ -60,6 +60,21 @@ describe("categories", () => {
   });
 });
 
+describe("deleting while a video is being filed", () => {
+  it("reports a conflict, not a crash", async () => {
+    const used = await makeCategory("Vlog");
+    await createTitle({ ...video, categorySlug: "vlog" }, db);
+    // As if the title was assigned between the check and the delete.
+    const late = db.$extends({
+      query: { title: { count: async () => 0 } },
+    }) as unknown as typeof db;
+    expect(await deleteCategory({ id: used.id }, late)).toEqual({
+      ok: false,
+      error: "conflict",
+    });
+  });
+});
+
 describe("a title's category", () => {
   it("is saved for a video and can be cleared", async () => {
     await makeCategory("Vlog");

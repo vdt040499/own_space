@@ -116,6 +116,22 @@ describe("embedUrl", () => {
       expect(url.toString()).not.toContain(secret);
     }
   });
+
+  it("neither plays nor downloads until the viewer presses play", () => {
+    const url = new URL(driver().embedUrl("vid", NOW));
+    expect(url.searchParams.get("autoplay")).toBe("false");
+    expect(url.searchParams.get("preload")).toBe("false");
+  });
+
+  it("gives the same URL within an hour, so a re-render keeps the player", () => {
+    const at = (minutes: number) =>
+      driver().embedUrl("vid", new Date(NOW.getTime() + minutes * 60_000));
+    expect(at(1)).toBe(at(59));
+    const expires = Number(new URL(at(59)).searchParams.get("expires"));
+    expect(expires - (NOW.getTime() / 1000 + 59 * 60)).toBeGreaterThanOrEqual(
+      6 * 3600,
+    );
+  });
 });
 
 describe("readWebhook", () => {
