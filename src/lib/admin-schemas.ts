@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { MAX_UPLOAD_BYTES } from "./image-limits";
+import {
+  MAX_PAGES_PER_CHAPTER,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOADS_PER_REQUEST,
+} from "./image-limits";
 import { slug } from "./catalog-schemas";
 
 const NAME_MAX_LENGTH = 200;
@@ -73,3 +77,52 @@ export const coverProcessInput = z.object({
   titleId: z.string().min(1),
   key: z.string().min(1).max(KEY_MAX_LENGTH),
 });
+
+/** A chapter number: positive, at most 99999.99, up to 2 decimals (Decimal(7,2)). */
+const CHAPTER_NUMBER_MAX = 99999.99;
+const CHAPTER_NUMBER_SCALE = 100;
+const chapterNumber = z.preprocess(
+  (value) =>
+    typeof value === "string" && value.trim() !== "" ? Number(value) : value,
+  z
+    .number()
+    .positive()
+    .max(CHAPTER_NUMBER_MAX)
+    .refine(
+      (n) => Number.isInteger(Math.round(n * CHAPTER_NUMBER_SCALE * 1e6) / 1e6),
+      "at most 2 decimals",
+    ),
+);
+
+export const chapterInput = z.object({
+  titleId: z.string().min(1),
+  number: chapterNumber,
+  name: z.preprocess(
+    blankAsUndefined,
+    z.string().trim().max(NAME_MAX_LENGTH).optional(),
+  ),
+});
+export type ChapterInput = z.output<typeof chapterInput>;
+
+export const updateChapterInput = chapterInput
+  .omit({ titleId: true })
+  .extend({ id: z.string().min(1) });
+
+export const pageUploadRequest = z.object({
+  chapterId: z.string().min(1),
+  files: z.array(uploadFileInfo).min(1).max(MAX_UPLOADS_PER_REQUEST),
+});
+export type PageUploadRequest = z.output<typeof pageUploadRequest>;
+
+export const processInput = z.object({
+  chapterId: z.string().min(1),
+  keys: z
+    .array(z.string().min(1).max(KEY_MAX_LENGTH))
+    .min(1)
+    .max(MAX_PAGES_PER_CHAPTER)
+    .refine(
+      (keys) => new Set(keys).size === keys.length,
+      "keys must be unique",
+    ),
+});
+export type ProcessInput = z.output<typeof processInput>;

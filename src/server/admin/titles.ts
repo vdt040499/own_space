@@ -7,24 +7,11 @@ import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
 import { slugify } from "@/lib/slug";
 import { ImageError, convertCover } from "@/server/images/convert";
 import { coverKey, isCoverUploadKeyFor } from "@/server/storage/keys";
+import { deleteQuietly } from "@/server/storage/delete-quietly";
 import { StorageError, type StorageService } from "@/server/storage/types";
 import { isNotFound, isUniqueViolation } from "./genres";
 
 const COVER_CONTENT_TYPE = "image/webp";
-
-/** Deletes a stored file, ignoring failures: a leftover file is harmless. */
-async function bestEffortDelete(
-  storage: StorageService,
-  bucket: "private" | "public",
-  key: string | null | undefined,
-): Promise<void> {
-  if (!key) return;
-  try {
-    await storage.delete(bucket, key);
-  } catch (error) {
-    console.error(`Could not delete ${bucket}/${key}`, error);
-  }
-}
 
 /** Finds the genre ids for slugs, or the slugs that do not exist. */
 async function resolveGenres(
@@ -195,7 +182,7 @@ export async function deleteTitle(
     return { ok: false, error: "conflict" };
   }
   await db.title.delete({ where: { id } });
-  await bestEffortDelete(storage, "public", title.coverKey);
+  await deleteQuietly(storage, "public", title.coverKey);
   return { ok: true, data: null };
 }
 
@@ -224,7 +211,7 @@ export async function setCover(
   try {
     const head = await storage.head("private", uploadKey);
     if (!head || head.size > MAX_UPLOAD_BYTES) {
-      await bestEffortDelete(storage, "private", uploadKey);
+      await deleteQuietly(storage, "private", uploadKey);
       return {
         ok: false,
         error: "invalid",
@@ -241,12 +228,12 @@ export async function setCover(
       data: { coverKey: newKey },
     });
 
-    await bestEffortDelete(storage, "public", title.coverKey);
-    await bestEffortDelete(storage, "private", uploadKey);
+    await deleteQuietly(storage, "public", title.coverKey);
+    await deleteQuietly(storage, "private", uploadKey);
     return { ok: true, data: { coverKey: newKey } };
   } catch (error) {
     if (error instanceof ImageError) {
-      await bestEffortDelete(storage, "private", uploadKey);
+      await deleteQuietly(storage, "private", uploadKey);
       return { ok: false, error: "invalid", fieldErrors: { file: error.code } };
     }
     if (error instanceof StorageError) return { ok: false, error: "storage" };
