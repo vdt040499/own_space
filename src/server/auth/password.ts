@@ -59,9 +59,10 @@ export async function verifyPassword(
   plain: string,
   stored: string,
 ): Promise<boolean> {
-  const parts = stored.split("$");
-  if (parts.length !== 6 || parts[0] !== SCRYPT_ALGORITHM_ID) return false;
-  const [, nRaw, rRaw, pRaw, saltB64, hashB64] = parts;
+  const [algorithm, nRaw, rRaw, pRaw, saltB64, hashB64, ...extra] =
+    stored.split("$");
+  if (algorithm !== SCRYPT_ALGORITHM_ID || extra.length > 0) return false;
+  if (!nRaw || !rRaw || !pRaw || !saltB64 || !hashB64) return false;
   const N = Number(nRaw);
   const r = Number(rRaw);
   const p = Number(pRaw);
@@ -77,7 +78,9 @@ export async function verifyPassword(
       p,
       maxmem: maxMem(N, r),
     });
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
+    return (
+      actual.length === expected.length && timingSafeEqual(actual, expected)
+    );
   } catch {
     return false;
   }

@@ -16,4 +16,7 @@ export const SCRYPT_ALGORITHM_ID = "scrypt";
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 1024;
 
-export const LOGIN_LIMIT = { maxFailures: 5, windowMs: 15 * 60 * 1000 } as const;
+export const LOGIN_LIMIT = {
+  maxFailures: 5,
+  windowMs: 15 * 60 * 1000,
+} as const;
