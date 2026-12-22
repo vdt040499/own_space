@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AGE_RATINGS } from "@/lib/admin-schemas";
 import type { ActionResult } from "@/lib/action-result";
@@ -25,6 +26,7 @@ export type TitleFormValues = {
   slug: string;
   description: string;
   genreSlugs: string[];
+  categorySlug: string;
   ageRating: string;
   rightsNote: string;
 };
@@ -35,6 +37,7 @@ export const EMPTY_TITLE: TitleFormValues = {
   slug: "",
   description: "",
   genreSlugs: [],
+  categorySlug: "",
   ageRating: "",
   rightsNote: "",
 };
@@ -44,12 +47,15 @@ export function TitleForm({
   action,
   values = EMPTY_TITLE,
   genres,
+  categories,
 }: {
   action: Action;
   values?: TitleFormValues;
   genres: { slug: string; name: string }[];
+  categories: { slug: string; name: string }[];
 }) {
   const { state, pending, formProps } = useKeptForm(action);
+  const [type, setType] = useState(values.type);
   const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
   const fieldError = (name: string) => {
     const text = fieldErrorText(fieldErrors?.[name]);
@@ -66,15 +72,16 @@ export function TitleForm({
 
       <fieldset className="flex gap-6 text-sm">
         <legend className="mb-1.5">{messages.admin.fields.type}</legend>
-        {(["COMIC", "VIDEO"] as const).map((type) => (
-          <label key={type} className="flex items-center gap-2">
+        {(["COMIC", "VIDEO"] as const).map((option) => (
+          <label key={option} className="flex items-center gap-2">
             <input
               type="radio"
               name="type"
-              value={type}
-              defaultChecked={values.type === type}
+              value={option}
+              defaultChecked={values.type === option}
+              onChange={() => setType(option)}
             />
-            {type === "COMIC"
+            {option === "COMIC"
               ? messages.admin.fields.typeComic
               : messages.admin.fields.typeVideo}
           </label>
@@ -115,6 +122,26 @@ export function TitleForm({
           className={TEXTAREA_CLASS}
         />
       </label>
+
+      {type === "VIDEO" ? (
+        <label className={LABEL_CLASS}>
+          {messages.admin.fields.category}
+          <select
+            name="categorySlug"
+            defaultValue={values.categorySlug}
+            aria-invalid={Boolean(fieldErrors?.categorySlug)}
+            className={INPUT_CLASS}
+          >
+            <option value="">{messages.admin.fields.categoryNone}</option>
+            {categories.map((category) => (
+              <option key={category.slug} value={category.slug}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+          {fieldError("categorySlug")}
+        </label>
+      ) : null}
 
       <fieldset className="text-sm">
         <legend className="mb-1.5">{messages.admin.fields.genres}</legend>

@@ -8,6 +8,7 @@ export async function cleanDatabase(db: PrismaClient): Promise<void> {
   await db.titleGenre.deleteMany();
   await db.title.deleteMany();
   await db.genre.deleteMany();
+  await db.category.deleteMany();
   await db.session.deleteMany();
   await db.user.deleteMany();
 }

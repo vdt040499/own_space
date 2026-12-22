@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { imageUrl } from "@/lib/image-url";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
+import { listCategories } from "@/server/admin/categories";
 import { listGenres } from "@/server/admin/genres";
 import { getAdminTitle } from "@/server/admin/titles";
 import { requireAdmin } from "@/server/auth/require";
@@ -25,9 +26,10 @@ export default async function AdminTitlePage({
 }: PageProps<"/admin/titles/[id]">) {
   const { id } = await params;
   await requireAdmin();
-  const [title, genres] = await Promise.all([
+  const [title, genres, categories] = await Promise.all([
     getAdminTitle(id, db),
     listGenres(db),
+    listCategories(db),
   ]);
   if (!title) notFound();
 
@@ -148,6 +150,7 @@ export default async function AdminTitlePage({
         <TitleForm
           action={updateTitleAction}
           genres={genres}
+          categories={categories}
           values={{
             id: title.id,
             type: title.type,
@@ -155,6 +158,7 @@ export default async function AdminTitlePage({
             slug: title.slug,
             description: title.description,
             genreSlugs: title.genres.map((g) => g.genre.slug),
+            categorySlug: title.category?.slug ?? "",
             ageRating: title.ageRating ?? "",
             rightsNote: title.rightsNote ?? "",
           }}

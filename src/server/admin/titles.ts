@@ -28,6 +28,27 @@ async function resolveGenres(
   return missing.length > 0 ? { missing } : { ids: rows.map((r) => r.id) };
 }
 
+/** The category id for a form's slug, or the field error. Comics have none. */
+async function resolveCategory(
+  input: Pick<TitleInput, "type" | "categorySlug">,
+  db: PrismaClient,
+): Promise<{ id: string | null } | { error: string }> {
+  if (!input.categorySlug) return { id: null };
+  if (input.type !== "VIDEO") return { error: "invalid" };
+  const row = await db.category.findUnique({
+    where: { slug: input.categorySlug },
+    select: { id: true },
+  });
+  return row ? { id: row.id } : { error: "unknown_category" };
+}
+
+const badCategory = (code: string) =>
+  ({
+    ok: false,
+    error: "invalid",
+    fieldErrors: { categorySlug: code },
+  }) as const;
+
 export function listAdminTitles(db: PrismaClient) {
   return db.title.findMany({
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -46,6 +67,7 @@ export function getAdminTitle(id: string, db: PrismaClient) {
     where: { id },
     include: {
       genres: { include: { genre: true } },
+      category: true,
       chapters: { orderBy: { number: "asc" } },
       episodes: { orderBy: { number: "asc" } },
     },
@@ -67,6 +89,8 @@ export async function createTitle(
       fieldErrors: { genreSlugs: "unknown" },
     };
   }
+  const category = await resolveCategory(input, db);
+  if ("error" in category) return badCategory(category.error);
   try {
     const title = await db.title.create({
       data: {
@@ -76,6 +100,7 @@ export async function createTitle(
         description: input.description,
         ageRating: input.ageRating,
         rightsNote: input.rightsNote,
+        categoryId: category.id,
         genres: { create: genres.ids.map((genreId) => ({ genreId })) },
       },
       select: { id: true, slug: true },
@@ -104,6 +129,8 @@ export async function updateTitle(
       fieldErrors: { genreSlugs: "unknown" },
     };
   }
+  const category = await resolveCategory(input, db);
+  if ("error" in category) return badCategory(category.error);
   const current = await db.title.findUnique({
     where: { id },
     select: {
@@ -137,6 +164,7 @@ export async function updateTitle(
           description: input.description,
           ageRating: input.ageRating ?? null,
           rightsNote: input.rightsNote ?? null,
+          categoryId: category.id,
         },
         select: { id: true, slug: true },
       });
