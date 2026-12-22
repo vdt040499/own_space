@@ -1,0 +1,136 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { db } from "@/server/db/client";
+
+const baseTitle = {
+  type: "COMIC",
+  name: "Test Title",
+  slug: "test-title",
+} as const;
+
+beforeEach(async () => {
+  await db.page.deleteMany();
+  await db.chapter.deleteMany();
+  await db.episode.deleteMany();
+  await db.titleGenre.deleteMany();
+  await db.title.deleteMany();
+  await db.genre.deleteMany();
+});
+
+describe("publish requires a rights note and an age rating", () => {
+  it("rejects a published title with no rights note", async () => {
+    await expect(
+      db.title.create({
+        data: {
+          ...baseTitle,
+          status: "PUBLISHED",
+          ageRating: "ALL",
+          rightsNote: null,
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects a published title with a blank rights note", async () => {
+    await expect(
+      db.title.create({
+        data: {
+          ...baseTitle,
+          status: "PUBLISHED",
+          ageRating: "ALL",
+          rightsNote: "  ",
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects a published title with no age rating", async () => {
+    await expect(
+      db.title.create({
+        data: {
+          ...baseTitle,
+          status: "PUBLISHED",
+          rightsNote: "Original work",
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("accepts a published title with both", async () => {
+    const title = await db.title.create({
+      data: {
+        ...baseTitle,
+        status: "PUBLISHED",
+        ageRating: "ALL",
+        rightsNote: "Original work",
+      },
+    });
+    expect(title.status).toBe("PUBLISHED");
+  });
+
+  it("accepts a draft title with neither", async () => {
+    const title = await db.title.create({ data: baseTitle });
+    expect(title.status).toBe("DRAFT");
+  });
+});
+
+describe("size and number constraints", () => {
+  it("rejects a page with zero width", async () => {
+    const title = await db.title.create({ data: baseTitle });
+    const chapter = await db.chapter.create({
+      data: { titleId: title.id, number: 1 },
+    });
+    await expect(
+      db.page.create({
+        data: {
+          chapterId: chapter.id,
+          position: 1,
+          imageKey: "k",
+          width: 0,
+          height: 100,
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects a page at position 0", async () => {
+    const title = await db.title.create({ data: baseTitle });
+    const chapter = await db.chapter.create({
+      data: { titleId: title.id, number: 1 },
+    });
+    await expect(
+      db.page.create({
+        data: {
+          chapterId: chapter.id,
+          position: 0,
+          imageKey: "k",
+          width: 100,
+          height: 100,
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects chapter number 0", async () => {
+    const title = await db.title.create({ data: baseTitle });
+    await expect(
+      db.chapter.create({ data: { titleId: title.id, number: 0 } }),
+    ).rejects.toThrow();
+  });
+
+  it("treats 10.5 and 10.50 as the same chapter of a title", async () => {
+    const title = await db.title.create({ data: baseTitle });
+    await db.chapter.create({ data: { titleId: title.id, number: "10.5" } });
+    await expect(
+      db.chapter.create({ data: { titleId: title.id, number: "10.50" } }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("search index", () => {
+  it("has a trigram GIN index on Title.name", async () => {
+    const rows = await db.$queryRaw<{ indexdef: string }[]>`
+      SELECT indexdef FROM pg_indexes WHERE indexname LIKE 'Title_name%'`;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.indexdef).toContain("gin_trgm_ops");
+  });
+});

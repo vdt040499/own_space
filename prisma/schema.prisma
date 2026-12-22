@@ -6,3 +6,130 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum Role {
+  ADMIN
+  READER
+}
+
+enum TitleType {
+  COMIC
+  VIDEO
+}
+
+/// DRAFT -> PROCESSING -> READY -> PUBLISHED, or FAILED (see `error`).
+enum ContentStatus {
+  DRAFT
+  PROCESSING
+  READY
+  PUBLISHED
+  FAILED
+}
+
+enum AgeRating {
+  ALL
+  AGE_13
+  AGE_16
+  AGE_18
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  displayName  String
+  role         Role
+  createdAt    DateTime @default(now())
+}
+
+model Title {
+  id          String        @id @default(cuid())
+  type        TitleType
+  name        String
+  slug        String        @unique
+  description String        @default("")
+  /// Object key in the public bucket, never a URL.
+  coverKey    String?
+  ageRating   AgeRating?
+  rightsNote  String?
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  genres   TitleGenre[]
+  chapters Chapter[]
+  episodes Episode[]
+
+  @@index([status, publishedAt])
+  // Trigram index for case-insensitive substring search on the name.
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+model Genre {
+  id     String       @id @default(cuid())
+  name   String       @unique
+  slug   String       @unique
+  titles TitleGenre[]
+}
+
+model TitleGenre {
+  titleId String
+  genreId String
+  title   Title  @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  genre   Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([titleId, genreId])
+}
+
+model Chapter {
+  id          String        @id @default(cuid())
+  titleId     String
+  /// Decimal because chapters such as 10.5 exist.
+  number      Decimal       @db.Decimal(7, 2)
+  name        String?
+  status      ContentStatus @default(DRAFT)
+  error       String?
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  title Title  @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  pages Page[]
+
+  @@unique([titleId, number])
+}
+
+model Page {
+  id        String @id @default(cuid())
+  chapterId String
+  /// 1-based order inside the chapter.
+  position  Int
+  /// Object key in the public bucket, never a URL.
+  imageKey  String
+  /// Saved so the reader can reserve space and avoid layout jumps.
+  width     Int
+  height    Int
+
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@unique([chapterId, position])
+}
+
+model Episode {
+  id           String        @id @default(cuid())
+  titleId      String
+  number       Int
+  name         String?
+  bunnyVideoId String?       @unique
+  durationSec  Int?
+  status       ContentStatus @default(DRAFT)
+  error        String?
+  publishedAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@unique([titleId, number])
+}
