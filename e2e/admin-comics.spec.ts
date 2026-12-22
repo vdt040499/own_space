@@ -238,4 +238,13 @@ test("retries a file whose upload failed", async ({ page }, testInfo) => {
   await second.getByRole("button", { name: admin.uploader.retry }).click();
   await expect(second).toContainText(admin.uploader.uploaded);
   await expect(processButton(page)).toBeEnabled();
+
+  // Reorder by dragging, as on a desktop.
+  const items = page.getByTestId("upload-item");
+  await items.nth(2).dragTo(items.nth(0));
+  await expect(page.getByTestId("upload-name")).toHaveText([
+    "3.png",
+    "1.png",
+    "2.png",
+  ]);
 });
