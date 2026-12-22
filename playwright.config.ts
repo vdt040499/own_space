@@ -18,6 +18,9 @@ export default defineConfig({
   testDir: "e2e",
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
+  // One retry: a dev server that compiles on demand can stall under load.
+  // A test that needed it is reported as "flaky", never silently passed.
+  retries: 1,
   reporter: "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
