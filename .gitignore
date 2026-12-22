@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Tests
+test-results/
+playwright-report/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local Claude Code settings
+.claude/settings.local.json
