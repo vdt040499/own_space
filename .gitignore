@@ -22,3 +22,15 @@ Thumbs.db
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Next.js and tooling
+/out/
+next-env.d.ts
+.pnp.*
+.pnpm-debug.log*
+npm-debug.log*
+*.pem
+.vercel
+
+# Superpowers scratch
+.superpowers/
