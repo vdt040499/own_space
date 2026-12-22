@@ -34,6 +34,22 @@ export const messages = {
     prompt: "Nhập tên truyện hoặc video để tìm kiếm.",
     noResults: "Không tìm thấy kết quả nào.",
   },
+  titleDetail: {
+    readFromStart: "Đọc từ đầu",
+    continueChapter: "Đọc tiếp chương",
+    chapters: "Danh sách chương",
+    episodes: "Danh sách tập",
+    noChapters: "Chưa có chương nào.",
+    noEpisodes: "Chưa có tập nào.",
+    rights: "Bản quyền",
+    videoSoon: "Phát video sẽ có ở phiên bản sau.",
+    ageRating: {
+      ALL: "Mọi lứa tuổi",
+      AGE_13: "13+",
+      AGE_16: "16+",
+      AGE_18: "18+",
+    },
+  },
   notFound: {
     title: "Không tìm thấy trang này.",
     back: "Về trang chủ",

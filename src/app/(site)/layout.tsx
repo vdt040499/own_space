@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { MobileNav } from "@/components/mobile-nav";
 import { SiteHeader } from "@/components/site-header";
 
@@ -10,7 +11,10 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <main id="main" className="pb-24 md:pb-16">
         {children}
       </main>
-      <MobileNav />
+      {/* usePathname() is request data on dynamic routes like /titles/[slug]. */}
+      <Suspense fallback={null}>
+        <MobileNav />
+      </Suspense>
     </>
   );
 }
