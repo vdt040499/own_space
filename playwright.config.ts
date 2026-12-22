@@ -11,8 +11,10 @@ const WIDTHS = [
   { name: "w1280", width: 1280, height: 800 },
 ] as const;
 
-/** Dev placeholder pages are served by the app itself (see Task 3). */
-const CDN_URL = `http://localhost:${PORT}/dev-images`;
+const ORIGIN = `http://localhost:${PORT}`;
+
+/** Public files come from the app itself (local storage driver, dev only). */
+const CDN_URL = `${ORIGIN}/dev-storage/public`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -23,7 +25,7 @@ export default defineConfig({
   retries: 1,
   reporter: "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: ORIGIN,
   },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },
@@ -43,6 +45,9 @@ export default defineConfig({
     command: `pnpm exec next dev -p ${PORT}`,
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
+      // Never the owner's real storage, whatever .env says.
+      STORAGE_DRIVER: "local",
+      APP_ORIGIN: ORIGIN,
       NEXT_PUBLIC_CDN_URL: CDN_URL,
       NEXT_DIST_DIR: ".next-e2e",
     },

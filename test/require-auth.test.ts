@@ -8,6 +8,9 @@ const PUBLIC_PAGES = ["src/app/login/page.tsx"];
 const PUBLIC_ROUTES = [
   "src/app/health/route.ts",
   "src/app/dev-images/[...key]/route.ts",
+  // Development only and signature-checked; see the route comments.
+  "src/app/dev-storage/upload/route.ts",
+  "src/app/dev-storage/[bucket]/[...key]/route.ts",
 ];
 
 const GUARD = /requireUser\(|requireAdmin\(/;
