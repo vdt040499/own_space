@@ -37,3 +37,6 @@ npm-debug.log*
 
 # Editor settings (per developer)
 .vscode/
+
+# Playwright screenshots (generated)
+/e2e/screenshots/

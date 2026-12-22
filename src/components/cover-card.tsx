@@ -44,8 +44,8 @@ function CardLink({
       >
         {title.name}
       </p>
-      <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-        <span>
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        <span className="whitespace-nowrap">
           {unit} {title.latestNumber}
         </span>
         {genre ? <Badge variant="secondary">{genre}</Badge> : null}

@@ -90,10 +90,10 @@ Mood: a dark cinema with bright cover art. The covers bring the color and the in
 **Done when:** one command starts everything, `/health` returns OK, and CI commands pass locally.
 
 ### Phase 1: Design
-- [ ] Build two different home page designs with placeholder data
-- [ ] **Stop. I choose one.**
-- [ ] Turn the chosen design into tokens (color, type, spacing, radius)
-- [ ] Build shared components: header, mobile navigation, cover card, content row, badges, skeletons
+- [x] Build two different home page designs with placeholder data (owner chose A from sketches on 2026-12-22; B not built)
+- [x] **Stop. I choose one.** (A "Rạp chiếu")
+- [x] Turn the chosen design into tokens (color, type, spacing, radius)
+- [x] Build shared components: header, mobile navigation, cover card, content row, badges, skeletons
 
 **Done when:** the chosen home page looks right at all three widths with keyboard focus visible.
 
