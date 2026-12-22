@@ -25,8 +25,8 @@ test("chapters are listed in ascending order, including 2.5", async ({
   const items = page.getByRole("list", {
     name: messages.titleDetail.chapters,
   });
-  const labels = await items.getByRole("link").allInnerTexts();
-  expect(labels).toEqual([
+  // toHaveText waits for the list; reading it at once can catch the skeleton.
+  await expect(items.getByRole("link")).toHaveText([
     "Chương 1",
     "Chương 2",
     "Chương 2.5",

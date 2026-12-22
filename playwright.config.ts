@@ -1,8 +1,9 @@
 import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
-import { READER_STATE } from "./e2e/support/accounts";
+import { ADMIN_STATE, READER_STATE } from "./e2e/support/accounts";
 
 const PORT = 3200;
+const ADMIN_COMICS = /admin-comics\.spec\.ts/;
 
 /** The three widths from PLAN.md section 4. */
 const WIDTHS = [
@@ -32,13 +33,22 @@ export default defineConfig({
     ...WIDTHS.map(({ name, width, height }) => ({
       name,
       dependencies: ["setup"],
-      testIgnore: /auth\.setup\.ts/,
+      testIgnore: [/auth\.setup\.ts/, ADMIN_COMICS],
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width, height },
         storageState: READER_STATE,
       },
     })),
+    // Publishes titles into the shared test database, which would move the
+    // cards the catalog tests look for. So it runs after them, at one width:
+    // uploading is desktop-first.
+    {
+      name: "admin-comics",
+      testMatch: ADMIN_COMICS,
+      dependencies: WIDTHS.map(({ name }) => name),
+      use: { ...devices["Desktop Chrome"], storageState: ADMIN_STATE },
+    },
   ],
   webServer: {
     // Always the _test database; the dev database is never touched by e2e.

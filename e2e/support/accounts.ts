@@ -4,6 +4,8 @@ export const AUTH_DIR = "e2e/.auth";
 export const ACCOUNTS_FILE = `${AUTH_DIR}/accounts.json`;
 export const READER_STATE = `${AUTH_DIR}/reader.json`;
 export const ADMIN_STATE = `${AUTH_DIR}/admin.json`;
+export const FIXTURES_DIR = `${AUTH_DIR}/fixtures`;
+export const FIXTURE_PAGE_COUNT = 30;
 export const LOGGED_OUT_STATE = { cookies: [], origins: [] };
 
 export type Account = { email: string; password: string };
