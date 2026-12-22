@@ -40,3 +40,6 @@ npm-debug.log*
 
 # Playwright screenshots (generated)
 /e2e/screenshots/
+
+# Generated Prisma client (created by `prisma generate`)
+/src/generated/

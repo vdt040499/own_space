@@ -1,14 +1,47 @@
+import "dotenv/config";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({
+const root = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const env = process.env;
+
+const shared = {
   resolve: {
     alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@": root("./src"),
+      "server-only": root("./test/server-only-stub.ts"),
     },
   },
+};
+
+export default defineConfig({
   test: {
-    environment: "node",
-    include: ["src/**/*.test.ts"],
+    projects: [
+      {
+        ...shared,
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["src/**/*.test.ts", "test/**/*.test.ts"],
+          exclude: ["**/*.db.test.ts", "**/node_modules/**"],
+        },
+      },
+      {
+        ...shared,
+        test: {
+          name: "db",
+          environment: "node",
+          include: ["src/**/*.db.test.ts"],
+          globalSetup: ["test/db-global-setup.ts"],
+          fileParallelism: false,
+          env: {
+            // DB tests only ever see the test database.
+            DATABASE_URL: env.TEST_DATABASE_URL ?? "",
+            SESSION_SECRET: env.SESSION_SECRET ?? "x".repeat(32),
+            APP_ORIGIN: env.APP_ORIGIN ?? "http://localhost:3000",
+          },
+        },
+      },
+    ],
   },
 });

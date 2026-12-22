@@ -4,3 +4,4 @@ node_modules/
 public/
 .superpowers/
 *.md
+src/generated/

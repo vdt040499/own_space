@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
 // connection() needs a Next.js request scope, which unit tests do not have.
@@ -6,14 +6,27 @@ import { GET } from "./route";
 // curl against the running server.
 vi.mock("next/server", () => ({ connection: async () => {} }));
 
+const checkDatabase = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+vi.mock("@/server/db/health", () => ({ checkDatabase }));
+
 describe("GET /health", () => {
-  it("returns 200 with status ok", async () => {
+  beforeEach(() => {
+    checkDatabase.mockReset();
+  });
+
+  it("returns 200 with status ok when the database answers", async () => {
+    checkDatabase.mockResolvedValue(true);
     const res = await GET();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok" });
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("is not cacheable", async () => {
-    expect((await GET()).headers.get("cache-control")).toBe("no-store");
+  it("returns 503 with status unavailable when the database does not answer", async () => {
+    checkDatabase.mockResolvedValue(false);
+    const res = await GET();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ status: "unavailable" });
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 });
