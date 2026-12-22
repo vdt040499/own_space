@@ -53,8 +53,7 @@ The app's deletes leave hidden versions behind, and abandoned uploads leave orig
 
 | Bucket | File path | Days from uploading to hiding | Days from hiding to deleting |
 |---|---|---|---|
-| Private | *(blank: all files)* | *(blank)* | 1 |
-| Private | `uploads/` | 7 | 1 |
+| Private | *(blank: all files)* | 7 | 1 |
 | Public | *(blank: all files)* | *(blank)* | 1 |
 
 Never set "uploading to hiding" on the public bucket: it would remove published pages.
@@ -98,5 +97,7 @@ Uses real storage, which Backblaze may bill.
 1. Put the values above in `.env`, then run `pnpm dev`.
 2. Log in as `ADMIN` and upload, process and publish a 30-page chapter.
 3. Check that the private bucket has no `uploads/` files left for that chapter, that page images load from `NEXT_PUBLIC_CDN_URL`, and that the reader shows every page.
+
+4. Check a missing file: stop the server while a chapter is processing, delete one of its `uploads/` files in the console, start again and press "Thử lại". The message should say the upload is missing. If it says storage could not be reached, add `listFiles` to the app key.
 
 A CORS error in the browser console during upload means step 3 is missing this origin.

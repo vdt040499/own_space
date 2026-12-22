@@ -39,7 +39,11 @@ class ProcessingFailure extends Error {
   }
 }
 
-/** Runs `fn` over `items` with at most `limit` in flight; results keep the input order. */
+/**
+ * Runs `fn` over `items` with at most `limit` in flight; results keep the input
+ * order. After a failure no new item starts, and the error is thrown only once
+ * the items already running have finished, so the caller can clean up safely.
+ */
 async function mapLimit<T, R>(
   items: readonly T[],
   limit: number,
@@ -60,9 +64,11 @@ async function mapLimit<T, R>(
       }
     }
   };
-  await Promise.all(
+  const settled = await Promise.allSettled(
     Array.from({ length: Math.min(limit, items.length) }, worker),
   );
+  const rejected = settled.find((outcome) => outcome.status === "rejected");
+  if (rejected) throw rejected.reason;
   return results;
 }
 
@@ -189,7 +195,10 @@ export async function processChapter(
 }
 
 export interface ChapterQueue {
-  /** Adds a chapter. Ignored if it is already waiting or running. */
+  /**
+   * Adds a chapter. Ignored if it is already waiting. A running chapter is
+   * added again: its job may be past the status change and only deleting files.
+   */
   enqueue(chapterId: string): void;
   /** Resolves when nothing is waiting or running. For tests. */
   waitForIdle(): Promise<void>;
@@ -204,17 +213,17 @@ export function createChapterQueue(
   run: (chapterId: string) => Promise<void>,
 ): ChapterQueue {
   const waiting: string[] = [];
-  const known = new Set<string>();
+  const queued = new Set<string>();
   let draining: Promise<void> | null = null;
 
   async function drain(): Promise<void> {
+    await Promise.resolve();
     for (let id = waiting.shift(); id !== undefined; id = waiting.shift()) {
+      queued.delete(id);
       try {
         await run(id);
       } catch (error) {
         console.error(`Processing chapter ${id} threw`, error);
-      } finally {
-        known.delete(id);
       }
     }
     draining = null;
@@ -222,8 +231,8 @@ export function createChapterQueue(
 
   return {
     enqueue(chapterId) {
-      if (known.has(chapterId)) return;
-      known.add(chapterId);
+      if (queued.has(chapterId)) return;
+      queued.add(chapterId);
       waiting.push(chapterId);
       draining ??= drain();
     },

@@ -10,6 +10,8 @@ const CONFIG = {
   publicBucket: "pub-bucket",
 };
 
+const NO_WAIT = { retryDelayMs: 0 };
+
 type Call = { url: string; method: string; headers: Headers };
 
 function fakeFetch(respond: (call: Call) => Response) {
@@ -125,9 +127,42 @@ describe("B2 storage driver", () => {
     ).resolves.toBeUndefined();
     const bad = fakeFetch(() => new Response(null, { status: 500 }));
     await expect(
-      createB2Driver(CONFIG, bad.impl).delete("public", "k"),
+      createB2Driver(CONFIG, bad.impl, NO_WAIT).delete("public", "k"),
     ).rejects.toMatchObject({
       code: "request_failed",
     });
+  });
+
+  it("retries a busy or unreachable storage, signing each attempt", async () => {
+    let attempt = 0;
+    const { impl, calls } = fakeFetch(() => {
+      attempt += 1;
+      if (attempt === 1) throw new TypeError("network");
+      return new Response(null, { status: attempt === 2 ? 503 : 200 });
+    });
+    await createB2Driver(CONFIG, impl, NO_WAIT).put(
+      "public",
+      "k",
+      Buffer.from("x"),
+      "image/webp",
+    );
+    expect(calls).toHaveLength(3);
+    expect(calls[2]?.headers.get("authorization")).toContain(
+      "AWS4-HMAC-SHA256",
+    );
+  });
+
+  it("gives up after three attempts and does not retry a refusal", async () => {
+    const busy = fakeFetch(() => new Response(null, { status: 503 }));
+    await expect(
+      createB2Driver(CONFIG, busy.impl, NO_WAIT).head("private", "k"),
+    ).rejects.toMatchObject({ code: "request_failed" });
+    expect(busy.calls).toHaveLength(3);
+
+    const denied = fakeFetch(() => new Response(null, { status: 403 }));
+    await expect(
+      createB2Driver(CONFIG, denied.impl, NO_WAIT).head("private", "k"),
+    ).rejects.toMatchObject({ code: "request_failed" });
+    expect(denied.calls).toHaveLength(1);
   });
 });

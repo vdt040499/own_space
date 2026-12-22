@@ -262,3 +262,34 @@ describe("setCover", () => {
     });
   });
 });
+
+describe("updateTitle keeps published content valid", () => {
+  const complete = { ageRating: "ALL" as const, rightsNote: "Mine" };
+
+  it("refuses to clear the rights note or age rating of a published title", async () => {
+    const { id } = await makeTitle(complete);
+    await setTitlePublished(id, true, db);
+
+    for (const partial of [
+      { ageRating: "ALL" as const },
+      { rightsNote: "M" },
+    ]) {
+      expect(await updateTitle(id, { ...base, ...partial }, db)).toMatchObject({
+        ok: false,
+        error: "publish_requirements",
+      });
+    }
+    expect(await db.title.findUniqueOrThrow({ where: { id } })).toMatchObject(
+      complete,
+    );
+  });
+
+  it("refuses to change the type of a title that has chapters", async () => {
+    const { id } = await makeTitle();
+    await db.chapter.create({ data: { titleId: id, number: 1 } });
+
+    expect(await updateTitle(id, { ...base, type: "VIDEO" }, db)).toMatchObject(
+      { ok: false, error: "conflict" },
+    );
+  });
+});

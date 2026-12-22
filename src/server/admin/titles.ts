@@ -103,6 +103,28 @@ export async function updateTitle(
       fieldErrors: { genreSlugs: "unknown" },
     };
   }
+  const current = await db.title.findUnique({
+    where: { id },
+    select: {
+      type: true,
+      status: true,
+      _count: { select: { chapters: true, episodes: true } },
+    },
+  });
+  if (!current) return { ok: false, error: "not_found" };
+  // Chapters and episodes belong to one type; changing it would hide them.
+  if (
+    current.type !== input.type &&
+    current._count.chapters + current._count.episodes > 0
+  ) {
+    return { ok: false, error: "conflict" };
+  }
+  if (
+    current.status === "PUBLISHED" &&
+    (!input.rightsNote?.trim() || !input.ageRating)
+  ) {
+    return { ok: false, error: "publish_requirements" };
+  }
   try {
     const title = await db.$transaction(async (tx) => {
       const updated = await tx.title.update({

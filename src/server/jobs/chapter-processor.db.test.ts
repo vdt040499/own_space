@@ -238,6 +238,35 @@ describe("processChapter", () => {
     expect(await db.page.count({ where: { chapterId: chapter.id } })).toBe(2);
   });
 
+  it("leaves no public file when one write fails beside a slow one", async () => {
+    const { chapter } = await setup();
+    const bytes = await makeImage({ width: 100, height: 100 });
+    await start(chapter.id, [
+      await upload(chapter.id, bytes),
+      await upload(chapter.id, bytes),
+    ]);
+    let puts = 0;
+    let slow: Promise<void> = Promise.resolve();
+    const flaky: StorageService = {
+      ...storage,
+      put: (...args) => {
+        if (++puts === 1) return Promise.reject(new Error("disk full"));
+        slow = new Promise((done) => setTimeout(done, 30)).then(() =>
+          storage.put(...args),
+        );
+        return slow;
+      },
+    };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await processChapter(chapter.id, { db, storage: flaky });
+    await slow;
+
+    expect((await publicFiles()).filter((f) => f.endsWith(".webp"))).toEqual(
+      [],
+    );
+  });
+
   it("does nothing for a chapter that is not PROCESSING", async () => {
     const { chapter } = await setup();
     await processChapter(chapter.id, processorDeps());
@@ -270,6 +299,22 @@ describe("createChapterQueue", () => {
     await queue.waitForIdle();
     expect(ran).toEqual(["a", "b"]);
     expect(maxRunning).toBe(1);
+  });
+
+  it("runs again a chapter queued while its job is still finishing", async () => {
+    const ran: string[] = [];
+    let release = () => {};
+    const queue = createChapterQueue(async (id) => {
+      ran.push(id);
+      if (ran.length === 1) await new Promise<void>((done) => (release = done));
+    });
+    queue.enqueue("a");
+    await vi.waitFor(() => expect(ran).toHaveLength(1));
+    // The job has set its status and is deleting files; the admin retries.
+    queue.enqueue("a");
+    release();
+    await queue.waitForIdle();
+    expect(ran).toEqual(["a", "a"]);
   });
 
   it("keeps going after a job throws", async () => {

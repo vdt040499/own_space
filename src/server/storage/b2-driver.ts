@@ -19,15 +19,25 @@ export interface B2Config {
   publicBucket: string;
 }
 
+const ATTEMPTS = 3;
+const RETRY_DELAY_MS = 500;
+/** A hung request would hold up the single processing queue. */
+const REQUEST_TIMEOUT_MS = 60_000;
+
+/** B2 asks clients to try again on these; other refusals are final. */
+const isTransient = (status: number) => status === 429 || status >= 500;
+
 /**
  * Backblaze B2 through its S3-compatible API. Requests are signed with
  * SigV4 by `aws4fetch`; URLs are path-style (`endpoint/bucket/key`).
  *
  * @param fetchImpl - Injected so tests can run without a network.
+ * @param options.retryDelayMs - Wait before the second attempt; doubles after.
  */
 export function createB2Driver(
   config: B2Config,
   fetchImpl: typeof fetch = fetch,
+  { retryDelayMs = RETRY_DELAY_MS } = {},
 ): StorageService {
   const aws = new AwsClient({
     accessKeyId: config.keyId,
@@ -55,11 +65,25 @@ export function createB2Driver(
       body?: Uint8Array<ArrayBuffer>;
     },
   ): Promise<Response> {
-    const signed = await aws.sign(url, init);
-    try {
-      return await fetchImpl(signed);
-    } catch {
-      throw new StorageError("request_failed", "network error");
+    // Every call here is safe to repeat. Each attempt is signed afresh.
+    for (let attempt = 1; ; attempt++) {
+      const signed = await aws.sign(url, {
+        ...init,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      const last = attempt === ATTEMPTS;
+      try {
+        const response = await fetchImpl(signed);
+        if (last || !isTransient(response.status)) return response;
+        await response.body?.cancel();
+      } catch {
+        if (last) {
+          throw new StorageError("request_failed", "network error");
+        }
+      }
+      await new Promise((done) =>
+        setTimeout(done, retryDelayMs * 2 ** (attempt - 1)),
+      );
     }
   }
 
@@ -129,7 +153,10 @@ async function readLimited(
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
-    const { done, value } = await reader.read();
+    // The connection can drop or time out in the middle of a body.
+    const { done, value } = await reader.read().catch(() => {
+      throw new StorageError("request_failed", "network error");
+    });
     if (done) break;
     total += value.byteLength;
     if (total > maxBytes) {

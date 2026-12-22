@@ -247,4 +247,43 @@ test("retries a file whose upload failed", async ({ page }, testInfo) => {
     "1.png",
     "2.png",
   ]);
+
+  // The order on screen is the order the pages are published in. The fixtures
+  // differ in width, so the widths tell the pages apart.
+  await processButton(page).click();
+  await expect(statusBadge(page, admin.status.READY)).toBeVisible({
+    timeout: PROCESSING_TIMEOUT_MS,
+  });
+  await page.getByRole("link", { name: admin.chapters.preview }).click();
+  const images = page.getByTestId("reader-page").locator("img");
+  await expect(images).toHaveCount(3);
+  for (const [index, width] of ["1600", "1100", "1400"].entries()) {
+    await expect(images.nth(index)).toHaveAttribute("width", width);
+  }
+});
+
+test("saving a title twice keeps what was chosen", async ({
+  page,
+}, testInfo) => {
+  await createPublishedComic(page, titleName("E2E Saved Twice", testInfo));
+  // The "new title" page stays in the DOM, hidden; look at the edit form only.
+  const form = page.getByRole("region", { name: admin.editTitle });
+  const rating = form.getByLabel(admin.fields.ageRating);
+  const save = form.getByRole("button", { name: admin.save });
+
+  await rating.selectOption("AGE_18");
+  await save.click();
+  await expect(form.getByText(admin.saved)).toBeVisible();
+  await expect(rating).toHaveValue("AGE_18");
+
+  // A refused save must not throw away what was typed either.
+  const note = form.getByLabel(admin.fields.rightsNote);
+  await note.fill("");
+  await form.getByLabel(admin.fields.description).fill("Still here");
+  await save.click();
+  await expect(form.getByText(admin.errors.publish_requirements)).toBeVisible();
+  await expect(form.getByLabel(admin.fields.description)).toHaveValue(
+    "Still here",
+  );
+  await expect(note).toHaveValue("");
 });

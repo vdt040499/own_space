@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
 import { messages } from "@/messages/vi";
 import { ActionError, fieldErrorText } from "./action-message";
 import { ERROR_CLASS, INPUT_CLASS, LABEL_CLASS } from "./form-styles";
+import { useKeptForm } from "./use-kept-form";
 
 type Action = (
   first: unknown,
@@ -29,15 +29,12 @@ export function ChapterForm({
   number: number;
   name?: string;
 }) {
-  const [state, formAction, pending] = useActionState<
-    ActionResult<unknown> | null,
-    FormData
-  >(action, null);
+  const { state, pending, formProps } = useKeptForm(action);
   const numberError =
     state && !state.ok ? state.fieldErrors?.number : undefined;
 
   return (
-    <form action={formAction} className="flex max-w-xl flex-col gap-4">
+    <form {...formProps} className="flex max-w-xl flex-col gap-4">
       {titleId ? <input type="hidden" name="titleId" value={titleId} /> : null}
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <label className={LABEL_CLASS}>

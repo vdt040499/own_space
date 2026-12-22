@@ -137,6 +137,8 @@ export function ChapterUploader({
     if (!result?.ok) {
       return setError(messages.admin.errors[result?.error ?? "unexpected"]);
     }
+    // Processing deletes the originals, so these keys must not be sent twice.
+    setItems([]);
     router.refresh();
   }
 

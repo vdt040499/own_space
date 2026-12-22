@@ -48,10 +48,10 @@ export function adminActionViolations(source: string): string[] {
   }
   if (/export\s+default/.test(source)) problems.push("has a default export");
   if (/export\s*\{/.test(source)) problems.push("re-exports names");
-  const exported = [...source.matchAll(/^export\s+const\s+\w+\s*=\s*(.*)$/gm)];
-  for (const match of exported) {
-    if (!/^adminAction\(/.test(match[1] ?? "")) {
-      problems.push("exports a const that is not adminAction(…)");
+  for (const [line] of source.matchAll(/^export\b.*$/gm)) {
+    if (/^export\s+type\b/.test(line)) continue;
+    if (!/^export\s+const\s+\w+\s*=\s*adminAction\(/.test(line)) {
+      problems.push("exports something that is not adminAction(…)");
     }
   }
   return problems;
@@ -79,6 +79,10 @@ describe("admin pages and actions", () => {
     ).not.toEqual([]);
     expect(
       adminActionViolations("export const save = async () => {};"),
+    ).not.toEqual([]);
+    expect(adminActionViolations("export let save = run;")).not.toEqual([]);
+    expect(
+      adminActionViolations("export const save: Action = run;"),
     ).not.toEqual([]);
     expect(
       adminActionViolations("export const save = adminAction(schema, run);"),

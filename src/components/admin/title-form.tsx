@@ -1,6 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { AGE_RATINGS } from "@/lib/admin-schemas";
 import type { ActionResult } from "@/lib/action-result";
@@ -12,6 +11,7 @@ import {
   LABEL_CLASS,
   TEXTAREA_CLASS,
 } from "./form-styles";
+import { useKeptForm } from "./use-kept-form";
 
 type Action = (
   first: unknown,
@@ -49,10 +49,7 @@ export function TitleForm({
   values?: TitleFormValues;
   genres: { slug: string; name: string }[];
 }) {
-  const [state, formAction, pending] = useActionState<
-    ActionResult<unknown> | null,
-    FormData
-  >(action, null);
+  const { state, pending, formProps } = useKeptForm(action);
   const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
   const fieldError = (name: string) => {
     const text = fieldErrorText(fieldErrors?.[name]);
@@ -64,7 +61,7 @@ export function TitleForm({
   };
 
   return (
-    <form action={formAction} className="flex max-w-xl flex-col gap-4">
+    <form {...formProps} className="flex max-w-xl flex-col gap-4">
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
 
       <fieldset className="flex gap-6 text-sm">
