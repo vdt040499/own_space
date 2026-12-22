@@ -34,3 +34,6 @@ npm-debug.log*
 
 # Superpowers scratch
 .superpowers/
+
+# Editor settings (per developer)
+.vscode/
