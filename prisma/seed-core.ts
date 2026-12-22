@@ -94,7 +94,7 @@ export async function seed(db: PrismaClient): Promise<SeedSummary> {
       // Only finished chapters have page images.
       await db.page.deleteMany({ where: { chapterId: chapter.id } });
       if (chapterIsPublished) {
-        const count = seedPageCount(titleIndex, c.number);
+        const count = c.pageCount ?? seedPageCount(titleIndex, c.number);
         await db.page.createMany({
           data: Array.from({ length: count }, (_, i) => ({
             chapterId: chapter.id,
