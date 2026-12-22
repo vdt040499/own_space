@@ -66,6 +66,10 @@ test("vietnamese text uses the loaded body font", async ({ page }) => {
 test("keyboard focus is visible and scrolls into view", async ({ page }) => {
   const TARGET_CARD = 6;
   let cardsFocused = 0;
+  // Tabbing before the rows arrive would walk a page with no cards.
+  await expect(
+    page.locator('[aria-labelledby="row-new"] [data-card]').first(),
+  ).toBeVisible();
   for (let i = 0; i < 40 && cardsFocused < TARGET_CARD; i++) {
     await page.keyboard.press("Tab");
     const inNewRow = await page.evaluate(
