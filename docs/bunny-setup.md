@@ -1,0 +1,94 @@
+# Bunny Stream setup
+
+Needed for production, and for a live check from a development machine. Without it, `VIDEO_DRIVER=local` pretends to be the provider and keeps its state in `.dev-video/`.
+
+Dashboard names below come from Bunny's documentation, read on 2026-12-22. The live check in section 7 has not been run yet.
+
+## 1. Create a library
+
+**Delivery → Stream → Add Video Library** ([quickstart](https://bunny.net/docs/stream/quickstart.md)).
+
+Regions: every enabled region keeps a copy of every video, **and a region cannot be removed once enabled** ([replication](https://bunny.net/docs/stream/replication.md)). The only Asian region is Singapore. Each extra region adds storage cost. For viewers in Vietnam, the default region plus Singapore is a reasonable start; Bunny's documents give no advice for Vietnam.
+
+## 2. Keys
+
+| Variable | Where to find it |
+|---|---|
+| `BUNNY_LIBRARY_ID` | the library → **API**: "Video library ID" |
+| `BUNNY_API_KEY` | the library → **API**: "Api Key" |
+| `BUNNY_WEBHOOK_SECRET` | the library's **Read-Only API key**, in the same section. Bunny signs webhooks with it ([webhooks](https://bunny.net/docs/stream/webhooks.md)) |
+| `BUNNY_TOKEN_KEY` | the library → **Security**, card "Token authentication key" ([token authentication](https://bunny.net/docs/stream/token-authentication.md)). Its field is labelled "API key" but **it is not** the library's API key |
+
+Use the library's keys, never the account API key. All four are server-only: never give them a `NEXT_PUBLIC_` name, and never commit them.
+
+## 3. Encoding
+
+The library → **Encoding** ([encoding](https://bunny.net/docs/stream/encoding.md)). **Set this before the first upload**: changes apply only to videos uploaded afterwards.
+
+| Setting | Value | Why |
+|---|---|---|
+| Enabled resolutions | 360p, 480p, 720p | Enough for phones; each extra one adds storage |
+| Early-Play | off | It exposes the original file to the public |
+| MP4 fallback | off | It creates downloadable files |
+| Premium / JIT encoding | off | Billed per minute; standard encoding is free |
+| Keep original files | your choice | Needed to encode again later, and is stored and billed |
+
+## 4. Security
+
+The library → **Security** ([security options](https://bunny.net/docs/stream/security-options.md)).
+
+1. **Embed view token authentication**: on. The site signs every player URL; each one expires after 6 hours.
+2. **Allowed domains**: your site's host with no scheme, such as `videos.example.com`. The match is exact, so add `www.` separately if you use it. For Chromecast also add `*.gstatic.com`.
+3. **Block Direct URL File Access**: on. It refuses requests without a matching referrer, so **fill Allowed domains first**: with an empty list, previews and thumbnails answer 403.
+
+Bunny's documents do not say whether `localhost` may be listed. See the live check.
+
+## 5. Webhook
+
+The library → **API** → "Webhook URL":
+
+```text
+https://<your domain>/api/bunny-webhook
+```
+
+Bunny cannot reach `localhost`. That is fine: the server also asks Bunny about unfinished videos every 60 seconds (`VIDEO_RECHECK_SECONDS`), and the admin page has "Làm mới trạng thái".
+
+## 6. Environment variables
+
+```bash
+VIDEO_DRIVER=bunny
+BUNNY_LIBRARY_ID=
+BUNNY_API_KEY=
+BUNNY_WEBHOOK_SECRET=
+BUNNY_TOKEN_KEY=
+```
+
+Restart the server after changing them. Production refuses to start unless `VIDEO_DRIVER=bunny` and all four are set.
+
+## 7. Live check
+
+Uses the real service, which Bunny may bill.
+
+1. Put the values above in `.env`, then run `pnpm dev`.
+2. For this check from your computer, add `localhost:3000` to Allowed domains. If Bunny refuses it, or the player still answers 403, empty the list and turn "Block Direct URL File Access" off for the check, then restore both.
+3. Log in as `ADMIN`, add a video title with a category, and upload a short clip you own.
+4. Halfway through, turn the network off and on again. The upload should continue.
+5. Wait for "Sẵn sàng" without pressing anything, publish, and watch it on a phone.
+6. Open the player URL with its `token` changed. It must be refused.
+7. After deploying: check that a webhook arrives (the status changes well before 60 seconds), and that the player is refused on a domain not in the list.
+8. Restore the security settings and remove `localhost`.
+
+## 8. Cost
+
+From [Bunny's pricing page](https://bunny.net/docs/stream/pricing.md), 2026-12-22:
+
+| Item | Price |
+|---|---|
+| Storage, default region | $0.01 per GB per month |
+| Second region | +$0.01 per GB per month |
+| Delivery, Asia and Oceania (Standard tier) | $0.03 per GB |
+| Delivery, Europe and North America | $0.01 per GB |
+| Standard encoding | free |
+| Minimum | $1 per month |
+
+Bunny also offers a 14-day trial ([FAQ](https://bunny.net/docs/faq.md)); whether it covers Stream is not stated. Watch usage in the dashboard: a shared link that spreads is what makes delivery cost grow.
