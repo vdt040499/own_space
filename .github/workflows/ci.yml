@@ -24,3 +24,40 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm check
+
+  # Runs the tests that need a real PostgreSQL. The values below are throwaway
+  # CI values for a container that lives for this job only; none are secrets.
+  db:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: comic_video_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d comic_video_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/comic_video_test
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/comic_video_test
+      SESSION_SECRET: ci-only-session-secret-not-a-secret-32chars
+      APP_ORIGIN: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test:db

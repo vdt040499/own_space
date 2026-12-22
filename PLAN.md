@@ -98,9 +98,9 @@ Mood: a dark cinema with bright cover art. The covers bring the color and the in
 **Done when:** the chosen home page looks right at all three widths with keyboard focus visible.
 
 ### Phase 2: Data and catalog
-- [ ] Write the Prisma schema, migrations and original seed data
-- [ ] Queries: list with filters, title by slug, chapter with pages, search
-- [ ] Use cursor pagination for lists
+- [x] Write the Prisma schema, migrations and original seed data
+- [x] Queries: list with filters, title by slug, chapter with pages, search
+- [x] Use cursor pagination for lists
 
 **Done when:** searching "lantern" in any letter case finds "Lantern Street", and draft content never appears in reader pages.
 
