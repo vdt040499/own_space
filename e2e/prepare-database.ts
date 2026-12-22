@@ -5,11 +5,34 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { seed } from "../prisma/seed-core";
 import { upsertUser } from "../src/server/auth/users";
+import { makeImage } from "../test/fixtures/images";
 import { resetTestDatabase } from "../test/reset-test-database";
-import { ACCOUNTS_FILE, AUTH_DIR, type E2eAccounts } from "./support/accounts";
+import {
+  ACCOUNTS_FILE,
+  AUTH_DIR,
+  FIXTURES_DIR,
+  FIXTURE_PAGE_COUNT,
+  type E2eAccounts,
+} from "./support/accounts";
 
 const PASSWORD_BYTES = 18;
 const newPassword = () => randomBytes(PASSWORD_BYTES).toString("base64url");
+
+/** Upload files for the admin tests: page images, a cover and a fake image. */
+async function writeFixtures(): Promise<void> {
+  mkdirSync(FIXTURES_DIR, { recursive: true });
+  for (let n = 1; n <= FIXTURE_PAGE_COUNT; n++) {
+    // Sizes vary, and some are wider than the 1600 px output limit.
+    const width = 800 + (n % 5) * 300;
+    const page = await makeImage({ width, height: 1200 + (n % 3) * 400 });
+    writeFileSync(`${FIXTURES_DIR}/${n}.png`, page);
+  }
+  writeFileSync(
+    `${FIXTURES_DIR}/cover.png`,
+    await makeImage({ width: 800, height: 1200 }),
+  );
+  writeFileSync(`${FIXTURES_DIR}/fake.jpg`, "this is text, not a picture");
+}
 
 /**
  * Run by global-setup.ts with tsx (Playwright's own loader cannot read the
@@ -37,6 +60,7 @@ async function prepare(): Promise<void> {
     );
     mkdirSync(AUTH_DIR, { recursive: true });
     writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts));
+    await writeFixtures();
   } finally {
     await db.$disconnect();
   }

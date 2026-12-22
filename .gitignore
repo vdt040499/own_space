@@ -47,3 +47,6 @@ npm-debug.log*
 # E2E accounts and login state (random passwords, per run)
 /e2e/.auth/
 /.next-e2e/
+
+# Files written by the local storage driver (development only)
+/.dev-storage/

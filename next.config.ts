@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+    // Lets requireAdmin() call forbidden() for a 403 page.
+    authInterrupts: true,
     // E2E runs are throwaway: skip the on-disk cache so they do not fill the disk.
     turbopackFileSystemCacheForDev: DIST_DIR === DEFAULT_DIST_DIR,
   },

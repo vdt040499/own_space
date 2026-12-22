@@ -102,7 +102,11 @@ model Chapter {
   number      Decimal       @db.Decimal(7, 2)
   name        String?
   status      ContentStatus @default(DRAFT)
+  /// JSON { code, page? } when status is FAILED (see src/lib/processing-error.ts).
   error       String?
+  /// Private-bucket keys of the originals being processed, in page order.
+  /// Kept when processing fails so it can be retried; emptied when READY.
+  sourceKeys  String[]      @default([])
   publishedAt DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { routes } from "./routes";
+import { isAdminPath, routes } from "./routes";
 
 describe("routes.title", () => {
   it("builds the title path from a slug", () => {
@@ -31,5 +31,25 @@ describe("routes.browseWith and routes.searchWith", () => {
     expect(routes.browseWith({ cursor: "abc" })).toBe("/browse?cursor=abc");
     expect(routes.searchWith("a b")).toBe("/search?q=a+b");
     expect(routes.searchWith("a", "c1")).toBe("/search?q=a&cursor=c1");
+  });
+});
+
+describe("routes.admin and isAdminPath", () => {
+  it("builds the admin paths", () => {
+    expect(routes.admin.home).toBe("/admin");
+    expect(routes.admin.genres).toBe("/admin/genres");
+    expect(routes.admin.newTitle).toBe("/admin/titles/new");
+    expect(routes.admin.title("t1")).toBe("/admin/titles/t1");
+    expect(routes.admin.newChapter("t1")).toBe("/admin/titles/t1/chapters/new");
+    expect(routes.admin.chapter("c1")).toBe("/admin/chapters/c1");
+    expect(routes.admin.preview("c1")).toBe("/admin/chapters/c1/preview");
+  });
+
+  it("recognises only /admin and its children", () => {
+    expect(isAdminPath("/admin")).toBe(true);
+    expect(isAdminPath("/admin/genres")).toBe(true);
+    expect(isAdminPath("/administrator")).toBe(false);
+    expect(isAdminPath("/titles/admin")).toBe(false);
+    expect(isAdminPath("/")).toBe(false);
   });
 });

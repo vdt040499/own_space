@@ -1,0 +1,34 @@
+import { GenreManager } from "@/components/admin/genre-manager";
+import { messages } from "@/messages/vi";
+import { listGenres } from "@/server/admin/genres";
+import { requireAdmin } from "@/server/auth/require";
+import { db } from "@/server/db/client";
+import {
+  createGenreAction,
+  deleteGenreAction,
+  renameGenreAction,
+} from "./actions";
+
+export default async function AdminGenresPage() {
+  await requireAdmin();
+  const genres = await listGenres(db);
+
+  return (
+    <div className="flex max-w-xl flex-col gap-6">
+      <h1 className="font-heading text-3xl font-bold">
+        {messages.admin.genresPage.title}
+      </h1>
+      <GenreManager
+        genres={genres.map((g) => ({
+          id: g.id,
+          name: g.name,
+          slug: g.slug,
+          titleCount: g._count.titles,
+        }))}
+        createAction={createGenreAction}
+        renameAction={renameGenreAction}
+        deleteAction={deleteGenreAction}
+      />
+    </div>
+  );
+}

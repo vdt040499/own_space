@@ -1,8 +1,9 @@
 import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
-import { READER_STATE } from "./e2e/support/accounts";
+import { ADMIN_STATE, READER_STATE } from "./e2e/support/accounts";
 
 const PORT = 3200;
+const ADMIN_COMICS = /admin-comics\.spec\.ts/;
 
 /** The three widths from PLAN.md section 4. */
 const WIDTHS = [
@@ -11,8 +12,10 @@ const WIDTHS = [
   { name: "w1280", width: 1280, height: 800 },
 ] as const;
 
-/** Dev placeholder pages are served by the app itself (see Task 3). */
-const CDN_URL = `http://localhost:${PORT}/dev-images`;
+const ORIGIN = `http://localhost:${PORT}`;
+
+/** Public files come from the app itself (local storage driver, dev only). */
+const CDN_URL = `${ORIGIN}/dev-storage/public`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -23,26 +26,38 @@ export default defineConfig({
   retries: 1,
   reporter: "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: ORIGIN,
   },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },
     ...WIDTHS.map(({ name, width, height }) => ({
       name,
       dependencies: ["setup"],
-      testIgnore: /auth\.setup\.ts/,
+      testIgnore: [/auth\.setup\.ts/, ADMIN_COMICS],
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width, height },
         storageState: READER_STATE,
       },
     })),
+    // Publishes titles into the shared test database, which would move the
+    // cards the catalog tests look for. So it runs after them, at one width:
+    // uploading is desktop-first.
+    {
+      name: "admin-comics",
+      testMatch: ADMIN_COMICS,
+      dependencies: WIDTHS.map(({ name }) => name),
+      use: { ...devices["Desktop Chrome"], storageState: ADMIN_STATE },
+    },
   ],
   webServer: {
     // Always the _test database; the dev database is never touched by e2e.
     command: `pnpm exec next dev -p ${PORT}`,
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
+      // Never the owner's real storage, whatever .env says.
+      STORAGE_DRIVER: "local",
+      APP_ORIGIN: ORIGIN,
       NEXT_PUBLIC_CDN_URL: CDN_URL,
       NEXT_DIST_DIR: ".next-e2e",
     },

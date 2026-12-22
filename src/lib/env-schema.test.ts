@@ -10,7 +10,10 @@ const validEnv = {
 
 describe("parseServerEnv", () => {
   it("returns typed values for a valid env", () => {
-    expect(parseServerEnv(validEnv)).toEqual(validEnv);
+    expect(parseServerEnv(validEnv)).toEqual({
+      ...validEnv,
+      STORAGE_DRIVER: "local",
+    });
   });
 
   it("treats empty strings as missing", () => {
@@ -70,6 +73,68 @@ describe("parseServerEnv", () => {
   });
 
   it("ignores unrelated variables", () => {
-    expect(parseServerEnv({ ...validEnv, PATH: "/usr/bin" })).toEqual(validEnv);
+    expect(parseServerEnv({ ...validEnv, PATH: "/usr/bin" })).toEqual({
+      ...validEnv,
+      STORAGE_DRIVER: "local",
+    });
+  });
+});
+
+describe("storage settings", () => {
+  const b2 = {
+    ...validEnv,
+    STORAGE_DRIVER: "b2",
+    B2_ENDPOINT: "https://s3.us-west-004.backblazeb2.com",
+    B2_REGION: "us-west-004",
+    B2_KEY_ID: "id",
+    B2_APPLICATION_KEY: "key",
+    B2_PRIVATE_BUCKET: "priv",
+    B2_PUBLIC_BUCKET: "pub",
+  };
+
+  it("defaults to the local driver outside production", () => {
+    expect(parseServerEnv(validEnv).STORAGE_DRIVER).toBe("local");
+  });
+
+  it("accepts a full B2 configuration", () => {
+    const parsed = parseServerEnv({ ...b2, NODE_ENV: "production" });
+    expect(parsed.STORAGE_DRIVER).toBe("b2");
+  });
+
+  it("names the missing B2 variable when the driver is b2", () => {
+    const { B2_KEY_ID: _omit, ...rest } = b2;
+    void _omit;
+    try {
+      parseServerEnv(rest);
+      expect.fail("expected parseServerEnv to throw");
+    } catch (e) {
+      expect(e).toBeInstanceOf(EnvValidationError);
+      expect((e as EnvValidationError).variables).toEqual(["B2_KEY_ID"]);
+    }
+  });
+
+  it("does not require B2 variables for the local driver", () => {
+    expect(() =>
+      parseServerEnv({ ...validEnv, STORAGE_DRIVER: "local" }),
+    ).not.toThrow();
+  });
+
+  it("refuses the local driver in production", () => {
+    expect(() =>
+      parseServerEnv({
+        ...validEnv,
+        STORAGE_DRIVER: "local",
+        NODE_ENV: "production",
+      }),
+    ).toThrow(/STORAGE_DRIVER/);
+    expect(() =>
+      parseServerEnv({ ...validEnv, NODE_ENV: "production" }),
+    ).toThrow(/STORAGE_DRIVER/);
+  });
+
+  it("rejects an unknown driver", () => {
+    expect(() => parseServerEnv({ ...validEnv, STORAGE_DRIVER: "s3" })).toThrow(
+      /STORAGE_DRIVER/,
+    );
   });
 });

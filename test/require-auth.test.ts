@@ -8,6 +8,9 @@ const PUBLIC_PAGES = ["src/app/login/page.tsx"];
 const PUBLIC_ROUTES = [
   "src/app/health/route.ts",
   "src/app/dev-images/[...key]/route.ts",
+  // Development only and signature-checked; see the route comments.
+  "src/app/dev-storage/upload/route.ts",
+  "src/app/dev-storage/[bucket]/[...key]/route.ts",
 ];
 
 const GUARD = /requireUser\(|requireAdmin\(/;
@@ -35,4 +38,54 @@ describe("server-side auth guard", () => {
       expect(readFileSync(file, "utf8")).toMatch(GUARD);
     },
   );
+});
+
+/** Source files that break the admin action rules, as a list of reasons. */
+export function adminActionViolations(source: string): string[] {
+  const problems: string[] = [];
+  if (/export\s+(async\s+)?function/.test(source)) {
+    problems.push("exports a function declaration");
+  }
+  if (/export\s+default/.test(source)) problems.push("has a default export");
+  if (/export\s*\{/.test(source)) problems.push("re-exports names");
+  for (const [line] of source.matchAll(/^export\b.*$/gm)) {
+    if (/^export\s+type\b/.test(line)) continue;
+    if (!/^export\s+const\s+\w+\s*=\s*adminAction\(/.test(line)) {
+      problems.push("exports something that is not adminAction(…)");
+    }
+  }
+  return problems;
+}
+
+describe("admin pages and actions", () => {
+  const adminPages = globSync("src/app/admin/**/page.tsx").map(norm);
+  const adminActions = globSync("src/app/admin/**/actions.ts").map(norm);
+
+  it("finds the admin pages", () => {
+    expect(adminPages.length).toBeGreaterThan(0);
+  });
+
+  it.each(adminPages)("%s calls requireAdmin", (file) => {
+    expect(readFileSync(file, "utf8")).toMatch(/requireAdmin\(/);
+  });
+
+  it.each(adminActions)("%s exports only adminAction(…) constants", (file) => {
+    expect(adminActionViolations(readFileSync(file, "utf8"))).toEqual([]);
+  });
+
+  it("flags an action that skips adminAction", () => {
+    expect(
+      adminActionViolations("export async function save() {}"),
+    ).not.toEqual([]);
+    expect(
+      adminActionViolations("export const save = async () => {};"),
+    ).not.toEqual([]);
+    expect(adminActionViolations("export let save = run;")).not.toEqual([]);
+    expect(
+      adminActionViolations("export const save: Action = run;"),
+    ).not.toEqual([]);
+    expect(
+      adminActionViolations("export const save = adminAction(schema, run);"),
+    ).toEqual([]);
+  });
 });

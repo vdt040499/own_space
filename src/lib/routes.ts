@@ -11,10 +11,31 @@ function withQuery(
   return text ? `${path}?${text}` : path;
 }
 
+/** Everything under this path is for the owner only. */
+export const ADMIN_BASE = "/admin";
+
+/** True for `/admin` and every path below it. */
+export function isAdminPath(pathname: string): boolean {
+  return pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`);
+}
+
 /** Every internal path is built here, so pages never hardcode URLs. */
 export const routes = {
   home: "/",
   login: "/login",
+  admin: {
+    home: ADMIN_BASE,
+    genres: `${ADMIN_BASE}/genres`,
+    newTitle: `${ADMIN_BASE}/titles/new`,
+    title: (id: string): string =>
+      `${ADMIN_BASE}/titles/${encodeURIComponent(id)}`,
+    newChapter: (titleId: string): string =>
+      `${ADMIN_BASE}/titles/${encodeURIComponent(titleId)}/chapters/new`,
+    chapter: (id: string): string =>
+      `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}`,
+    preview: (id: string): string =>
+      `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}/preview`,
+  },
   browse: "/browse",
   search: "/search",
   videos: "/videos",

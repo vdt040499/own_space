@@ -1,0 +1,91 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import {
+  coverProcessInput,
+  coverUploadInput,
+  idInput,
+  publishInput,
+  titleInput,
+  updateTitleInput,
+} from "@/lib/admin-schemas";
+import { routes } from "@/lib/routes";
+import { adminAction } from "@/server/admin/action";
+import {
+  createTitle,
+  deleteTitle,
+  setCover,
+  setTitlePublished,
+  updateTitle,
+} from "@/server/admin/titles";
+import { db } from "@/server/db/client";
+import { getStorage } from "@/server/storage";
+import { newCoverUploadKey } from "@/server/storage/keys";
+import { UPLOAD_EXTENSIONS } from "@/server/storage/keys";
+
+export const createTitleAction = adminAction(titleInput, async (input) => {
+  const result = await createTitle(input, db);
+  if (!result.ok) return result;
+  revalidatePath(routes.admin.home);
+  redirect(routes.admin.title(result.data.id));
+});
+
+export const updateTitleAction = adminAction(
+  updateTitleInput,
+  async ({ id, ...input }) => {
+    const result = await updateTitle(id, input, db);
+    if (result.ok) {
+      revalidatePath(routes.admin.home);
+      revalidatePath(routes.admin.title(id));
+    }
+    return result;
+  },
+);
+
+export const setTitlePublishedAction = adminAction(
+  publishInput,
+  async ({ id, published }) => {
+    const result = await setTitlePublished(id, published, db);
+    if (result.ok) {
+      revalidatePath(routes.admin.home);
+      revalidatePath(routes.admin.title(id));
+    }
+    return result;
+  },
+);
+
+export const deleteTitleAction = adminAction(idInput, async ({ id }) => {
+  const result = await deleteTitle(id, db, getStorage());
+  if (!result.ok) return result;
+  revalidatePath(routes.admin.home);
+  redirect(routes.admin.home);
+});
+
+/** Step 1 of a cover upload: a signed URL the browser PUTs the original to. */
+export const requestCoverUploadAction = adminAction(
+  coverUploadInput,
+  async ({ titleId, file }) => {
+    const exists = await db.title.count({ where: { id: titleId } });
+    if (!exists) return { ok: false, error: "not_found" };
+    const key = newCoverUploadKey(titleId, UPLOAD_EXTENSIONS[file.type]);
+    const upload = await getStorage().createUploadUrl(key, file.type);
+    return {
+      ok: true,
+      data: { key, url: upload.url, headers: upload.headers },
+    };
+  },
+);
+
+/** Step 2: the server checks the uploaded original and makes the cover. */
+export const processCoverAction = adminAction(
+  coverProcessInput,
+  async ({ titleId, key }) => {
+    const result = await setCover(titleId, key, db, getStorage());
+    if (result.ok) {
+      revalidatePath(routes.admin.title(titleId));
+      revalidatePath(routes.admin.home);
+    }
+    return result;
+  },
+);
