@@ -33,6 +33,10 @@ export const routes = {
       `${ADMIN_BASE}/titles/${encodeURIComponent(titleId)}/chapters/new`,
     chapter: (id: string): string =>
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}`,
+    newEpisode: (titleId: string): string =>
+      `${ADMIN_BASE}/titles/${encodeURIComponent(titleId)}/episodes/new`,
+    episode: (id: string): string =>
+      `${ADMIN_BASE}/episodes/${encodeURIComponent(id)}`,
     preview: (id: string): string =>
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}/preview`,
   },

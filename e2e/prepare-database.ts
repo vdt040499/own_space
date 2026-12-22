@@ -32,6 +32,9 @@ async function writeFixtures(): Promise<void> {
     await makeImage({ width: 800, height: 1200 }),
   );
   writeFileSync(`${FIXTURES_DIR}/fake.jpg`, "this is text, not a picture");
+  // The local video driver only counts bytes; "fail…" names a broken file.
+  writeFileSync(`${FIXTURES_DIR}/clip.mp4`, Buffer.alloc(1024 * 1024));
+  writeFileSync(`${FIXTURES_DIR}/fail.mp4`, Buffer.alloc(1024));
 }
 
 /**

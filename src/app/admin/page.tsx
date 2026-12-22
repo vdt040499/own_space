@@ -4,16 +4,30 @@ import { buttonVariants } from "@/components/ui/button";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
 import { listAttentionChapters } from "@/server/admin/chapters";
+import { listAttentionEpisodes } from "@/server/admin/episodes";
 import { listAdminTitles } from "@/server/admin/titles";
 import { requireAdmin } from "@/server/auth/require";
 import { db } from "@/server/db/client";
 
 export default async function AdminHomePage() {
   await requireAdmin();
-  const [titles, attention] = await Promise.all([
+  const [titles, chapters, episodes] = await Promise.all([
     listAdminTitles(db),
     listAttentionChapters(db),
+    listAttentionEpisodes(db),
   ]);
+  const attention = [
+    ...chapters.map((c) => ({
+      ...c,
+      href: routes.admin.chapter(c.id),
+      label: `${messages.title.chapter} ${Number(c.number)}`,
+    })),
+    ...episodes.map((e) => ({
+      ...e,
+      href: routes.admin.episode(e.id),
+      label: `${messages.title.episode} ${e.number}`,
+    })),
+  ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -26,17 +40,16 @@ export default async function AdminHomePage() {
             {messages.admin.chapters.attention}
           </h2>
           <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-            {attention.map((chapter) => (
-              <li key={chapter.id}>
+            {attention.map((item) => (
+              <li key={item.id}>
                 <Link
-                  href={routes.admin.chapter(chapter.id)}
+                  href={item.href}
                   className="flex items-center gap-4 px-4 py-3 hover:bg-muted"
                 >
                   <span className="min-w-0 flex-1 truncate font-medium">
-                    {chapter.title.name} · {messages.title.chapter}{" "}
-                    {Number(chapter.number)}
+                    {item.title.name} · {item.label}
                   </span>
-                  <StatusBadge status={chapter.status} />
+                  <StatusBadge status={item.status} />
                 </Link>
               </li>
             ))}

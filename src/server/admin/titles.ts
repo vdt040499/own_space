@@ -47,6 +47,7 @@ export function getAdminTitle(id: string, db: PrismaClient) {
     include: {
       genres: { include: { genre: true } },
       chapters: { orderBy: { number: "asc" } },
+      episodes: { orderBy: { number: "asc" } },
     },
   });
 }

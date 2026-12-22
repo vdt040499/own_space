@@ -48,6 +48,7 @@ export default async function AdminTitlePage({
       <CoverUpload
         titleId={title.id}
         coverUrl={title.coverKey ? imageUrl(title.coverKey) : null}
+        wide={title.type === "VIDEO"}
         requestUpload={requestCoverUploadAction}
         processCover={processCoverAction}
       />
@@ -88,6 +89,50 @@ export default async function AdminTitlePage({
                       {chapter.name ? `: ${chapter.name}` : null}
                     </span>
                     <StatusBadge status={chapter.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
+      {title.type === "VIDEO" ? (
+        <section
+          aria-labelledby="episodes-heading"
+          className="flex flex-col gap-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2
+              id="episodes-heading"
+              className="font-heading text-xl font-bold"
+            >
+              {messages.admin.episodes.heading}
+            </h2>
+            <Link
+              href={routes.admin.newEpisode(title.id)}
+              className={buttonVariants({ size: "lg" })}
+            >
+              {messages.admin.episodes.add}
+            </Link>
+          </div>
+          {title.episodes.length === 0 ? (
+            <p className="text-muted-foreground">
+              {messages.admin.episodes.empty}
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+              {title.episodes.map((episode) => (
+                <li key={episode.id}>
+                  <Link
+                    href={routes.admin.episode(episode.id)}
+                    className="flex items-center gap-4 px-4 py-3 hover:bg-muted"
+                  >
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {messages.title.episode} {episode.number}
+                      {episode.name ? `: ${episode.name}` : null}
+                    </span>
+                    <StatusBadge status={episode.status} />
                   </Link>
                 </li>
               ))}

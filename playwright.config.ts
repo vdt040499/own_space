@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { ADMIN_STATE, READER_STATE } from "./e2e/support/accounts";
 
 const PORT = 3200;
-const ADMIN_COMICS = /admin-comics\.spec\.ts/;
+const ADMIN_CONTENT = /admin-(comics|video)\.spec\.ts/;
 
 /** The three widths from PLAN.md section 4. */
 const WIDTHS = [
@@ -33,7 +33,7 @@ export default defineConfig({
     ...WIDTHS.map(({ name, width, height }) => ({
       name,
       dependencies: ["setup"],
-      testIgnore: [/auth\.setup\.ts/, ADMIN_COMICS],
+      testIgnore: [/auth\.setup\.ts/, ADMIN_CONTENT],
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width, height },
@@ -44,8 +44,8 @@ export default defineConfig({
     // cards the catalog tests look for. So it runs after them, at one width:
     // uploading is desktop-first.
     {
-      name: "admin-comics",
-      testMatch: ADMIN_COMICS,
+      name: "admin-content",
+      testMatch: ADMIN_CONTENT,
       dependencies: WIDTHS.map(({ name }) => name),
       use: { ...devices["Desktop Chrome"], storageState: ADMIN_STATE },
     },
