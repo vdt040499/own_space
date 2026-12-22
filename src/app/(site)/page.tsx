@@ -10,6 +10,7 @@ import {
 } from "@/lib/placeholder/titles";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
+import { requireUser } from "@/server/auth/require";
 
 const SEE_ALL_HREF: Record<string, string> = {
   continue: routes.browse,
@@ -17,7 +18,8 @@ const SEE_ALL_HREF: Record<string, string> = {
   videos: routes.videos,
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  await requireUser(routes.home);
   const rows: HomeRow[] = [
     {
       id: "continue",

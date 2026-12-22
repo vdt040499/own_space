@@ -43,3 +43,7 @@ npm-debug.log*
 
 # Generated Prisma client (created by `prisma generate`)
 /src/generated/
+
+# E2E accounts and login state (random passwords, per run)
+/e2e/.auth/
+/.next-e2e/

@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { routes } from "@/lib/routes";
 import { SESSION_COOKIE } from "./config";
@@ -9,6 +10,8 @@ import { findSessionUser, type SessionUser } from "./session";
 /** The logged-in user for this request, or null. Cached per request. */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const jar = await cookies();
+  // Session expiry compares with the current time, which Next only allows at request time.
+  await connection();
   return findSessionUser(jar.get(SESSION_COOKIE)?.value);
 });
 

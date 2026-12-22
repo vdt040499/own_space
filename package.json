@@ -19,6 +19,7 @@
     "test:db": "vitest run --project db",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "user:upsert": "tsx scripts/user-upsert.ts",
     "db:seed": "prisma db seed"
   },
   "dependencies": {

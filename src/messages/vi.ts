@@ -22,6 +22,16 @@ export const messages = {
     chapter: "Chương",
     episode: "Tập",
   },
+  auth: {
+    title: "Đăng nhập",
+    email: "Email",
+    password: "Mật khẩu",
+    submit: "Đăng nhập",
+    submitting: "Đang đăng nhập",
+    invalid: "Email hoặc mật khẩu không đúng.",
+    rateLimited: "Bạn thử quá nhiều lần. Vui lòng đợi 15 phút.",
+    logout: "Đăng xuất",
+  },
   error: {
     title: "Có lỗi xảy ra. Vui lòng thử lại.",
     retry: "Thử lại",

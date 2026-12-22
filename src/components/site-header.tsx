@@ -1,5 +1,6 @@
-import { Search } from "lucide-react";
+import { LogOut, Search } from "lucide-react";
 import Link from "next/link";
+import { logoutAction } from "@/app/(site)/actions";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
 
@@ -43,6 +44,17 @@ export function SiteHeader() {
         >
           <Search className="size-5" aria-hidden="true" />
         </Link>
+
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            aria-label={messages.auth.logout}
+            title={messages.auth.logout}
+            className="grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+          >
+            <LogOut className="size-5" aria-hidden="true" />
+          </button>
+        </form>
       </div>
     </header>
   );
