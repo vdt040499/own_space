@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { notFound, redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { routes } from "@/lib/routes";
 import { SESSION_COOKIE } from "./config";
 import { findSessionUser, type SessionUser } from "./session";
@@ -28,9 +28,9 @@ export async function requireUser(nextPath?: string): Promise<SessionUser> {
   redirect(`${routes.login}${query}`);
 }
 
-/** Like requireUser, and a READER sees a 404 so admin URLs are not revealed. */
+/** Like requireUser, and anyone who is not an ADMIN gets a 403. */
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await requireUser();
-  if (user.role !== "ADMIN") notFound();
+  if (user.role !== "ADMIN") forbidden();
   return user;
 }

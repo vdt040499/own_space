@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 export const AUTH_DIR = "e2e/.auth";
 export const ACCOUNTS_FILE = `${AUTH_DIR}/accounts.json`;
 export const READER_STATE = `${AUTH_DIR}/reader.json`;
+export const ADMIN_STATE = `${AUTH_DIR}/admin.json`;
 export const LOGGED_OUT_STATE = { cookies: [], origins: [] };
 
 export type Account = { email: string; password: string };

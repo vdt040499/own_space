@@ -39,3 +39,49 @@ describe("server-side auth guard", () => {
     },
   );
 });
+
+/** Source files that break the admin action rules, as a list of reasons. */
+export function adminActionViolations(source: string): string[] {
+  const problems: string[] = [];
+  if (/export\s+(async\s+)?function/.test(source)) {
+    problems.push("exports a function declaration");
+  }
+  if (/export\s+default/.test(source)) problems.push("has a default export");
+  if (/export\s*\{/.test(source)) problems.push("re-exports names");
+  const exported = [...source.matchAll(/^export\s+const\s+\w+\s*=\s*(.*)$/gm)];
+  for (const match of exported) {
+    if (!/^adminAction\(/.test(match[1] ?? "")) {
+      problems.push("exports a const that is not adminAction(…)");
+    }
+  }
+  return problems;
+}
+
+describe("admin pages and actions", () => {
+  const adminPages = globSync("src/app/admin/**/page.tsx").map(norm);
+  const adminActions = globSync("src/app/admin/**/actions.ts").map(norm);
+
+  it("finds the admin pages", () => {
+    expect(adminPages.length).toBeGreaterThan(0);
+  });
+
+  it.each(adminPages)("%s calls requireAdmin", (file) => {
+    expect(readFileSync(file, "utf8")).toMatch(/requireAdmin\(/);
+  });
+
+  it.each(adminActions)("%s exports only adminAction(…) constants", (file) => {
+    expect(adminActionViolations(readFileSync(file, "utf8"))).toEqual([]);
+  });
+
+  it("flags an action that skips adminAction", () => {
+    expect(
+      adminActionViolations("export async function save() {}"),
+    ).not.toEqual([]);
+    expect(
+      adminActionViolations("export const save = async () => {};"),
+    ).not.toEqual([]);
+    expect(
+      adminActionViolations("export const save = adminAction(schema, run);"),
+    ).toEqual([]);
+  });
+});

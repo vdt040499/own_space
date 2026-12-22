@@ -1,5 +1,7 @@
 import { LogOut, Search } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
+import { AdminLink } from "@/components/admin-link";
 import { logoutAction } from "@/app/(site)/actions";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
@@ -44,6 +46,10 @@ export function SiteHeader() {
         >
           <Search className="size-5" aria-hidden="true" />
         </Link>
+
+        <Suspense fallback={null}>
+          <AdminLink />
+        </Suspense>
 
         <form action={logoutAction}>
           <button

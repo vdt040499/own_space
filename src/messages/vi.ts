@@ -84,6 +84,18 @@ export const messages = {
     rateLimited: "Bạn thử quá nhiều lần. Vui lòng đợi 15 phút.",
     logout: "Đăng xuất",
   },
+  forbidden: {
+    title: "Bạn không có quyền vào trang này.",
+    back: "Về trang chủ",
+  },
+  admin: {
+    link: "Quản trị",
+    title: "Quản trị",
+    nav: "Điều hướng quản trị",
+    titles: "Truyện và video",
+    genres: "Thể loại",
+    backToSite: "Về trang đọc",
+  },
   error: {
     title: "Có lỗi xảy ra. Vui lòng thử lại.",
     retry: "Thử lại",
