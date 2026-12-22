@@ -114,6 +114,9 @@ export async function seed(db: PrismaClient): Promise<SeedSummary> {
         name: `Part ${number}`,
         status: "PUBLISHED" as const,
         error: null,
+        // Not a real video: only the local provider can "play" it.
+        bunnyVideoId: `seed-${t.slug}-${number}`,
+        durationSec: 60,
         publishedAt: new Date(t.publishedAt.getTime() + number * MS_PER_HOUR),
       };
       await db.episode.upsert({

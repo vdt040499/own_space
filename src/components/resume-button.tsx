@@ -14,17 +14,18 @@ import { messages } from "@/messages/vi";
 
 type ResumeButtonProps = {
   slug: string;
-  /** Numbers of the visible chapters, ascending. */
-  chapterNumbers: number[];
+  type: "COMIC" | "VIDEO";
+  /** Numbers of the visible chapters or episodes, ascending. */
+  numbers: number[];
 };
 
 const getServerSnapshot = (): string | null => null;
 
 /**
- * "Read from start", or "Continue chapter N" when this browser has progress
- * for a chapter that still exists.
+ * "Start from the beginning", or "Continue at N" when this browser has progress
+ * for a chapter or episode that still exists.
  */
-export function ResumeButton({ slug, chapterNumbers }: ResumeButtonProps) {
+export function ResumeButton({ slug, type, numbers }: ResumeButtonProps) {
   const raw = useSyncExternalStore(
     subscribeProgress,
     readProgressRaw,
@@ -32,23 +33,28 @@ export function ResumeButton({ slug, chapterNumbers }: ResumeButtonProps) {
   );
   const saved = useMemo(() => parseProgress(raw)[slug], [raw, slug]);
 
-  const first = chapterNumbers[0];
+  const first = numbers[0];
   if (first === undefined) return null;
 
-  const resume =
-    saved && chapterNumbers.includes(saved.chapterNumber) ? saved : null;
-  const className = cn(buttonVariants({ size: "lg" }), "h-11 px-6 text-base");
+  const resume = saved && numbers.includes(saved.chapterNumber) ? saved : null;
+  const number = resume?.chapterNumber ?? first;
+  const isVideo = type === "VIDEO";
+  const { titleDetail } = messages;
 
-  return resume ? (
+  return (
     <Link
-      href={routes.chapter(slug, resume.chapterNumber, resume.page)}
-      className={className}
+      href={
+        isVideo
+          ? routes.episode(slug, number)
+          : routes.chapter(slug, number, resume?.page)
+      }
+      className={cn(buttonVariants({ size: "lg" }), "h-11 px-6 text-base")}
     >
-      {messages.titleDetail.continueChapter} {resume.chapterNumber}
-    </Link>
-  ) : (
-    <Link href={routes.chapter(slug, first)} className={className}>
-      {messages.titleDetail.readFromStart}
+      {resume
+        ? `${isVideo ? titleDetail.continueEpisode : titleDetail.continueChapter} ${number}`
+        : isVideo
+          ? titleDetail.watchFromStart
+          : titleDetail.readFromStart}
     </Link>
   );
 }

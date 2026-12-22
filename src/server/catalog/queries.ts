@@ -4,6 +4,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import {
   chapterRefInput,
   type ChapterWithPages,
+  episodeRefInput,
+  type EpisodeToWatch,
   listTitlesInput,
   type Paged,
   searchInput,
@@ -17,7 +19,12 @@ import {
   normalizeSearchQuery,
 } from "@/lib/search-query";
 import { db } from "@/server/db/client";
-import { publishedChild, visibleChapter, visibleTitle } from "./visibility";
+import {
+  publishedChild,
+  visibleChapter,
+  visibleEpisode,
+  visibleTitle,
+} from "./visibility";
 
 const NO_RESULTS = { items: [], nextCursor: null } as const;
 
@@ -149,7 +156,7 @@ export async function getTitleBySlug(
       },
       episodes: {
         where: publishedChild,
-        select: { number: true, name: true },
+        select: { number: true, name: true, durationSec: true },
         orderBy: { number: "asc" },
       },
     },
@@ -163,6 +170,7 @@ export async function getTitleBySlug(
   const episodes = row.episodes.map((e) => ({
     number: e.number,
     name: e.name,
+    durationSec: e.durationSec,
   }));
   const latest =
     row.type === "VIDEO"
@@ -230,6 +238,59 @@ export async function getChapter(
     })),
     prevNumber: prev?.number.toNumber() ?? null,
     nextNumber: next?.number.toNumber() ?? null,
+  };
+}
+
+/**
+ * A visible episode that has a video, plus the neighbouring ones.
+ *
+ * @returns `null` when the episode or its title is not visible.
+ * @throws {ZodError} When the input is invalid (for example "1.5").
+ */
+export async function getEpisode(
+  input: z.input<typeof episodeRefInput>,
+): Promise<EpisodeToWatch | null> {
+  const { titleSlug, number } = episodeRefInput.parse(input);
+  const playable = { AND: [visibleEpisode, { bunnyVideoId: { not: null } }] };
+  const episode = await db.episode.findFirst({
+    where: {
+      AND: [playable, { number: Number(number), title: { slug: titleSlug } }],
+    },
+    include: { title: { select: { slug: true, name: true } } },
+  });
+  if (!episode?.bunnyVideoId) return null;
+
+  const [prev, next] = await Promise.all([
+    db.episode.findFirst({
+      where: {
+        AND: [
+          playable,
+          { titleId: episode.titleId, number: { lt: episode.number } },
+        ],
+      },
+      orderBy: { number: "desc" },
+      select: { number: true },
+    }),
+    db.episode.findFirst({
+      where: {
+        AND: [
+          playable,
+          { titleId: episode.titleId, number: { gt: episode.number } },
+        ],
+      },
+      orderBy: { number: "asc" },
+      select: { number: true },
+    }),
+  ]);
+
+  return {
+    titleSlug: episode.title.slug,
+    titleName: episode.title.name,
+    number: episode.number,
+    name: episode.name,
+    videoId: episode.bunnyVideoId,
+    prevNumber: prev?.number ?? null,
+    nextNumber: next?.number ?? null,
   };
 }
 

@@ -5,6 +5,7 @@ import { seed } from "../../../prisma/seed-core";
 import { cleanDatabase } from "../../../test/clean-database";
 import {
   getChapter,
+  getEpisode,
   listGenres,
   getTitleBySlug,
   listTitles,
@@ -245,5 +246,73 @@ describe("listGenres", () => {
       orderBy: { name: "asc" },
     });
     expect(names).toEqual(byName.map((g) => g.name));
+  });
+});
+
+describe("getEpisode", () => {
+  const ref = (number: string, titleSlug = "watch-test") => ({
+    titleSlug,
+    number,
+  });
+
+  beforeAll(async () => {
+    const published = { status: "PUBLISHED", publishedAt: new Date() } as const;
+    const episode = (number: number, bunnyVideoId: string | null) => ({
+      number,
+      bunnyVideoId,
+      ...published,
+    });
+    await db.title.create({
+      data: {
+        type: "VIDEO",
+        name: "Watch Test",
+        slug: "watch-test",
+        ageRating: "ALL",
+        rightsNote: "Original work",
+        ...published,
+        episodes: {
+          create: [
+            episode(1, "video-1"),
+            { number: 2, bunnyVideoId: "video-2", status: "READY" },
+            episode(3, null),
+            episode(4, "video-4"),
+          ],
+        },
+      },
+    });
+    await db.title.create({
+      data: {
+        type: "VIDEO",
+        name: "Draft Video",
+        slug: "draft-video",
+        episodes: { create: [episode(1, "video-draft")] },
+      },
+    });
+  });
+
+  it("skips hidden episodes and ones without a video", async () => {
+    expect(await getEpisode(ref("1"))).toEqual({
+      titleSlug: "watch-test",
+      titleName: "Watch Test",
+      number: 1,
+      name: null,
+      videoId: "video-1",
+      prevNumber: null,
+      nextNumber: 4,
+    });
+    expect((await getEpisode(ref("4")))?.prevNumber).toBe(1);
+  });
+
+  it.each([
+    ["an unpublished episode", ref("2")],
+    ["an episode without a video", ref("3")],
+    ["a missing episode", ref("9")],
+    ["an unpublished title", ref("1", "draft-video")],
+  ])("returns null for %s", async (_case, input) => {
+    expect(await getEpisode(input)).toBeNull();
+  });
+
+  it.each(["1.5", "abc", "0x1"])("rejects the number %s", async (number) => {
+    await expect(getEpisode(ref(number))).rejects.toBeInstanceOf(ZodError);
   });
 });

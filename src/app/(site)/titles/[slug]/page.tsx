@@ -57,14 +57,15 @@ export default async function TitlePage({
               {messages.titleDetail.rights}: {title.rightsNote}
             </p>
           ) : null}
-          {isVideo ? null : (
-            <div className="mt-6">
-              <ResumeButton
-                slug={title.slug}
-                chapterNumbers={title.chapters.map((c) => c.number)}
-              />
-            </div>
-          )}
+          <div className="mt-6">
+            <ResumeButton
+              slug={title.slug}
+              type={title.type}
+              numbers={(isVideo ? title.episodes : title.chapters).map(
+                (c) => c.number,
+              )}
+            />
+          </div>
         </div>
       </div>
 
@@ -75,7 +76,7 @@ export default async function TitlePage({
             : messages.titleDetail.chapters}
         </h2>
         {isVideo ? (
-          <EpisodeList episodes={title.episodes} />
+          <EpisodeList slug={title.slug} episodes={title.episodes} />
         ) : (
           <ChapterList slug={title.slug} chapters={title.chapters} />
         )}

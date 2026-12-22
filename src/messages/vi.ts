@@ -12,7 +12,7 @@ export const messages = {
     featured: "Nổi bật",
     readNow: "Đọc ngay",
     watchNow: "Xem ngay",
-    continueReading: "Đọc tiếp",
+    continueReading: "Tiếp tục",
     newUpdates: "Mới cập nhật",
     newVideos: "Video mới",
     seeAll: "Xem tất cả",
@@ -37,12 +37,13 @@ export const messages = {
   titleDetail: {
     readFromStart: "Đọc từ đầu",
     continueChapter: "Đọc tiếp chương",
+    watchFromStart: "Xem từ đầu",
+    continueEpisode: "Xem tiếp tập",
     chapters: "Danh sách chương",
     episodes: "Danh sách tập",
     noChapters: "Chưa có chương nào.",
     noEpisodes: "Chưa có tập nào.",
     rights: "Bản quyền",
-    videoSoon: "Phát video sẽ có ở phiên bản sau.",
     ageRating: {
       ALL: "Mọi lứa tuổi",
       AGE_13: "13+",
@@ -65,6 +66,12 @@ export const messages = {
     endOfChapter: "Hết chương",
     lastChapter: "Đây là chương mới nhất.",
     page: "Trang",
+  },
+  watch: {
+    back: "Về trang video",
+    controls: "Chuyển tập",
+    prev: "Tập trước",
+    next: "Tập sau",
   },
   notFound: {
     title: "Không tìm thấy trang này.",

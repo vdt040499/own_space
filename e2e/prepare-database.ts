@@ -49,6 +49,15 @@ async function prepare(): Promise<void> {
   });
   try {
     await seed(db);
+    // Ready but not published: readers must not be able to watch it.
+    await db.episode.create({
+      data: {
+        number: 7,
+        status: "READY",
+        bunnyVideoId: "e2e-unpublished",
+        title: { connect: { slug: "behind-the-pages" } },
+      },
+    });
     const accounts: E2eAccounts = {
       reader: { email: "e2e-reader@example.com", password: newPassword() },
       admin: { email: "e2e-admin@example.com", password: newPassword() },

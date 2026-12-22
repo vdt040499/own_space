@@ -49,6 +49,8 @@ export const routes = {
     `/titles/${encodeURIComponent(slug)}/chapters/${number}${
       page ? `#page-${page}` : ""
     }`,
+  episode: (slug: string, number: number): string =>
+    `/titles/${encodeURIComponent(slug)}/episodes/${number}`,
   browseWith: (filters: {
     type?: string;
     genre?: string;
