@@ -28,6 +28,7 @@ export const messages = {
   },
   a11y: {
     mainNav: "Điều hướng chính",
+    sectionsNav: "Các mục",
     skipToContent: "Bỏ qua, đến nội dung chính",
     loading: "Đang tải",
   },

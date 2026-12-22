@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Playfair_Display } from "next/font/google";
+import { MobileNav } from "@/components/mobile-nav";
+import { SiteHeader } from "@/components/site-header";
 import { messages } from "@/messages/vi";
 import "./globals.css";
 
@@ -34,7 +36,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           {messages.a11y.skipToContent}
         </a>
-        {children}
+        <SiteHeader />
+        {/* Bottom padding keeps content clear of the mobile tab bar. */}
+        <main id="main" className="pb-24 md:pb-16">
+          {children}
+        </main>
+        <MobileNav />
       </body>
     </html>
   );
