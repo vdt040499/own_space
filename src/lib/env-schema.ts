@@ -21,6 +21,8 @@ export const serverEnvSchema = z.object({
     }),
   ),
   APP_ORIGIN: required(z.url({ error: "must be a valid URL" })),
+  /** Base URL of the image CDN (or the dev image route). Not a secret. */
+  NEXT_PUBLIC_CDN_URL: required(z.url({ error: "must be a valid URL" })),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

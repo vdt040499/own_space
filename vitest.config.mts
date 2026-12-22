@@ -39,6 +39,8 @@ export default defineConfig({
             DATABASE_URL: env.TEST_DATABASE_URL ?? "",
             SESSION_SECRET: env.SESSION_SECRET ?? "x".repeat(32),
             APP_ORIGIN: env.APP_ORIGIN ?? "http://localhost:3000",
+            NEXT_PUBLIC_CDN_URL:
+              env.NEXT_PUBLIC_CDN_URL ?? "http://localhost:3000/dev-images",
           },
         },
       },

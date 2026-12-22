@@ -5,6 +5,7 @@ const validEnv = {
   DATABASE_URL: "postgresql://app:app@localhost:5432/app",
   SESSION_SECRET: "x".repeat(32),
   APP_ORIGIN: "http://localhost:3000",
+  NEXT_PUBLIC_CDN_URL: "http://localhost:3000/dev-images",
 };
 
 describe("parseServerEnv", () => {
@@ -27,6 +28,7 @@ describe("parseServerEnv", () => {
       expect([...(e as EnvValidationError).variables].sort()).toEqual([
         "APP_ORIGIN",
         "DATABASE_URL",
+        "NEXT_PUBLIC_CDN_URL",
         "SESSION_SECRET",
       ]);
     }
@@ -39,6 +41,15 @@ describe("parseServerEnv", () => {
     expect(() =>
       parseServerEnv({ ...validEnv, APP_ORIGIN: "localhost" }),
     ).toThrow(/APP_ORIGIN/);
+  });
+
+  it("requires NEXT_PUBLIC_CDN_URL to be a URL without leaking it", () => {
+    expect(() =>
+      parseServerEnv({ ...validEnv, NEXT_PUBLIC_CDN_URL: "not a url" }),
+    ).toThrow(/NEXT_PUBLIC_CDN_URL/);
+    expect(() =>
+      parseServerEnv({ ...validEnv, NEXT_PUBLIC_CDN_URL: "" }),
+    ).toThrow(/NEXT_PUBLIC_CDN_URL/);
   });
 
   it("rejects a SESSION_SECRET shorter than 32 characters", () => {

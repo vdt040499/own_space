@@ -77,3 +77,8 @@ export type ChapterWithPages = {
 
 /** A page of results; `nextCursor` is null on the last page. */
 export type Paged<T> = { items: T[]; nextCursor: string | null };
+
+/** Keys the dev image route will draw: only the seed's own `seed/<slug>/<n>/<pos>.webp`. */
+export const devImageKey = z
+  .string()
+  .regex(/^seed\/[a-z0-9-]+\/\d+(\.\d+)?\/\d+\.webp$/);
