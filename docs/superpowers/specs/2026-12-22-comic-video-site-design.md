@@ -100,7 +100,7 @@ looks stuck forever. Errors are visible on the admin screen.
 | Table | Main fields |
 |---|---|
 | `User` | email (unique), passwordHash, displayName, role (`ADMIN`, `READER`) |
-| `Title` | type (`COMIC`, `VIDEO`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, searchText, publishedAt |
+| `Title` | type (`COMIC`, `VIDEO`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, publishedAt |
 | `Genre`, `TitleGenre` | name, slug, many-to-many link |
 | `Chapter` | titleId, number (decimal), name, status, error, publishedAt; unique (titleId, number) |
 | `Page` | chapterId, position, imageKey, width, height; unique (chapterId, position) |
@@ -111,8 +111,9 @@ Removed from the old plan: `Favorite`, `Progress`, `ViewDaily`.
 - Status: `DRAFT` → `PROCESSING` → `READY` → `PUBLISHED`, or `FAILED` with a message.
 - Object keys are stored, never full URLs. URLs are built from environment variables.
 - `Chapter.number` is decimal (10.5 exists). Page width and height are saved to avoid layout jumps.
-- `searchText` is the name lowercased without Vietnamese accents, indexed with `pg_trgm`.
-  `normalizeVietnamese()` is written by the owner, with tests.
+- Titles are in English. Search is a case-insensitive substring match on `name`
+  (`ILIKE`), indexed with `pg_trgm`. Accent-insensitive matching is not built;
+  a normalized `searchText` column can be added if Vietnamese titles appear.
 - `rightsNote` stays because the content rules require it. For this site it is a
   short line such as "Original work by the owner". A title cannot be published without it and an age rating.
 
@@ -130,8 +131,8 @@ only after its check passes, show real lint, type check and test output, stop fo
    fonts tested with "Truyện Đặc Sắc Hữu Nghị", 360/768/1280 px, loading, empty
    and error states.
 2. **Data and catalog:** Prisma schema, migrations, original seed data,
-   `normalizeVietnamese()` with tests, queries for lists, title by slug, chapter
-   with pages, search, cursor pagination. Done when "dac sac" finds "Đặc Sắc" and
+   queries for lists, title by slug, chapter with pages, case-insensitive
+   search, cursor pagination. Done when searching "lantern" finds "Lantern Street" and
    draft content never appears in reader pages.
 3. **Login and reader:** the two accounts, login, CSRF, rate limit, home, browse,
    search, comic details, vertical reader with lazy loading and preloading,

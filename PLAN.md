@@ -51,7 +51,7 @@ Processing runs in the background in the Node process and is safe to run again. 
 | Table | Main fields |
 |---|---|
 | `User` | email (unique), passwordHash, displayName, role (`ADMIN`, `READER`) |
-| `Title` | type (`COMIC`, `VIDEO`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, searchText, publishedAt |
+| `Title` | type (`COMIC`, `VIDEO`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, publishedAt |
 | `Genre`, `TitleGenre` | name, slug, many-to-many link |
 | `Chapter` | titleId, number (decimal), name, status, error, publishedAt; unique (titleId, number) |
 | `Page` | chapterId, position, imageKey, width, height; unique (chapterId, position) |
@@ -62,7 +62,7 @@ Processing runs in the background in the Node process and is safe to run again. 
 **Notes**
 - `Chapter.number` is a decimal because chapters such as 10.5 exist.
 - Page width and height are saved so the reader can reserve space and avoid layout jumps.
-- `searchText` stores the name in lowercase without Vietnamese accents. Index it with `pg_trgm`.
+- Titles are in English. Search is a case-insensitive substring match on `name` (`ILIKE`), indexed with `pg_trgm`. Accent-insensitive matching is not built.
 - Object keys are stored, never full URLs.
 
 ## 4. UI direction
@@ -99,11 +99,10 @@ Mood: a dark cinema with bright cover art. The covers bring the color and the in
 
 ### Phase 2: Data and catalog
 - [ ] Write the Prisma schema, migrations and original seed data
-- [ ] Implement `normalizeVietnamese()` (I will write this one) and its tests
 - [ ] Queries: list with filters, title by slug, chapter with pages, search
 - [ ] Use cursor pagination for lists
 
-**Done when:** searching "dac sac" finds "Đặc Sắc", and draft content never appears in reader pages.
+**Done when:** searching "lantern" in any letter case finds "Lantern Street", and draft content never appears in reader pages.
 
 ### Phase 3: Login and reader
 - [ ] Email and password login, password hashing, httpOnly secure cookies, login rate limit
