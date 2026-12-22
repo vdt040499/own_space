@@ -1,0 +1,234 @@
+import "server-only";
+import type { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
+import {
+  chapterRefInput,
+  type ChapterWithPages,
+  listTitlesInput,
+  type Paged,
+  searchInput,
+  slug,
+  type TitleDetail,
+  type TitleSummary,
+} from "@/lib/catalog-schemas";
+import {
+  escapeLike,
+  hasSearchableText,
+  normalizeSearchQuery,
+} from "@/lib/search-query";
+import { db } from "@/server/db/client";
+import { publishedChild, visibleChapter, visibleTitle } from "./visibility";
+
+const NO_RESULTS = { items: [], nextCursor: null } as const;
+
+const summaryInclude = {
+  genres: {
+    select: { genre: { select: { name: true } } },
+    orderBy: { genre: { name: "asc" } },
+  },
+  chapters: {
+    where: publishedChild,
+    select: { number: true },
+    orderBy: { number: "desc" },
+    take: 1,
+  },
+  episodes: {
+    where: publishedChild,
+    select: { number: true },
+    orderBy: { number: "desc" },
+    take: 1,
+  },
+} satisfies Prisma.TitleInclude;
+
+type SummaryRow = Prisma.TitleGetPayload<{ include: typeof summaryInclude }>;
+
+function toSummary(row: SummaryRow): TitleSummary {
+  const latest =
+    row.type === "VIDEO"
+      ? row.episodes[0]?.number
+      : row.chapters[0]?.number.toNumber();
+  return {
+    slug: row.slug,
+    name: row.name,
+    type: row.type,
+    coverKey: row.coverKey,
+    ageRating: row.ageRating,
+    genres: row.genres.map((g) => g.genre.name),
+    latestNumber: latest ?? null,
+  };
+}
+
+/** Newest first; `id` breaks ties so the order is total and cursors are stable. */
+function pageArgs(cursor: string | undefined, limit: number) {
+  return {
+    take: limit + 1,
+    orderBy: [
+      { publishedAt: "desc" },
+      { id: "desc" },
+    ] satisfies Prisma.TitleOrderByWithRelationInput[],
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  };
+}
+
+/** Fetches limit + 1 rows, so an extra row means there is a next page. */
+function toPage(rows: SummaryRow[], limit: number): Paged<TitleSummary> {
+  const items = rows.slice(0, limit);
+  const last = items[items.length - 1];
+  return {
+    items: items.map(toSummary),
+    nextCursor: rows.length > limit && last ? last.id : null,
+  };
+}
+
+/**
+ * Visible titles, newest first, with cursor pagination.
+ *
+ * @param input - Optional `type`, `genre` slug, `cursor` (the previous page's
+ *   `nextCursor`) and `limit` (default 24, max 50).
+ * @throws {ZodError} When the input is invalid.
+ */
+export async function listTitles(
+  input: z.input<typeof listTitlesInput>,
+): Promise<Paged<TitleSummary>> {
+  const { type, genre, cursor, limit } = listTitlesInput.parse(input);
+  const rows = await db.title.findMany({
+    where: {
+      ...visibleTitle,
+      ...(type ? { type } : {}),
+      ...(genre ? { genres: { some: { genre: { slug: genre } } } } : {}),
+    },
+    include: summaryInclude,
+    ...pageArgs(cursor, limit),
+  });
+  return toPage(rows, limit);
+}
+
+/**
+ * Visible titles whose name contains the query, ignoring letter case.
+ * Characters that act as wildcards in LIKE (`%`, `_`, `\`) are matched
+ * literally. A query with no letter or digit returns nothing.
+ *
+ * @throws {ZodError} When the input is invalid (for example over 100 characters).
+ */
+export async function searchTitles(
+  input: z.input<typeof searchInput>,
+): Promise<Paged<TitleSummary>> {
+  const { q, cursor, limit } = searchInput.parse(input);
+  const query = normalizeSearchQuery(q);
+  if (!hasSearchableText(query)) return { ...NO_RESULTS, items: [] };
+
+  const rows = await db.title.findMany({
+    where: {
+      ...visibleTitle,
+      name: { contains: escapeLike(query), mode: "insensitive" },
+    },
+    include: summaryInclude,
+    ...pageArgs(cursor, limit),
+  });
+  return toPage(rows, limit);
+}
+
+/**
+ * One visible title with its visible chapters and episodes, ascending.
+ *
+ * @returns `null` when the title does not exist or is not published.
+ * @throws {ZodError} When `slugValue` is not a valid slug.
+ */
+export async function getTitleBySlug(
+  slugValue: string,
+): Promise<TitleDetail | null> {
+  const titleSlug = slug.parse(slugValue);
+  const row = await db.title.findFirst({
+    where: { ...visibleTitle, slug: titleSlug },
+    include: {
+      ...summaryInclude,
+      chapters: {
+        where: publishedChild,
+        select: { number: true, name: true },
+        orderBy: { number: "asc" },
+      },
+      episodes: {
+        where: publishedChild,
+        select: { number: true, name: true },
+        orderBy: { number: "asc" },
+      },
+    },
+  });
+  if (!row) return null;
+
+  const chapters = row.chapters.map((c) => ({
+    number: c.number.toNumber(),
+    name: c.name,
+  }));
+  const episodes = row.episodes.map((e) => ({
+    number: e.number,
+    name: e.name,
+  }));
+  const latest =
+    row.type === "VIDEO"
+      ? episodes[episodes.length - 1]?.number
+      : chapters[chapters.length - 1]?.number;
+  return {
+    slug: row.slug,
+    name: row.name,
+    type: row.type,
+    coverKey: row.coverKey,
+    ageRating: row.ageRating,
+    genres: row.genres.map((g) => g.genre.name),
+    latestNumber: latest ?? null,
+    description: row.description,
+    rightsNote: row.rightsNote,
+    chapters,
+    episodes,
+  };
+}
+
+/**
+ * A visible chapter with its pages in order, plus the neighbouring visible
+ * chapter numbers. Hidden chapters are skipped for previous and next.
+ *
+ * @returns `null` when the chapter or its title is not visible.
+ * @throws {ZodError} When the input is invalid (odd chapter numbers such as "1e2").
+ */
+export async function getChapter(
+  input: z.input<typeof chapterRefInput>,
+): Promise<ChapterWithPages | null> {
+  const { titleSlug, number } = chapterRefInput.parse(input);
+  const chapter = await db.chapter.findFirst({
+    where: { AND: [visibleChapter, { number, title: { slug: titleSlug } }] },
+    include: {
+      pages: { orderBy: { position: "asc" } },
+      title: { select: { slug: true, name: true } },
+    },
+  });
+  if (!chapter) return null;
+
+  const sameTitle = { AND: [visibleChapter, { titleId: chapter.titleId }] };
+  const [prev, next] = await Promise.all([
+    db.chapter.findFirst({
+      where: { AND: [...sameTitle.AND, { number: { lt: chapter.number } }] },
+      orderBy: { number: "desc" },
+      select: { number: true },
+    }),
+    db.chapter.findFirst({
+      where: { AND: [...sameTitle.AND, { number: { gt: chapter.number } }] },
+      orderBy: { number: "asc" },
+      select: { number: true },
+    }),
+  ]);
+
+  return {
+    titleSlug: chapter.title.slug,
+    titleName: chapter.title.name,
+    number: chapter.number.toNumber(),
+    name: chapter.name,
+    pages: chapter.pages.map(({ position, imageKey, width, height }) => ({
+      position,
+      imageKey,
+      width,
+      height,
+    })),
+    prevNumber: prev?.number.toNumber() ?? null,
+    nextNumber: next?.number.toNumber() ?? null,
+  };
+}

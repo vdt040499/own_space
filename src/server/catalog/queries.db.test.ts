@@ -1,0 +1,222 @@
+import { ZodError } from "zod";
+import { beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/server/db/client";
+import { seed } from "../../../prisma/seed-core";
+import { cleanDatabase } from "../../../test/clean-database";
+import {
+  getChapter,
+  getTitleBySlug,
+  listTitles,
+  searchTitles,
+} from "./queries";
+
+const LANTERN_SLUGS = [
+  "lantern-street",
+  "the-lantern-keepers-long-winter-journey-across-the-silent-sea",
+  "coloring-lantern-street",
+];
+
+beforeAll(async () => {
+  await cleanDatabase(db);
+  await seed(db);
+});
+
+const slugsOf = (page: { items: { slug: string }[] }) =>
+  page.items.map((t) => t.slug);
+
+async function allPublishedSlugsNewestFirst(): Promise<string[]> {
+  const rows = await db.title.findMany({
+    where: { status: "PUBLISHED" },
+    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+    select: { slug: true },
+  });
+  return rows.map((r) => r.slug);
+}
+
+describe("visibility", () => {
+  it("never lists, searches or opens the draft title", async () => {
+    expect(slugsOf(await listTitles({ limit: 50 }))).not.toContain(
+      "unpublished-draft",
+    );
+    expect((await searchTitles({ q: "unpublished" })).items).toEqual([]);
+    expect(await getTitleBySlug("unpublished-draft")).toBeNull();
+  });
+
+  it("hides the published chapter of a draft title", async () => {
+    expect(
+      await getChapter({ titleSlug: "unpublished-draft", number: "1" }),
+    ).toBeNull();
+  });
+
+  it("hides draft and processing chapters of a published title", async () => {
+    const detail = await getTitleBySlug("wind-knight");
+    expect(detail?.chapters.map((c) => c.number)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(
+      await getChapter({ titleSlug: "wind-knight", number: "7" }),
+    ).toBeNull();
+    expect(
+      await getChapter({ titleSlug: "wind-knight", number: "8" }),
+    ).toBeNull();
+  });
+
+  it("skips hidden chapters for previous and next", async () => {
+    const last = await getChapter({ titleSlug: "wind-knight", number: "6" });
+    expect(last?.prevNumber).toBe(5);
+    expect(last?.nextNumber).toBeNull();
+  });
+});
+
+describe("listTitles", () => {
+  it("returns only videos for type VIDEO", async () => {
+    const page = await listTitles({ type: "VIDEO", limit: 50 });
+    expect(page.items).toHaveLength(6);
+    expect(page.items.every((t) => t.type === "VIDEO")).toBe(true);
+  });
+
+  it("filters by genre", async () => {
+    const page = await listTitles({ genre: "tutorial", limit: 50 });
+    expect(slugsOf(page).sort()).toEqual([
+      "coloring-lantern-street",
+      "sketching-characters-from-scratch",
+    ]);
+  });
+
+  it("pages through every visible title once, newest first", async () => {
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    for (let i = 0; i < 10; i++) {
+      const page = await listTitles({ limit: 4, cursor });
+      seen.push(...slugsOf(page));
+      if (page.nextCursor === null) break;
+      cursor = page.nextCursor;
+    }
+    expect(seen).toEqual(await allPublishedSlugsNewestFirst());
+    expect(new Set(seen).size).toBe(seen.length);
+  });
+
+  it("returns an empty page for an unknown cursor", async () => {
+    expect(await listTitles({ cursor: "does-not-exist" })).toEqual({
+      items: [],
+      nextCursor: null,
+    });
+  });
+
+  it("rejects invalid input with a ZodError", async () => {
+    await expect(listTitles({ limit: 0 })).rejects.toBeInstanceOf(ZodError);
+  });
+
+  it("reports the latest published chapter number", async () => {
+    const page = await listTitles({ limit: 50 });
+    const wind = page.items.find((t) => t.slug === "wind-knight");
+    expect(wind?.latestNumber).toBe(6);
+  });
+});
+
+describe("searchTitles", () => {
+  it.each(["lantern", "LANTERN", "  Lantern   "])(
+    "finds the Lantern titles with %j",
+    async (q) => {
+      expect(slugsOf(await searchTitles({ q, limit: 50 })).sort()).toEqual(
+        [...LANTERN_SLUGS].sort(),
+      );
+    },
+  );
+
+  it("finds a comic and a video by a shared phrase", async () => {
+    expect(
+      slugsOf(await searchTitles({ q: "midnight BAKERY" })).sort(),
+    ).toEqual(["animating-midnight-bakery-cat", "midnight-bakery-cat"]);
+  });
+
+  it("finds a title by a word with an apostrophe", async () => {
+    expect(slugsOf(await searchTitles({ q: "keepers'" }))).toEqual([
+      LANTERN_SLUGS[1],
+    ]);
+  });
+
+  it.each(["%", "%%", "_", "\\", "!!!", "   "])(
+    "returns nothing for %j",
+    async (q) => {
+      expect(await searchTitles({ q })).toEqual({
+        items: [],
+        nextCursor: null,
+      });
+    },
+  );
+
+  it("does not treat % as a wildcard", async () => {
+    expect((await searchTitles({ q: "mid%bakery" })).items).toEqual([]);
+  });
+
+  it("does not treat _ as a single-character wildcard", async () => {
+    expect((await searchTitles({ q: "wind_knight" })).items).toEqual([]);
+  });
+
+  it("matches a literal percent sign", async () => {
+    await db.title.create({
+      data: {
+        type: "COMIC",
+        name: "100% Cat",
+        slug: "100-cat",
+        status: "PUBLISHED",
+        ageRating: "ALL",
+        rightsNote: "Original work",
+        publishedAt: new Date(),
+      },
+    });
+    expect(slugsOf(await searchTitles({ q: "100%" }))).toEqual(["100-cat"]);
+    expect((await searchTitles({ q: "10_" })).items).toEqual([]);
+  });
+
+  it("rejects a query over 100 characters", async () => {
+    await expect(searchTitles({ q: "x".repeat(101) })).rejects.toBeInstanceOf(
+      ZodError,
+    );
+  });
+});
+
+describe("getTitleBySlug and getChapter", () => {
+  it("returns the chapters of a title in ascending order", async () => {
+    const detail = await getTitleBySlug("lantern-street");
+    expect(detail?.chapters.map((c) => c.number)).toEqual([
+      1, 2, 2.5, 3, 4, 5, 6, 7,
+    ]);
+    expect(detail?.rightsNote).toBe("Original work by Own Space (sample data)");
+  });
+
+  it("returns pages ordered by position", async () => {
+    const chapter = await getChapter({
+      titleSlug: "lantern-street",
+      number: "1",
+    });
+    const positions = chapter?.pages.map((p) => p.position) ?? [];
+    expect(positions.length).toBeGreaterThan(0);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(positions[0]).toBe(1);
+  });
+
+  it("finds chapter 2.5 by 2.5 and 2.50", async () => {
+    for (const number of ["2.5", "2.50"]) {
+      const chapter = await getChapter({ titleSlug: "lantern-street", number });
+      expect(chapter?.number).toBe(2.5);
+      expect(chapter?.prevNumber).toBe(2);
+      expect(chapter?.nextNumber).toBe(3);
+    }
+  });
+
+  it("returns null for a missing chapter or title", async () => {
+    expect(
+      await getChapter({ titleSlug: "lantern-street", number: "99" }),
+    ).toBeNull();
+    expect(
+      await getChapter({ titleSlug: "no-such-title", number: "1" }),
+    ).toBeNull();
+    expect(await getTitleBySlug("no-such-title")).toBeNull();
+  });
+
+  it("rejects odd chapter numbers with a ZodError", async () => {
+    await expect(
+      getChapter({ titleSlug: "lantern-street", number: "1e2" }),
+    ).rejects.toBeInstanceOf(ZodError);
+  });
+});
