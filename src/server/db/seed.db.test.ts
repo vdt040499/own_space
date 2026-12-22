@@ -95,4 +95,18 @@ describe("seed", () => {
       MIN_LONG_TITLE_LENGTH,
     );
   });
+
+  it("gives one chapter exactly 60 pages for reader testing", async () => {
+    await seed(db);
+    const chapter = await db.chapter.findFirstOrThrow({
+      where: {
+        number: 12,
+        title: { slug: "the-last-lighthouse-keeper" },
+      },
+      include: { pages: { orderBy: { position: "asc" } } },
+    });
+    expect(chapter.pages.map((p) => p.position)).toEqual(
+      Array.from({ length: 60 }, (_, i) => i + 1),
+    );
+  });
 });

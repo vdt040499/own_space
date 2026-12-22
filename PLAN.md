@@ -105,17 +105,33 @@ Mood: a dark cinema with bright cover art. The covers bring the color and the in
 **Done when:** searching "lantern" in any letter case finds "Lantern Street", and draft content never appears in reader pages.
 
 ### Phase 3: Login and reader
-- [ ] Email and password login, password hashing, httpOnly secure cookies, login rate limit
-- [ ] Protection against CSRF on requests that change data
-- [ ] A command that creates the `ADMIN` and `READER` accounts (no default password)
-- [ ] Home, browse, search and comic details pages with real data
-- [ ] `noindex` headers and a `robots.txt` that disallows everything
-- [ ] Vertical reader with lazy loading and preloading of the next few pages
-- [ ] Next and previous chapter, chapter list, keyboard shortcuts, image width setting
-- [ ] Retry button for images that fail to load
-- [ ] Save progress in the browser
+- [x] Email and password login, password hashing, httpOnly secure cookies, login rate limit
+- [x] Protection against CSRF on requests that change data
+- [x] A command that creates the `ADMIN` and `READER` accounts (no default password)
+- [x] Home, browse, search and comic details pages with real data
+- [x] `noindex` headers and a `robots.txt` that disallows everything
+- [x] Vertical reader with lazy loading and preloading of the next few pages
+- [x] Next and previous chapter, chapter list, keyboard shortcuts, image width setting
+- [x] Retry button for images that fail to load
+- [x] Save progress in the browser
 
-**Done when:** a 60-page chapter scrolls without layout jumps on a simulated 4G connection, and a logged-out visitor is redirected to login.
+**Done when (verified 2026-12-22):** a 60-page chapter scrolls without layout jumps on a simulated 4G connection, and a logged-out visitor is redirected to login.
+
+Notes:
+- Layout shift was measured on the 60-page chapter under Chrome DevTools "Fast 4G" emulation in Playwright: CLS = 0 (budget 0.01). This is emulation on a desktop browser; the owner still tests on their own phone.
+- Login is custom (scrypt password hashes, database sessions, no auth library). Failed logins are limited per email+IP (5 per 15 minutes) and per email (20 per 15 minutes).
+- Seed images are served by a development-only route (`/dev-images`); real images come in Phase 4.
+
+#### First accounts
+
+Create the two accounts once per database. The command asks for the password (twice, hidden) and never takes it from the command line. Use 12 or more characters.
+
+```bash
+pnpm user:upsert --role ADMIN  --email <owner email> --name <name>
+pnpm user:upsert --role READER --email <shared email> --name <name>
+```
+
+Running it again for the same email changes the password and signs that user out everywhere. On a production server add `--allow-production`.
 
 ### Phase 4: Admin comics
 - [ ] Admin screens for titles, genres and chapters, with the `ADMIN` check on every action

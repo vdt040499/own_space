@@ -5,6 +5,7 @@ import { seed } from "../../../prisma/seed-core";
 import { cleanDatabase } from "../../../test/clean-database";
 import {
   getChapter,
+  listGenres,
   getTitleBySlug,
   listTitles,
   searchTitles,
@@ -218,5 +219,31 @@ describe("getTitleBySlug and getChapter", () => {
     await expect(
       getChapter({ titleSlug: "lantern-street", number: "1e2" }),
     ).rejects.toBeInstanceOf(ZodError);
+  });
+});
+
+describe("listGenres", () => {
+  it("lists only genres that have a visible title, by name", async () => {
+    const draft = await db.title.findFirstOrThrow({
+      where: { slug: "unpublished-draft" },
+    });
+    const onlyDraft = await db.genre.create({
+      data: { name: "Only On Draft", slug: "only-on-draft" },
+    });
+    await db.genre.create({ data: { name: "Nobody", slug: "nobody" } });
+    await db.titleGenre.create({
+      data: { titleId: draft.id, genreId: onlyDraft.id },
+    });
+
+    const genres = await listGenres();
+    const names = genres.map((g) => g.name);
+    expect(names).toContain("Fantasy");
+    expect(names).not.toContain("Only On Draft");
+    expect(names).not.toContain("Nobody");
+    const byName = await db.genre.findMany({
+      where: { name: { in: names } },
+      orderBy: { name: "asc" },
+    });
+    expect(names).toEqual(byName.map((g) => g.name));
   });
 });

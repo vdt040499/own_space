@@ -1,0 +1,297 @@
+"use client";
+
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChapterSheet } from "@/components/reader/chapter-sheet";
+import { ReaderPageImage } from "@/components/reader/reader-page-image";
+import {
+  useReaderWidth,
+  WidthSetting,
+} from "@/components/reader/width-setting";
+import { Button, buttonVariants } from "@/components/ui/button";
+import type { ChapterWithPages } from "@/lib/catalog-schemas";
+import {
+  READER_BARS_HIDE_AFTER_VIEWPORTS,
+  READER_EAGER_PAGES,
+  READER_PRELOAD_AHEAD,
+  READER_PRELOAD_MARGIN,
+  READER_PROGRESS_SAVE_MS,
+} from "@/lib/reader-config";
+import { READER_WIDTHS } from "@/lib/reader-width";
+import { writeProgress } from "@/lib/reading-progress";
+import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+import { messages } from "@/messages/vi";
+
+type ReaderProps = {
+  chapter: ChapterWithPages;
+  /** Every visible chapter number of the title, ascending. */
+  chapterNumbers: number[];
+};
+
+const TYPING_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+
+/** True when a key press belongs to a form control, not to the reader. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return TYPING_TAGS.has(target.tagName) || target.isContentEditable;
+}
+
+const NAV_BUTTON_CLASS = "h-11 min-w-11 gap-1 px-3";
+
+/**
+ * Previous or next chapter: a link when there is one, a disabled button when
+ * there is not. The label is visible text only from `sm` up, but it is always
+ * the accessible name.
+ */
+function ChapterNavButton({
+  href,
+  label,
+  icon,
+}: {
+  href: string | null;
+  label: string;
+  icon: React.ReactNode;
+}) {
+  const content = (
+    <>
+      {icon}
+      <span className="sr-only sm:not-sr-only">{label}</span>
+    </>
+  );
+  return href ? (
+    <Link
+      href={href}
+      className={cn(buttonVariants({ variant: "secondary" }), NAV_BUTTON_CLASS)}
+    >
+      {content}
+    </Link>
+  ) : (
+    <Button variant="secondary" disabled className={NAV_BUTTON_CLASS}>
+      {content}
+    </Button>
+  );
+}
+
+/** Full-screen vertical reader for one chapter. */
+export function Reader({ chapter, chapterNumbers }: ReaderProps) {
+  const router = useRouter();
+  const width = useReaderWidth();
+  const columnRef = useRef<HTMLDivElement>(null);
+  const [barsVisible, setBarsVisible] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // Index of the last page that may load now; later pages stay lazy.
+  const [eagerUntil, setEagerUntil] = useState(READER_EAGER_PAGES - 1);
+
+  const { titleSlug, titleName, number, prevNumber, nextNumber, pages } =
+    chapter;
+  const prevHref =
+    prevNumber === null ? null : routes.chapter(titleSlug, prevNumber);
+  const nextHref =
+    nextNumber === null ? null : routes.chapter(titleSlug, nextNumber);
+
+  // Preload: when a page comes near the screen, the next few start loading.
+  useEffect(() => {
+    const column = columnRef.current;
+    if (!column) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const index = Number((entry.target as HTMLElement).dataset.index);
+          setEagerUntil((current) =>
+            Math.max(current, index + READER_PRELOAD_AHEAD),
+          );
+        }
+      },
+      { rootMargin: READER_PRELOAD_MARGIN },
+    );
+    column
+      .querySelectorAll<HTMLElement>("[data-testid='reader-page']")
+      .forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [pages.length]);
+
+  // Scroll: open at the saved page, hide or show the bars, remember where we are.
+  useEffect(() => {
+    const column = columnRef.current;
+    if (!column) return;
+
+    const hashPage = /^#page-(\d+)$/.exec(window.location.hash);
+    if (hashPage)
+      document.getElementById(`page-${hashPage[1]}`)?.scrollIntoView();
+
+    let lastY = window.scrollY;
+    let frame = 0;
+    let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const currentPage = (): number => {
+      const els = column.querySelectorAll<HTMLElement>(
+        "[data-testid='reader-page']",
+      );
+      for (const el of els) {
+        if (el.getBoundingClientRect().bottom > 1) {
+          return Number(el.id.replace("page-", ""));
+        }
+      }
+      return pages.length;
+    };
+
+    const save = () => {
+      saveTimer = undefined;
+      writeProgress(titleSlug, {
+        titleName,
+        type: "COMIC",
+        chapterNumber: number,
+        page: currentPage(),
+        updatedAt: Date.now(),
+      });
+    };
+    const scheduleSave = () => {
+      saveTimer ??= setTimeout(save, READER_PROGRESS_SAVE_MS);
+    };
+
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const afterFirstScreen =
+          y > window.innerHeight * READER_BARS_HIDE_AFTER_VIEWPORTS;
+        if (y < lastY) setBarsVisible(true);
+        else if (y > lastY && afterFirstScreen) setBarsVisible(false);
+        lastY = y;
+        scheduleSave();
+      });
+    };
+
+    scheduleSave();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+      if (saveTimer) clearTimeout(saveTimer);
+    };
+  }, [titleSlug, titleName, number, pages.length]);
+
+  // Keyboard: arrows change chapter; Tab brings the bars back for keyboard users.
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        setBarsVisible(true);
+        return;
+      }
+      if (sheetOpen || isTypingTarget(event.target)) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      if (event.key === "ArrowLeft" && prevHref) router.push(prevHref);
+      if (event.key === "ArrowRight" && nextHref) router.push(nextHref);
+    },
+    [sheetOpen, prevHref, nextHref, router],
+  );
+  useEffect(() => {
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onKeyDown]);
+
+  const barBase =
+    "fixed inset-x-0 z-40 bg-background/95 transition-transform duration-200 motion-reduce:transition-none";
+
+  return (
+    <>
+      <header
+        inert={!barsVisible}
+        className={cn(
+          barBase,
+          "top-0 border-b border-border",
+          !barsVisible && "-translate-y-full",
+        )}
+      >
+        <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-2">
+          <Link
+            href={routes.title(titleSlug)}
+            aria-label={messages.reader.back}
+            className="grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowLeft className="size-5" aria-hidden="true" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{titleName}</p>
+            <h1 className="truncate text-xs text-muted-foreground">
+              {messages.title.chapter} {number}
+            </h1>
+          </div>
+          <ChapterSheet
+            slug={titleSlug}
+            chapterNumbers={chapterNumbers}
+            current={number}
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+          />
+        </div>
+      </header>
+
+      {/* Tapping the pages toggles the bars; keyboard users get them through Tab. */}
+      <div onClick={() => setBarsVisible((visible) => !visible)}>
+        <div
+          ref={columnRef}
+          data-testid="reader-column"
+          className={cn("mx-auto w-full", READER_WIDTHS[width])}
+        >
+          {pages.map((p, index) => (
+            <ReaderPageImage
+              key={p.position}
+              index={index}
+              position={p.position}
+              imageKey={p.imageKey}
+              width={p.width}
+              height={p.height}
+              eager={index <= eagerUntil}
+              priority={index === 0}
+            />
+          ))}
+        </div>
+
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-4 pt-10 pb-32 text-center">
+          <p className="font-heading text-xl">{messages.reader.endOfChapter}</p>
+          {nextHref ? (
+            <Link href={nextHref} className={buttonVariants({ size: "lg" })}>
+              {messages.reader.nextChapter}
+            </Link>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {messages.reader.lastChapter}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <nav
+        inert={!barsVisible}
+        aria-label={messages.reader.controls}
+        className={cn(
+          barBase,
+          "bottom-0 border-t border-border pb-[env(safe-area-inset-bottom)]",
+          !barsVisible && "translate-y-full",
+        )}
+      >
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-2 px-2">
+          <ChapterNavButton
+            href={prevHref}
+            label={messages.reader.prevChapter}
+            icon={<ChevronLeft className="size-5" aria-hidden="true" />}
+          />
+          <WidthSetting />
+          <ChapterNavButton
+            href={nextHref}
+            label={messages.reader.nextChapter}
+            icon={<ChevronRight className="size-5" aria-hidden="true" />}
+          />
+        </div>
+      </nav>
+    </>
+  );
+}

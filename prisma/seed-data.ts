@@ -31,7 +31,12 @@ export const SEED_GENRES = [
 export type SeedChapter = {
   number: number;
   status: "PUBLISHED" | "DRAFT" | "PROCESSING";
+  /** Fixed page count; otherwise `seedPageCount` decides. */
+  pageCount?: number;
 };
+
+/** The chapter the reader's scroll and layout tests use. */
+export const SEED_LONG_CHAPTER_PAGES = 60;
 
 export type SeedTitle = {
   type: "COMIC" | "VIDEO";
@@ -56,11 +61,15 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** Chapters 1..count, all published. */
-function published(count: number): SeedChapter[] {
+/** Chapters 1..count, all published. `pageCounts` fixes pages for chosen chapters. */
+function published(
+  count: number,
+  pageCounts: Record<number, number> = {},
+): SeedChapter[] {
   return Array.from({ length: count }, (_, i) => ({
     number: i + 1,
     status: "PUBLISHED" as const,
+    pageCount: pageCounts[i + 1],
   }));
 }
 
@@ -75,7 +84,7 @@ const drafts: Draft[] = [
     description:
       "A keeper tends the final light on a coast where the ships have stopped coming.",
     genres: ["Mystery", "Slice of Life"],
-    chapters: published(12),
+    chapters: published(12, { 12: SEED_LONG_CHAPTER_PAGES }),
     episodes: 0,
   },
   {
