@@ -232,3 +232,14 @@ export async function getChapter(
     nextNumber: next?.number.toNumber() ?? null,
   };
 }
+
+/**
+ * Genres that have at least one visible title, by name. Used for the browse filter.
+ */
+export async function listGenres(): Promise<{ slug: string; name: string }[]> {
+  return db.genre.findMany({
+    where: { titles: { some: { title: visibleTitle } } },
+    select: { slug: true, name: true },
+    orderBy: { name: "asc" },
+  });
+}
