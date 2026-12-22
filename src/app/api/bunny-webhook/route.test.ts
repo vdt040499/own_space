@@ -9,8 +9,8 @@ vi.mock("@/server/db/client", () => ({ db: {} }));
 vi.mock("@/server/video", () => ({
   getVideoService: () => ({ readWebhook }),
 }));
-vi.mock("@/server/jobs/episode-sync", () => ({
-  syncEpisodeByVideoId: (...args: unknown[]) => sync(...args),
+vi.mock("@/server/jobs/video-sync", () => ({
+  syncVideoByProviderId: (...args: unknown[]) => sync(...args),
 }));
 
 import { POST } from "./route";

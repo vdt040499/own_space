@@ -5,7 +5,6 @@ import { seed } from "../../../prisma/seed-core";
 import { cleanDatabase } from "../../../test/clean-database";
 import {
   getChapter,
-  getEpisode,
   listGenres,
   getTitleBySlug,
   listTitles,
@@ -249,70 +248,23 @@ describe("listGenres", () => {
   });
 });
 
-describe("getEpisode", () => {
-  const ref = (number: string, titleSlug = "watch-test") => ({
-    titleSlug,
-    number,
-  });
-
-  beforeAll(async () => {
-    const published = { status: "PUBLISHED", publishedAt: new Date() } as const;
-    const episode = (number: number, bunnyVideoId: string | null) => ({
-      number,
-      bunnyVideoId,
-      ...published,
-    });
-    await db.title.create({
-      data: {
-        type: "VIDEO",
-        name: "Watch Test",
-        slug: "watch-test",
-        ageRating: "ALL",
-        rightsNote: "Original work",
-        ...published,
-        episodes: {
-          create: [
-            episode(1, "video-1"),
-            { number: 2, bunnyVideoId: "video-2", status: "READY" },
-            episode(3, null),
-            episode(4, "video-4"),
-          ],
-        },
-      },
-    });
-    await db.title.create({
-      data: {
-        type: "VIDEO",
-        name: "Draft Video",
-        slug: "draft-video",
-        episodes: { create: [episode(1, "video-draft")] },
-      },
+describe("a video", () => {
+  it("shows its duration, category, tags and ready file", async () => {
+    const detail = await getTitleBySlug("behind-the-pages");
+    expect(detail).toMatchObject({
+      durationSec: 60,
+      latestNumber: null,
+      category: { slug: "behind-the-scenes" },
+      tags: [{ slug: "behind-the-scenes", name: "Behind the Scenes" }],
+      videoId: "seed-behind-the-pages",
     });
   });
 
-  it("skips hidden episodes and ones without a video", async () => {
-    expect(await getEpisode(ref("1"))).toEqual({
-      titleSlug: "watch-test",
-      titleName: "Watch Test",
-      number: 1,
-      name: null,
-      videoId: "video-1",
-      prevNumber: null,
-      nextNumber: 4,
+  it("gives no video id while the file is not ready", async () => {
+    await db.video.updateMany({
+      where: { title: { slug: "behind-the-pages" } },
+      data: { status: "FAILED" },
     });
-    expect((await getEpisode(ref("4")))?.prevNumber).toBe(1);
-  });
-
-  it.each([
-    ["an unpublished episode", ref("2")],
-    ["an episode without a video", ref("3")],
-    ["a missing episode", ref("9")],
-    ["an unpublished title", ref("1", "draft-video")],
-  ])("returns null for %s", async (_case, input) => {
-    expect(await getEpisode(input)).toBeNull();
-  });
-
-  it.each(["1.5", "abc", "0x1"])("rejects the number %s", async (number) => {
-    await expect(getEpisode(ref(number))).rejects.toBeInstanceOf(ZodError);
+    expect((await getTitleBySlug("behind-the-pages"))?.videoId).toBeNull();
   });
 });

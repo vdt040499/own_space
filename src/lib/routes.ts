@@ -34,10 +34,6 @@ export const routes = {
       `${ADMIN_BASE}/titles/${encodeURIComponent(titleId)}/chapters/new`,
     chapter: (id: string): string =>
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}`,
-    newEpisode: (titleId: string): string =>
-      `${ADMIN_BASE}/titles/${encodeURIComponent(titleId)}/episodes/new`,
-    episode: (id: string): string =>
-      `${ADMIN_BASE}/episodes/${encodeURIComponent(id)}`,
     preview: (id: string): string =>
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}/preview`,
   },
@@ -50,8 +46,11 @@ export const routes = {
     `/titles/${encodeURIComponent(slug)}/chapters/${number}${
       page ? `#page-${page}` : ""
     }`,
-  episode: (slug: string, number: number): string =>
-    `/titles/${encodeURIComponent(slug)}/episodes/${number}`,
+  videosWith: (filters: {
+    category?: string;
+    tag?: string;
+    cursor?: string;
+  }): string => withQuery("/videos", filters),
   browseWith: (filters: {
     type?: string;
     genre?: string;

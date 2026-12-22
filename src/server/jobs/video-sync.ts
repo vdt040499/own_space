@@ -51,28 +51,28 @@ function decide(
 /**
  * Asks the provider what a video's real status is and saves it. The webhook,
  * the "refresh" button and the periodic check all come here, and nothing else
- * moves an episode out of DRAFT or PROCESSING.
+ * moves a video out of DRAFT or PROCESSING.
  *
- * @returns The status afterwards, or `null` when there is no episode or video.
+ * @returns The status afterwards, or `null` when the title has no video file.
  * @throws {VideoError} When the provider cannot be asked; nothing changes then.
  */
-export async function syncEpisode(
-  id: string,
+export async function syncVideo(
+  titleId: string,
   { db, video, now = () => new Date() }: SyncDeps,
 ): Promise<ContentStatus | null> {
-  const episode = await db.episode.findUnique({ where: { id } });
-  if (!episode?.bunnyVideoId) return null;
-  const { bunnyVideoId, status } = episode;
-  if (status === "READY" || status === "PUBLISHED") return status;
+  const row = await db.video.findUnique({ where: { titleId } });
+  if (!row?.bunnyVideoId) return null;
+  const { bunnyVideoId, status } = row;
+  if (status === "READY") return status;
 
   const info = await video.get(bunnyVideoId);
-  const age = now().getTime() - episode.updatedAt.getTime();
+  const age = now().getTime() - row.updatedAt.getTime();
 
   if (info?.state === "waiting") {
     // No file yet. Give up on the video only when nobody can still be uploading.
     if (status !== "DRAFT" || age < UNUSED_VIDEO_MS) return status;
-    const cleared = await db.episode.updateMany({
-      where: { id, bunnyVideoId, status },
+    const cleared = await db.video.updateMany({
+      where: { titleId, bunnyVideoId, status },
       data: { bunnyVideoId: null },
     });
     if (cleared.count > 0) await deleteVideoQuietly(video, bunnyVideoId);
@@ -83,38 +83,38 @@ export async function syncEpisode(
   // Write only on a change, so `updatedAt` says how long a status has lasted.
   if (next.status === status) return status;
   // Matching the video id drops an answer about a video replaced meanwhile.
-  const changed = await db.episode.updateMany({
-    where: { id, bunnyVideoId, status: { in: [...SYNCABLE] } },
+  const changed = await db.video.updateMany({
+    where: { titleId, bunnyVideoId, status: { in: [...SYNCABLE] } },
     data: next,
   });
   return changed.count > 0 ? next.status : status;
 }
 
-export async function syncEpisodeByVideoId(
+export async function syncVideoByProviderId(
   videoId: string,
   deps: SyncDeps,
 ): Promise<ContentStatus | null> {
-  const episode = await deps.db.episode.findUnique({
+  const row = await deps.db.video.findUnique({
     where: { bunnyVideoId: videoId },
-    select: { id: true },
+    select: { titleId: true },
   });
-  return episode ? syncEpisode(episode.id, deps) : null;
+  return row ? syncVideo(row.titleId, deps) : null;
 }
 
-/** Checks every episode that is waiting for the provider, one at a time. */
-export async function recheckEpisodes(deps: SyncDeps): Promise<void> {
-  const episodes = await deps.db.episode.findMany({
+/** Checks every video that is waiting for the provider, one at a time. */
+export async function recheckVideos(deps: SyncDeps): Promise<void> {
+  const rows = await deps.db.video.findMany({
     where: {
       status: { in: ["DRAFT", "PROCESSING"] },
       bunnyVideoId: { not: null },
     },
-    select: { id: true },
+    select: { titleId: true },
   });
-  for (const { id } of episodes) {
+  for (const { titleId } of rows) {
     try {
-      await syncEpisode(id, deps);
+      await syncVideo(titleId, deps);
     } catch (error) {
-      console.error(`Could not check episode ${id}`, error);
+      console.error(`Could not check the video of title ${titleId}`, error);
     }
   }
 }
@@ -124,7 +124,7 @@ export async function recheckEpisodes(deps: SyncDeps): Promise<void> {
  *
  * @returns Stops the timer.
  */
-export function startEpisodeRecheck(
+export function startVideoRecheck(
   run: () => Promise<void>,
   seconds: number,
 ): () => void {

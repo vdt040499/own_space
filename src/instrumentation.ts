@@ -21,10 +21,10 @@ export async function register(): Promise<void> {
     const [{ env }, { getVideoService }, sync] = await Promise.all([
       import("@/server/env"),
       import("@/server/video"),
-      import("@/server/jobs/episode-sync"),
+      import("@/server/jobs/video-sync"),
     ]);
-    sync.startEpisodeRecheck(
-      () => sync.recheckEpisodes({ db, video: getVideoService() }),
+    sync.startVideoRecheck(
+      () => sync.recheckVideos({ db, video: getVideoService() }),
       env.VIDEO_RECHECK_SECONDS,
     );
   }

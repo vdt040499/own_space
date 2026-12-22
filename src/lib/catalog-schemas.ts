@@ -39,12 +39,6 @@ export const chapterRefInput = z.object({
     .regex(/^\d{1,5}(\.\d{1,2})?$/, "must look like 10 or 10.5"),
 });
 
-/** Episode numbers are whole numbers, up to 5 digits. */
-export const episodeRefInput = z.object({
-  titleSlug: slug,
-  number: z.string().regex(/^\d{1,5}$/, "must be a whole number"),
-});
-
 export type AgeRatingValue = "ALL" | "AGE_13" | "AGE_16" | "AGE_18";
 
 /** What a card or a list row needs. */
@@ -55,19 +49,24 @@ export type TitleSummary = {
   coverKey: string | null;
   ageRating: AgeRatingValue | null;
   genres: string[];
-  /** Latest published chapter (comic) or episode (video) number. */
+  /** Latest published chapter of a comic; null for a video. */
   latestNumber: number | null;
+  /** Length of a video; null for a comic. */
+  durationSec: number | null;
 };
 
 export type TitleDetail = TitleSummary & {
   description: string;
   rightsNote: string | null;
   chapters: { number: number; name: string | null }[];
-  episodes: {
-    number: number;
-    name: string | null;
-    durationSec: number | null;
-  }[];
+  /** The tags with their slugs, for filter links. Same order as `genres`. */
+  tags: { slug: string; name: string }[];
+  category: { slug: string; name: string } | null;
+  /**
+   * The provider's video id of a video whose file is ready. The signed player
+   * URL is built from it per request; never send it to a client component.
+   */
+  videoId: string | null;
 };
 
 export type ChapterWithPages = {
@@ -81,17 +80,6 @@ export type ChapterWithPages = {
     width: number;
     height: number;
   }[];
-  prevNumber: number | null;
-  nextNumber: number | null;
-};
-
-export type EpisodeToWatch = {
-  titleSlug: string;
-  titleName: string;
-  number: number;
-  name: string | null;
-  /** The provider's video id; the signed player URL is built per request. */
-  videoId: string;
   prevNumber: number | null;
   nextNumber: number | null;
 };

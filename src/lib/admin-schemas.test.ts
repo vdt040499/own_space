@@ -5,7 +5,6 @@ import {
   genreInput,
   publishInput,
   titleInput,
-  episodeInput,
 } from "./admin-schemas";
 
 describe("genreInput", () => {
@@ -117,19 +116,5 @@ describe("cover inputs", () => {
     expect(
       coverProcessInput.safeParse({ titleId: "t1", key: "" }).success,
     ).toBe(false);
-  });
-});
-
-describe("episodeInput", () => {
-  it("takes a whole number from a form", () => {
-    expect(episodeInput.parse({ titleId: "t", number: "3", name: "" })).toEqual(
-      { titleId: "t", number: 3 },
-    );
-  });
-
-  it.each(["0", "1.5", "-1", "", "100000"])("refuses %j", (number) => {
-    expect(episodeInput.safeParse({ titleId: "t", number }).success).toBe(
-      false,
-    );
   });
 });

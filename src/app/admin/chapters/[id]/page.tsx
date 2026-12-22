@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ContentActions } from "@/components/admin/content-actions";
-import { NumberedForm } from "@/components/admin/numbered-form";
+import { ChapterActions } from "@/components/admin/chapter-actions";
+import { ChapterForm } from "@/components/admin/chapter-form";
 import { ChapterStatus } from "@/components/admin/chapter-status";
 import { ChapterUploader } from "@/components/admin/chapter-uploader";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -20,13 +20,6 @@ import {
   startProcessingAction,
   updateChapterAction,
 } from "../actions";
-
-const chapterLabels = {
-  number: messages.admin.chapters.number,
-  name: messages.admin.chapters.name,
-  taken: messages.admin.chapters.numberTaken,
-  create: messages.admin.chapters.create,
-};
 
 export default async function AdminChapterPage({
   params,
@@ -78,7 +71,7 @@ export default async function AdminChapterPage({
         </Link>
       ) : null}
 
-      <ContentActions
+      <ChapterActions
         id={chapter.id}
         status={status}
         publishAction={setChapterPublishedAction}
@@ -102,9 +95,7 @@ export default async function AdminChapterPage({
         <h2 id="edit-heading" className="font-heading text-xl font-bold">
           {messages.admin.chapters.editHeading}
         </h2>
-        <NumberedForm
-          labels={chapterLabels}
-          step="0.01"
+        <ChapterForm
           action={updateChapterAction}
           id={chapter.id}
           number={number}

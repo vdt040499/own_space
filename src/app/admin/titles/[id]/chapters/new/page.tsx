@@ -1,17 +1,10 @@
 import { notFound } from "next/navigation";
-import { NumberedForm } from "@/components/admin/numbered-form";
+import { ChapterForm } from "@/components/admin/chapter-form";
 import { messages } from "@/messages/vi";
 import { getAdminTitle } from "@/server/admin/titles";
 import { requireAdmin } from "@/server/auth/require";
 import { db } from "@/server/db/client";
 import { createChapterAction } from "../../../../chapters/actions";
-
-const chapterLabels = {
-  number: messages.admin.chapters.number,
-  name: messages.admin.chapters.name,
-  taken: messages.admin.chapters.numberTaken,
-  create: messages.admin.chapters.create,
-};
 
 export default async function NewChapterPage({
   params,
@@ -31,9 +24,7 @@ export default async function NewChapterPage({
       <h1 className="font-heading text-3xl font-bold">
         {messages.admin.chapters.newTitle}
       </h1>
-      <NumberedForm
-        labels={chapterLabels}
-        step="0.01"
+      <ChapterForm
         action={createChapterAction}
         titleId={title.id}
         number={next}

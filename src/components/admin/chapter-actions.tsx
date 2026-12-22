@@ -13,7 +13,7 @@ type Action = (
 type State = ActionResult<unknown> | null;
 
 /** Publish or unpublish (only once there are pages), and delete. */
-export function ContentActions({
+export function ChapterActions({
   id,
   status,
   publishAction,

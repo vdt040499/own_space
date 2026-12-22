@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../src/generated/prisma/client";
 import {
+  SEED_CATEGORIES,
   SEED_GENRES,
   SEED_PAGE_WIDTH,
   SEED_RIGHTS_NOTE,
@@ -13,26 +14,26 @@ export type SeedSummary = {
   titles: number;
   chapters: number;
   pages: number;
-  episodes: number;
+  videos: number;
 };
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 
 /**
  * Writes the original sample content. Safe to run repeatedly: rows are
- * matched by natural keys (genre slug, title slug, title + number), so a
+ * matched by natural keys (genre slug, title slug, title + chapter number), so a
  * second run updates in place and never duplicates. Titles whose slugs are
  * not in the seed data are never read or changed.
  *
  * @param db - A connected Prisma client (the dev database, or a test one).
- * @returns How many titles, chapters, pages and episodes the seed covers.
+ * @returns How many titles, chapters, pages and videos the seed covers.
  */
 export async function seed(db: PrismaClient): Promise<SeedSummary> {
   const summary: SeedSummary = {
     titles: 0,
     chapters: 0,
     pages: 0,
-    episodes: 0,
+    videos: 0,
   };
 
   const genreIds = new Map<string, string>();
@@ -43,6 +44,16 @@ export async function seed(db: PrismaClient): Promise<SeedSummary> {
       create: genre,
     });
     genreIds.set(genre.slug, row.id);
+  }
+
+  const categoryIds = new Map<string, string>();
+  for (const category of SEED_CATEGORIES) {
+    const row = await db.category.upsert({
+      where: { slug: category.slug },
+      update: { name: category.name },
+      create: category,
+    });
+    categoryIds.set(category.name, row.id);
   }
 
   for (const [titleIndex, t] of SEED_TITLES.entries()) {
@@ -56,6 +67,7 @@ export async function seed(db: PrismaClient): Promise<SeedSummary> {
       ageRating: isPublished ? ("ALL" as const) : null,
       rightsNote: isPublished ? SEED_RIGHTS_NOTE : null,
       publishedAt: isPublished ? t.publishedAt : null,
+      categoryId: t.category ? (categoryIds.get(t.category) ?? null) : null,
     };
     const title = await db.title.upsert({
       where: { slug: t.slug },
@@ -109,22 +121,20 @@ export async function seed(db: PrismaClient): Promise<SeedSummary> {
       }
     }
 
-    for (let number = 1; number <= t.episodes; number++) {
-      const episodeFields = {
-        name: `Part ${number}`,
-        status: "PUBLISHED" as const,
-        error: null,
+    if (t.type === "VIDEO") {
+      const videoFields = {
         // Not a real video: only the local provider can "play" it.
-        bunnyVideoId: `seed-${t.slug}-${number}`,
+        bunnyVideoId: `seed-${t.slug}`,
         durationSec: 60,
-        publishedAt: new Date(t.publishedAt.getTime() + number * MS_PER_HOUR),
+        status: "READY" as const,
+        error: null,
       };
-      await db.episode.upsert({
-        where: { titleId_number: { titleId: title.id, number } },
-        update: episodeFields,
-        create: { titleId: title.id, number, ...episodeFields },
+      await db.video.upsert({
+        where: { titleId: title.id },
+        update: videoFields,
+        create: { titleId: title.id, ...videoFields },
       });
-      summary.episodes++;
+      summary.videos++;
     }
   }
 

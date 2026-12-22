@@ -37,12 +37,8 @@ export const messages = {
   titleDetail: {
     readFromStart: "Đọc từ đầu",
     continueChapter: "Đọc tiếp chương",
-    watchFromStart: "Xem từ đầu",
-    continueEpisode: "Xem tiếp tập",
     chapters: "Danh sách chương",
-    episodes: "Danh sách tập",
     noChapters: "Chưa có chương nào.",
-    noEpisodes: "Chưa có tập nào.",
     rights: "Bản quyền",
     ageRating: {
       ALL: "Mọi lứa tuổi",
@@ -68,10 +64,9 @@ export const messages = {
     page: "Trang",
   },
   watch: {
-    back: "Về trang video",
-    controls: "Chuyển tập",
-    prev: "Tập trước",
-    next: "Tập sau",
+    category: "Danh mục",
+    tags: "Thể loại",
+    similar: "Video cùng thể loại",
   },
   notFound: {
     title: "Không tìm thấy trang này.",
@@ -113,7 +108,6 @@ export const messages = {
     confirmDelete: "Xóa mục này? Không thể hoàn tác.",
     emptyTitles: "Chưa có truyện hay video nào.",
     chapterCount: "chương",
-    episodeCount: "tập",
     fields: {
       type: "Loại",
       typeComic: "Truyện tranh",
@@ -182,20 +176,11 @@ export const messages = {
       retry: "Thử lại",
       unpublishFirst: "Gỡ đăng chương trước khi tải ảnh mới.",
     },
-    episodes: {
-      heading: "Tập",
-      add: "Thêm tập",
-      newTitle: "Thêm tập mới",
-      empty: "Chưa có tập nào.",
-      number: "Số tập",
-      name: "Tên tập (không bắt buộc)",
-      numberTaken: "Video này đã có tập mang số đó.",
-      create: "Tạo tập",
-      editHeading: "Sửa tập",
+    video: {
       previewHeading: "Xem trước",
       processing: "Đang xử lý video. Trang này tự cập nhật.",
       refresh: "Làm mới trạng thái",
-      unpublishFirst: "Gỡ đăng tập trước khi tải video mới.",
+      unpublishFirst: "Gỡ đăng video trước khi thay tệp.",
     },
     videoUploader: {
       heading: "Tải video lên",
@@ -255,6 +240,8 @@ export const messages = {
       wrong_status: "Trạng thái hiện tại không cho phép thao tác này.",
       publish_requirements:
         "Cần có ghi chú bản quyền và độ tuổi trước khi đăng.",
+      video_publish_requirements:
+        "Video cần danh mục, ghi chú bản quyền, độ tuổi và tệp đã xử lý xong.",
       too_many: "Quá nhiều mục trong một lần.",
       storage: "Không kết nối được kho lưu trữ. Thử lại sau.",
       unexpected: "Có lỗi xảy ra. Vui lòng thử lại.",

@@ -4,8 +4,6 @@ import type { Prisma } from "@/generated/prisma/client";
 import {
   chapterRefInput,
   type ChapterWithPages,
-  episodeRefInput,
-  type EpisodeToWatch,
   listTitlesInput,
   type Paged,
   searchInput,
@@ -19,18 +17,13 @@ import {
   normalizeSearchQuery,
 } from "@/lib/search-query";
 import { db } from "@/server/db/client";
-import {
-  publishedChild,
-  visibleChapter,
-  visibleEpisode,
-  visibleTitle,
-} from "./visibility";
+import { publishedChild, visibleChapter, visibleTitle } from "./visibility";
 
 const NO_RESULTS = { items: [], nextCursor: null } as const;
 
 const summaryInclude = {
   genres: {
-    select: { genre: { select: { name: true } } },
+    select: { genre: { select: { name: true, slug: true } } },
     orderBy: { genre: { name: "asc" } },
   },
   chapters: {
@@ -39,21 +32,12 @@ const summaryInclude = {
     orderBy: { number: "desc" },
     take: 1,
   },
-  episodes: {
-    where: publishedChild,
-    select: { number: true },
-    orderBy: { number: "desc" },
-    take: 1,
-  },
+  video: { select: { durationSec: true } },
 } satisfies Prisma.TitleInclude;
 
 type SummaryRow = Prisma.TitleGetPayload<{ include: typeof summaryInclude }>;
 
 function toSummary(row: SummaryRow): TitleSummary {
-  const latest =
-    row.type === "VIDEO"
-      ? row.episodes[0]?.number
-      : row.chapters[0]?.number.toNumber();
   return {
     slug: row.slug,
     name: row.name,
@@ -61,7 +45,8 @@ function toSummary(row: SummaryRow): TitleSummary {
     coverKey: row.coverKey,
     ageRating: row.ageRating,
     genres: row.genres.map((g) => g.genre.name),
-    latestNumber: latest ?? null,
+    latestNumber: row.chapters[0]?.number.toNumber() ?? null,
+    durationSec: row.video?.durationSec ?? null,
   };
 }
 
@@ -136,7 +121,7 @@ export async function searchTitles(
 }
 
 /**
- * One visible title with its visible chapters and episodes, ascending.
+ * One visible title with its visible chapters, or its video.
  *
  * @returns `null` when the title does not exist or is not published.
  * @throws {ZodError} When `slugValue` is not a valid slug.
@@ -154,10 +139,9 @@ export async function getTitleBySlug(
         select: { number: true, name: true },
         orderBy: { number: "asc" },
       },
-      episodes: {
-        where: publishedChild,
-        select: { number: true, name: true, durationSec: true },
-        orderBy: { number: "asc" },
+      category: { select: { slug: true, name: true } },
+      video: {
+        select: { durationSec: true, status: true, bunnyVideoId: true },
       },
     },
   });
@@ -167,15 +151,6 @@ export async function getTitleBySlug(
     number: c.number.toNumber(),
     name: c.name,
   }));
-  const episodes = row.episodes.map((e) => ({
-    number: e.number,
-    name: e.name,
-    durationSec: e.durationSec,
-  }));
-  const latest =
-    row.type === "VIDEO"
-      ? episodes[episodes.length - 1]?.number
-      : chapters[chapters.length - 1]?.number;
   return {
     slug: row.slug,
     name: row.name,
@@ -183,11 +158,14 @@ export async function getTitleBySlug(
     coverKey: row.coverKey,
     ageRating: row.ageRating,
     genres: row.genres.map((g) => g.genre.name),
-    latestNumber: latest ?? null,
+    tags: row.genres.map((g) => g.genre),
+    category: row.category,
+    latestNumber: chapters[chapters.length - 1]?.number ?? null,
+    durationSec: row.video?.durationSec ?? null,
+    videoId: row.video?.status === "READY" ? row.video.bunnyVideoId : null,
     description: row.description,
     rightsNote: row.rightsNote,
     chapters,
-    episodes,
   };
 }
 
@@ -238,59 +216,6 @@ export async function getChapter(
     })),
     prevNumber: prev?.number.toNumber() ?? null,
     nextNumber: next?.number.toNumber() ?? null,
-  };
-}
-
-/**
- * A visible episode that has a video, plus the neighbouring ones.
- *
- * @returns `null` when the episode or its title is not visible.
- * @throws {ZodError} When the input is invalid (for example "1.5").
- */
-export async function getEpisode(
-  input: z.input<typeof episodeRefInput>,
-): Promise<EpisodeToWatch | null> {
-  const { titleSlug, number } = episodeRefInput.parse(input);
-  const playable = { AND: [visibleEpisode, { bunnyVideoId: { not: null } }] };
-  const episode = await db.episode.findFirst({
-    where: {
-      AND: [playable, { number: Number(number), title: { slug: titleSlug } }],
-    },
-    include: { title: { select: { slug: true, name: true } } },
-  });
-  if (!episode?.bunnyVideoId) return null;
-
-  const [prev, next] = await Promise.all([
-    db.episode.findFirst({
-      where: {
-        AND: [
-          playable,
-          { titleId: episode.titleId, number: { lt: episode.number } },
-        ],
-      },
-      orderBy: { number: "desc" },
-      select: { number: true },
-    }),
-    db.episode.findFirst({
-      where: {
-        AND: [
-          playable,
-          { titleId: episode.titleId, number: { gt: episode.number } },
-        ],
-      },
-      orderBy: { number: "asc" },
-      select: { number: true },
-    }),
-  ]);
-
-  return {
-    titleSlug: episode.title.slug,
-    titleName: episode.title.name,
-    number: episode.number,
-    name: episode.name,
-    videoId: episode.bunnyVideoId,
-    prevNumber: prev?.number ?? null,
-    nextNumber: next?.number ?? null,
   };
 }
 

@@ -4,28 +4,30 @@ import { buttonVariants } from "@/components/ui/button";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
 import { listAttentionChapters } from "@/server/admin/chapters";
-import { listAttentionEpisodes } from "@/server/admin/episodes";
 import { listAdminTitles } from "@/server/admin/titles";
+import { listAttentionVideos } from "@/server/admin/videos";
 import { requireAdmin } from "@/server/auth/require";
 import { db } from "@/server/db/client";
 
 export default async function AdminHomePage() {
   await requireAdmin();
-  const [titles, chapters, episodes] = await Promise.all([
+  const [titles, chapters, videos] = await Promise.all([
     listAdminTitles(db),
     listAttentionChapters(db),
-    listAttentionEpisodes(db),
+    listAttentionVideos(db),
   ]);
   const attention = [
     ...chapters.map((c) => ({
-      ...c,
+      id: c.id,
+      status: c.status,
       href: routes.admin.chapter(c.id),
-      label: `${messages.title.chapter} ${Number(c.number)}`,
+      text: `${c.title.name} · ${messages.title.chapter} ${Number(c.number)}`,
     })),
-    ...episodes.map((e) => ({
-      ...e,
-      href: routes.admin.episode(e.id),
-      label: `${messages.title.episode} ${e.number}`,
+    ...videos.map((v) => ({
+      id: v.id,
+      status: v.status,
+      href: routes.admin.title(v.titleId),
+      text: v.title.name,
     })),
   ];
 
@@ -47,7 +49,7 @@ export default async function AdminHomePage() {
                   className="flex items-center gap-4 px-4 py-3 hover:bg-muted"
                 >
                   <span className="min-w-0 flex-1 truncate font-medium">
-                    {item.title.name} · {item.label}
+                    {item.text}
                   </span>
                   <StatusBadge status={item.status} />
                 </Link>
@@ -85,9 +87,15 @@ export default async function AdminHomePage() {
                 <span className="text-sm text-muted-foreground">
                   {title.type === "COMIC"
                     ? `${title._count.chapters} ${messages.admin.chapterCount}`
-                    : `${title._count.episodes} ${messages.admin.episodeCount}`}
+                    : messages.admin.fields.typeVideo}
                 </span>
-                <StatusBadge status={title.status} />
+                <StatusBadge
+                  status={
+                    title.video && title.status !== "PUBLISHED"
+                      ? title.video.status
+                      : title.status
+                  }
+                />
               </Link>
             </li>
           ))}

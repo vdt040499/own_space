@@ -127,23 +127,3 @@ export const processInput = z.object({
     ),
 });
 export type ProcessInput = z.output<typeof processInput>;
-
-const EPISODE_NUMBER_MAX = 99999;
-
-export const episodeInput = z.object({
-  titleId: z.string().min(1),
-  number: z.preprocess(
-    (value) =>
-      typeof value === "string" && value.trim() !== "" ? Number(value) : value,
-    z.int().min(1).max(EPISODE_NUMBER_MAX),
-  ),
-  name: z.preprocess(
-    blankAsUndefined,
-    z.string().trim().max(NAME_MAX_LENGTH).optional(),
-  ),
-});
-export type EpisodeInput = z.output<typeof episodeInput>;
-
-export const updateEpisodeInput = episodeInput
-  .omit({ titleId: true })
-  .extend({ id: z.string().min(1) });

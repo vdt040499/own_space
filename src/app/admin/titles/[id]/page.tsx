@@ -4,6 +4,7 @@ import { CoverUpload } from "@/components/admin/cover-upload";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { TitleActions } from "@/components/admin/title-actions";
 import { TitleForm } from "@/components/admin/title-form";
+import { VideoSection } from "@/components/admin/video-section";
 import { buttonVariants } from "@/components/ui/button";
 import { imageUrl } from "@/lib/image-url";
 import { routes } from "@/lib/routes";
@@ -37,7 +38,14 @@ export default async function AdminTitlePage({
     <div className="flex flex-col gap-10">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-heading text-3xl font-bold">{title.name}</h1>
-        <StatusBadge status={title.status} />
+        {/* An unpublished video shows how far its file is. */}
+        <StatusBadge
+          status={
+            title.video && title.status !== "PUBLISHED"
+              ? title.video.status
+              : title.status
+          }
+        />
       </div>
 
       <TitleActions
@@ -99,48 +107,13 @@ export default async function AdminTitlePage({
         </section>
       ) : null}
 
-      {title.type === "VIDEO" ? (
-        <section
-          aria-labelledby="episodes-heading"
-          className="flex flex-col gap-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2
-              id="episodes-heading"
-              className="font-heading text-xl font-bold"
-            >
-              {messages.admin.episodes.heading}
-            </h2>
-            <Link
-              href={routes.admin.newEpisode(title.id)}
-              className={buttonVariants({ size: "lg" })}
-            >
-              {messages.admin.episodes.add}
-            </Link>
-          </div>
-          {title.episodes.length === 0 ? (
-            <p className="text-muted-foreground">
-              {messages.admin.episodes.empty}
-            </p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-              {title.episodes.map((episode) => (
-                <li key={episode.id}>
-                  <Link
-                    href={routes.admin.episode(episode.id)}
-                    className="flex items-center gap-4 px-4 py-3 hover:bg-muted"
-                  >
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {messages.title.episode} {episode.number}
-                      {episode.name ? `: ${episode.name}` : null}
-                    </span>
-                    <StatusBadge status={episode.status} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {title.video ? (
+        <VideoSection
+          titleId={title.id}
+          titleName={title.name}
+          published={title.status === "PUBLISHED"}
+          video={title.video}
+        />
       ) : null}
 
       <section aria-labelledby="edit-heading" className="flex flex-col gap-4">

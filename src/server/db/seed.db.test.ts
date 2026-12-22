@@ -14,7 +14,7 @@ async function counts() {
     titles: await db.title.count(),
     chapters: await db.chapter.count(),
     pages: await db.page.count(),
-    episodes: await db.episode.count(),
+    videos: await db.video.count(),
     genres: await db.genre.count(),
     links: await db.titleGenre.count(),
   };
@@ -28,7 +28,7 @@ describe("seed", () => {
       titles: c.titles,
       chapters: c.chapters,
       pages: c.pages,
-      episodes: c.episodes,
+      videos: c.videos,
     });
     expect(c.titles).toBeGreaterThan(0);
   });

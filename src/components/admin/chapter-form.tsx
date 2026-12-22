@@ -13,21 +13,16 @@ type Action = (
 ) => Promise<ActionResult<unknown>>;
 
 /**
- * Number and name of a chapter or an episode. Pass `titleId` to create one, or
- * `id` to edit one; `action` is the matching server action.
+ * Number and name of a chapter. Pass `titleId` to create one, or `id` to edit
+ * one; `action` is the matching server action.
  */
-export function NumberedForm({
-  labels,
-  step,
+export function ChapterForm({
   action,
   titleId,
   id,
   number,
   name = "",
 }: {
-  labels: { number: string; name: string; taken: string; create: string };
-  /** "1" for whole numbers, "0.01" when 10.5 is allowed. */
-  step: "1" | "0.01";
   action: Action;
   titleId?: string;
   id?: string;
@@ -43,13 +38,13 @@ export function NumberedForm({
       {titleId ? <input type="hidden" name="titleId" value={titleId} /> : null}
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <label className={LABEL_CLASS}>
-        {labels.number}
+        {messages.admin.chapters.number}
         <input
           name="number"
           type="number"
           inputMode="decimal"
-          step={step}
-          min={step}
+          step="0.01"
+          min="0.01"
           required
           defaultValue={number}
           aria-invalid={Boolean(numberError)}
@@ -58,13 +53,13 @@ export function NumberedForm({
         {numberError ? (
           <span role="alert" className={ERROR_CLASS}>
             {numberError === "taken"
-              ? labels.taken
+              ? messages.admin.chapters.numberTaken
               : fieldErrorText(numberError)}
           </span>
         ) : null}
       </label>
       <label className={LABEL_CLASS}>
-        {labels.name}
+        {messages.admin.chapters.name}
         <input
           name="name"
           maxLength={200}
@@ -82,7 +77,7 @@ export function NumberedForm({
         {pending
           ? messages.admin.saving
           : titleId
-            ? labels.create
+            ? messages.admin.chapters.create
             : messages.admin.save}
       </Button>
     </form>

@@ -15,8 +15,8 @@ type Action = (
 ) => Promise<ActionResult<unknown>>;
 type State = ActionResult<unknown> | null;
 
-/** What is happening to an episode's video, with a manual status refresh. */
-export function EpisodeStatus({
+/** What is happening to a title's video, with a manual status refresh. */
+export function VideoStatus({
   id,
   processing,
   error,
@@ -39,7 +39,7 @@ export function EpisodeStatus({
       {processing ? (
         <>
           <p role="status" className="text-sm text-muted-foreground">
-            {messages.admin.episodes.processing}
+            {messages.admin.video.processing}
           </p>
           <ProcessingRefresher />
         </>
@@ -53,7 +53,7 @@ export function EpisodeStatus({
         <form action={formAction}>
           <input type="hidden" name="id" value={id} />
           <Button type="submit" variant="outline" size="lg" disabled={pending}>
-            {messages.admin.episodes.refresh}
+            {messages.admin.video.refresh}
           </Button>
         </form>
       ) : null}

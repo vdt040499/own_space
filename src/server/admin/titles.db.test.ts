@@ -7,6 +7,7 @@ import { createLocalDriver } from "@/server/storage/local-driver";
 import { newCoverUploadKey } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
 import { makeImage } from "../../../test/fixtures/images";
+import { fakeVideo } from "../../../test/fixtures/fake-video";
 import { cleanDatabase } from "../../../test/clean-database";
 import {
   createTitle,
@@ -168,12 +169,16 @@ describe("deleteTitle", () => {
   it("refuses a title that has chapters, and deletes an empty one", async () => {
     const { id } = await makeTitle();
     await db.chapter.create({ data: { titleId: id, number: 1 } });
-    expect(await deleteTitle(id, db, storage)).toMatchObject({
+    expect(
+      await deleteTitle(id, db, storage, fakeVideo().service),
+    ).toMatchObject({
       ok: false,
       error: "conflict",
     });
     await db.chapter.deleteMany();
-    expect(await deleteTitle(id, db, storage)).toMatchObject({ ok: true });
+    expect(
+      await deleteTitle(id, db, storage, fakeVideo().service),
+    ).toMatchObject({ ok: true });
     expect(await db.title.count()).toBe(0);
   });
 });

@@ -70,23 +70,28 @@ export function TitleForm({
     <form {...formProps} className="flex max-w-xl flex-col gap-4">
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
 
-      <fieldset className="flex gap-6 text-sm">
-        <legend className="mb-1.5">{messages.admin.fields.type}</legend>
-        {(["COMIC", "VIDEO"] as const).map((option) => (
-          <label key={option} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="type"
-              value={option}
-              defaultChecked={values.type === option}
-              onChange={() => setType(option)}
-            />
-            {option === "COMIC"
-              ? messages.admin.fields.typeComic
-              : messages.admin.fields.typeVideo}
-          </label>
-        ))}
-      </fieldset>
+      {values.id ? (
+        // A comic never turns into a video, or the other way round.
+        <input type="hidden" name="type" value={values.type} />
+      ) : (
+        <fieldset className="flex gap-6 text-sm">
+          <legend className="mb-1.5">{messages.admin.fields.type}</legend>
+          {(["COMIC", "VIDEO"] as const).map((option) => (
+            <label key={option} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="type"
+                value={option}
+                defaultChecked={values.type === option}
+                onChange={() => setType(option)}
+              />
+              {option === "COMIC"
+                ? messages.admin.fields.typeComic
+                : messages.admin.fields.typeVideo}
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <label className={LABEL_CLASS}>
         {messages.admin.fields.name}

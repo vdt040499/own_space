@@ -26,14 +26,14 @@ const text = messages.admin.videoUploader;
  * Picks one video and uploads it straight to the provider. Pausing keeps the
  * file, and continuing asks for a fresh signature.
  */
-export function EpisodeUploader({
-  episodeId,
+export function VideoUploader({
+  titleId,
   replacing,
   prepare,
   refresh,
 }: {
-  episodeId: string;
-  /** True when the episode already has a video that this upload replaces. */
+  titleId: string;
+  /** True when the title already has a video that this upload replaces. */
   replacing: boolean;
   prepare: Prepare;
   refresh: Refresh;
@@ -57,7 +57,7 @@ export function EpisodeUploader({
   async function start(picked: File) {
     file.current = picked;
     setPhase({ name: "starting" });
-    const signed = await prepare({ id: episodeId }).catch(() => null);
+    const signed = await prepare({ id: titleId }).catch(() => null);
     if (!signed?.ok) {
       return setPhase({
         name: "failed",
@@ -78,7 +78,7 @@ export function EpisodeUploader({
     }
     setPhase({ name: "done" });
     // If this fails, the server's own check picks the video up.
-    await refresh({ id: episodeId }).catch(() => null);
+    await refresh({ id: titleId }).catch(() => null);
     router.refresh();
   }
 

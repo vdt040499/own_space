@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { db } from "@/server/db/client";
-import { syncEpisodeByVideoId } from "@/server/jobs/episode-sync";
+import { syncVideoByProviderId } from "@/server/jobs/video-sync";
 import { getVideoService } from "@/server/video";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -22,7 +22,7 @@ export async function POST(request: Request): Promise<Response> {
   const event = video.readWebhook(rawBody, request.headers);
   if (!event) return new Response(null, { status: 401 });
   try {
-    await syncEpisodeByVideoId(event.videoId, { db, video });
+    await syncVideoByProviderId(event.videoId, { db, video });
     return new Response(null, { status: 200 });
   } catch (error) {
     console.error("Webhook sync failed", error);

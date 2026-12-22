@@ -50,12 +50,14 @@ async function prepare(): Promise<void> {
   try {
     await seed(db);
     // Ready but not published: readers must not be able to watch it.
-    await db.episode.create({
+    await db.title.create({
       data: {
-        number: 7,
-        status: "READY",
-        bunnyVideoId: "e2e-unpublished",
-        title: { connect: { slug: "behind-the-pages" } },
+        type: "VIDEO",
+        name: "Unpublished Video",
+        slug: "unpublished-video",
+        video: {
+          create: { status: "READY", bunnyVideoId: "e2e-unpublished" },
+        },
       },
     });
     const accounts: E2eAccounts = {

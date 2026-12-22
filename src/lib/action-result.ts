@@ -5,6 +5,7 @@ export type AdminErrorCode =
   | "conflict"
   | "wrong_status"
   | "publish_requirements"
+  | "video_publish_requirements"
   | "too_many"
   | "storage";
 

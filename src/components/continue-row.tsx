@@ -25,10 +25,11 @@ export function ContinueRow() {
     const recent = recentProgress(parseProgress(raw));
     const hrefs = new Map<string, string>();
     const items: CardTitle[] = recent.map(({ slug, entry }) => {
+      const isVideo = entry.type === "VIDEO";
       hrefs.set(
         slug,
-        entry.type === "VIDEO"
-          ? routes.episode(slug, entry.chapterNumber)
+        isVideo
+          ? routes.title(slug)
           : routes.chapter(slug, entry.chapterNumber, entry.page),
       );
       return {
@@ -37,7 +38,8 @@ export function ContinueRow() {
         type: entry.type,
         coverKey: null,
         genres: [],
-        latestNumber: entry.chapterNumber,
+        latestNumber: isVideo ? null : entry.chapterNumber,
+        durationSec: null,
       };
     });
     return { items, hrefs };

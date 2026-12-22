@@ -4,11 +4,11 @@ import { VideoError } from "@/server/video/types";
 import { cleanDatabase } from "../../../test/clean-database";
 import { fakeVideo } from "../../../test/fixtures/fake-video";
 import {
-  recheckEpisodes,
-  startEpisodeRecheck,
-  syncEpisode,
-  syncEpisodeByVideoId,
-} from "./episode-sync";
+  recheckVideos,
+  startVideoRecheck,
+  syncVideo,
+  syncVideoByProviderId,
+} from "./video-sync";
 
 let video: ReturnType<typeof fakeVideo>;
 
@@ -22,23 +22,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function makeEpisode(data: Record<string, unknown> = {}) {
+async function makeVideo(data: Record<string, unknown> = {}, slug = "clip") {
   const title = await db.title.create({
-    data: { type: "VIDEO", name: "Show", slug: "show" },
+    data: {
+      type: "VIDEO",
+      name: slug,
+      slug,
+      video: { create: { bunnyVideoId: "v", ...data } },
+    },
   });
-  return db.episode.create({
-    data: { titleId: title.id, number: 1, bunnyVideoId: "v", ...data },
-  });
+  return { id: title.id };
 }
-const row = (id: string) => db.episode.findUniqueOrThrow({ where: { id } });
+const row = (titleId: string) =>
+  db.video.findUniqueOrThrow({ where: { titleId } });
+const update = (titleId: string, data: Record<string, unknown>) =>
+  db.video.update({ where: { titleId }, data });
 const later = (hours: number) => () =>
   new Date(Date.now() + hours * 3600 * 1000);
 const sync = (id: string, now?: () => Date) =>
-  syncEpisode(id, { db, video: video.service, now });
+  syncVideo(id, { db, video: video.service, now });
 
-describe("syncEpisode", () => {
+describe("syncVideo", () => {
   it("follows the provider from processing to ready", async () => {
-    const { id } = await makeEpisode();
+    const { id } = await makeVideo();
     expect(await sync(id)).toBe("PROCESSING");
     video.videos.set("v", { state: "ready", durationSec: 90 });
     expect(await sync(id)).toBe("READY");
@@ -46,26 +52,26 @@ describe("syncEpisode", () => {
   });
 
   it("records why a video failed or disappeared", async () => {
-    const { id } = await makeEpisode();
+    const { id } = await makeVideo();
     video.videos.set("v", { state: "failed", code: "upload_failed" });
     expect(await sync(id)).toBe("FAILED");
     expect((await row(id)).error).toBe("upload_failed");
 
-    await db.episode.update({ where: { id }, data: { status: "PROCESSING" } });
+    await update(id, { status: "PROCESSING" });
     video.videos.delete("v");
     expect(await sync(id)).toBe("FAILED");
     expect((await row(id)).error).toBe("missing");
   });
 
-  it("recovers a FAILED episode when the provider finishes after all", async () => {
-    const { id } = await makeEpisode({ status: "FAILED", error: "timeout" });
+  it("recovers a FAILED video when the provider finishes after all", async () => {
+    const { id } = await makeVideo({ status: "FAILED", error: "timeout" });
     video.videos.set("v", { state: "ready", durationSec: 1 });
     expect(await sync(id)).toBe("READY");
   });
 
   it("leaves a waiting draft, then clears it after two days", async () => {
     video.videos.set("v", { state: "waiting" });
-    const { id } = await makeEpisode();
+    const { id } = await makeVideo();
     expect(await sync(id)).toBe("DRAFT");
     expect((await row(id)).bunnyVideoId).toBe("v");
 
@@ -75,27 +81,21 @@ describe("syncEpisode", () => {
   });
 
   it("gives up on a video processing for more than a day", async () => {
-    const { id } = await makeEpisode({ status: "PROCESSING" });
+    const { id } = await makeVideo({ status: "PROCESSING" });
     expect(await sync(id, later(25))).toBe("FAILED");
     expect((await row(id)).error).toBe("timeout");
   });
 
-  it.each(["READY", "PUBLISHED"] as const)(
-    "does not ask about a %s episode",
-    async (status) => {
-      const { id } = await makeEpisode({ status });
-      expect(await sync(id)).toBe(status);
-      expect(video.calls.get).toBe(0);
-    },
-  );
+  it("does not ask about a READY video", async () => {
+    const { id } = await makeVideo({ status: "READY" });
+    expect(await sync(id)).toBe("READY");
+    expect(video.calls.get).toBe(0);
+  });
 
   it("drops an answer about a video replaced meanwhile", async () => {
-    const { id } = await makeEpisode();
+    const { id } = await makeVideo();
     video.service.get = async () => {
-      await db.episode.update({
-        where: { id },
-        data: { bunnyVideoId: "new" },
-      });
+      await update(id, { bunnyVideoId: "new" });
       return { state: "ready", durationSec: 9 };
     };
     await sync(id);
@@ -107,7 +107,7 @@ describe("syncEpisode", () => {
   });
 
   it("lets a provider error through and changes nothing", async () => {
-    const { id } = await makeEpisode({ status: "PROCESSING" });
+    const { id } = await makeVideo({ status: "PROCESSING" });
     video.service.get = async () => {
       throw new VideoError("down");
     };
@@ -115,28 +115,22 @@ describe("syncEpisode", () => {
     expect((await row(id)).status).toBe("PROCESSING");
   });
 
-  it("finds an episode by video id, and ignores an unknown one", async () => {
-    await makeEpisode();
+  it("finds a video by the provider id, and ignores an unknown one", async () => {
+    await makeVideo();
     const deps = { db, video: video.service };
-    expect(await syncEpisodeByVideoId("v", deps)).toBe("PROCESSING");
-    expect(await syncEpisodeByVideoId("nope", deps)).toBeNull();
+    expect(await syncVideoByProviderId("v", deps)).toBe("PROCESSING");
+    expect(await syncVideoByProviderId("nope", deps)).toBeNull();
   });
 });
 
-describe("recheckEpisodes", () => {
+describe("recheckVideos", () => {
   it("checks drafts and processing ones, and goes on after an error", async () => {
-    const { id, titleId } = await makeEpisode();
-    const second = await db.episode.create({
-      data: {
-        titleId,
-        number: 2,
-        bunnyVideoId: "w",
-        status: "PROCESSING",
-      },
-    });
-    await db.episode.create({
-      data: { titleId, number: 3, bunnyVideoId: "x", status: "FAILED" },
-    });
+    const { id } = await makeVideo();
+    const second = await makeVideo(
+      { bunnyVideoId: "w", status: "PROCESSING" },
+      "second",
+    );
+    await makeVideo({ bunnyVideoId: "x", status: "FAILED" }, "third");
     const asked: string[] = [];
     video.service.get = async (videoId) => {
       asked.push(videoId);
@@ -145,7 +139,7 @@ describe("recheckEpisodes", () => {
     };
     vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await recheckEpisodes({ db, video: video.service });
+    await recheckVideos({ db, video: video.service });
 
     expect(asked.sort()).toEqual(["v", "w"]);
     expect((await row(id)).status).toBe("DRAFT");
@@ -153,7 +147,7 @@ describe("recheckEpisodes", () => {
   });
 });
 
-describe("startEpisodeRecheck", () => {
+describe("startVideoRecheck", () => {
   it("never runs two checks at once, and stops", async () => {
     vi.useFakeTimers();
     let release = () => {};
@@ -162,7 +156,7 @@ describe("startEpisodeRecheck", () => {
       runs += 1;
       return new Promise<void>((done) => (release = done));
     };
-    const stop = startEpisodeRecheck(run, 10);
+    const stop = startVideoRecheck(run, 10);
 
     await vi.advanceTimersByTimeAsync(35_000);
     expect(runs).toBe(1);
