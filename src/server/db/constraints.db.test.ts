@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
+import { cleanDatabase } from "../../../test/clean-database";
 
 const baseTitle = {
   type: "COMIC",
@@ -8,12 +9,7 @@ const baseTitle = {
 } as const;
 
 beforeEach(async () => {
-  await db.page.deleteMany();
-  await db.chapter.deleteMany();
-  await db.episode.deleteMany();
-  await db.titleGenre.deleteMany();
-  await db.title.deleteMany();
-  await db.genre.deleteMany();
+  await cleanDatabase(db);
 });
 
 describe("publish requires a rights note and an age rating", () => {
