@@ -2,7 +2,7 @@
 
 Needed for production, and for a live check from a development machine. Without it, `VIDEO_DRIVER=local` pretends to be the provider and keeps its state in `.dev-video/`.
 
-Dashboard names below come from Bunny's documentation, read on 2026-12-22. The live check in section 7 has not been run yet.
+Dashboard names below come from Bunny's documentation, read on 2026-12-22. The live check in section 7 was partly run from a development machine on 2026-12-23: upload, automatic "Sẵn sàng", playback in Chrome and token refusal passed.
 
 ## 1. Create a library
 
@@ -38,10 +38,10 @@ The library → **Encoding** ([encoding](https://bunny.net/docs/stream/encoding.
 The library → **Security** ([security options](https://bunny.net/docs/stream/security-options.md)).
 
 1. **Embed view token authentication**: on. The site signs every player URL; each one expires after 6 hours.
-2. **Allowed domains**: your site's host with no scheme, such as `videos.example.com`. The match is exact, so add `www.` separately if you use it. For Chromecast also add `*.gstatic.com`.
+2. **Allowed domains**: your site's host with no scheme and no port, such as `videos.example.com`. The match is exact, so add `www.` separately if you use it. For Chromecast also add `*.gstatic.com`.
 3. **Block Direct URL File Access**: on. It refuses requests without a matching referrer, so **fill Allowed domains first**: with an empty list, previews and thumbnails answer 403.
 
-Bunny's documents do not say whether `localhost` may be listed. See the live check.
+`localhost` may be listed (see the live check). The player needs a browser that plays H.264: Chrome, Edge, Safari or a phone. The browser built into VS Code and Playwright's Chromium show "This video uses a codec that is not supported by your device".
 
 ## 5. Webhook
 
@@ -70,7 +70,7 @@ Restart the server after changing them. Production refuses to start unless `VIDE
 Uses the real service, which Bunny may bill.
 
 1. Put the values above in `.env`, then run `pnpm dev`.
-2. For this check from your computer, add `localhost:3000` to Allowed domains. If Bunny refuses it, or the player still answers 403, empty the list and turn "Block Direct URL File Access" off for the check, then restore both.
+2. For this check from your computer, add `localhost` to Allowed domains, with no port. Bunny compares the hostname of the page's Referer, so `localhost:3000` never matches and the player shows 403 (checked on 2026-12-23).
 3. Log in as `ADMIN`, add a video title with a category, and upload a short clip you own.
 4. Halfway through, turn the network off and on again. The upload should continue. Then press "Tạm dừng" and "Tiếp tục": it should continue too. This depends on Bunny still reporting the video as not yet uploaded while bytes are arriving, which its documents do not say; if the page answers that the status does not allow it, tell the developer.
 
