@@ -21,6 +21,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "user:upsert": "tsx scripts/user-upsert.ts",
+    "backup:upload": "tsx scripts/backup-upload.ts",
     "db:seed": "prisma db seed"
   },
   "dependencies": {

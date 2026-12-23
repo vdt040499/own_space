@@ -56,3 +56,6 @@ npm-debug.log*
 
 # local sample images, never committed
 /sample_data/
+
+# Database dumps (hold password hashes and sessions)
+backups/

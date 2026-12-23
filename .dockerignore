@@ -30,3 +30,6 @@ coverage
 
 # Duplicates created by iCloud sync ("file 2.ts")
 **/* 2.*
+
+# Database dumps
+backups
