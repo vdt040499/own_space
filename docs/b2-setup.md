@@ -103,3 +103,43 @@ Uses real storage, which Backblaze may bill.
 4. Check a missing file: stop the server while a chapter is processing, delete one of its `uploads/` files in the console, start again and press "Thử lại". The message should say the upload is missing. If it says storage could not be reached, add `listFiles` to the app key.
 
 A CORS error in the browser console during upload means step 3 is missing this origin.
+
+## 8. Backup bucket
+
+Database dumps hold password hashes and sessions, so they go to a third bucket that only the backup job can write to. `deploy/backup.sh` uploads one dump a day; see `docs/deploy.md`.
+
+1. **Create Bucket**: private, any unique name (for example `own-space-backups`). Turn **Default Encryption** (SSE-B2) on in the bucket settings.
+2. Lifecycle rule (section 4 explains the columns): file path `db/`, 30 days from uploading to hiding, 1 day from hiding to deleting. A dump is kept for 30 days.
+3. A key for this bucket only, with `b2_create_key` as in section 2:
+
+   ```json
+   {
+     "accountId": "<account id>",
+     "keyName": "own-space-backup",
+     "capabilities": ["writeFiles", "readFiles"],
+     "bucketIds": ["<backup bucket id>"]
+   }
+   ```
+
+   No `deleteFiles`: a leaked backup key can add files but cannot remove old dumps. `readFiles` lets the upload check the stored size.
+4. Put the bucket name, key id and key in `B2_BACKUP_BUCKET`, `B2_BACKUP_KEY_ID` and `B2_BACKUP_APPLICATION_KEY` on the VPS. The upload refuses to run if the backup bucket is the public bucket.
+
+## 9. Caps & Alerts
+
+Without caps, B2 charges have no upper limit. From [Backblaze's caps documentation](https://www.backblaze.com/docs/cloud-storage-data-caps-and-alerts), read on 2026-12-23:
+
+- Caps are **daily dollar amounts** for storage, downloads, and Class A, B and C transactions. Class D transactions cannot be capped.
+- Alerts arrive by email at 75% and 100% of each cap.
+- Caps are set only in the web console: **B2 Cloud Storage → Caps & Alerts → Edit Caps**. Changes can take up to 10 minutes.
+- A request over a cap fails with HTTP 403. For this site that means **page images stop loading until the next day**; the reader shows its "Thử lại" button.
+
+Set every cap a few times above normal use, so a real spike sends an email well before anything stops. Look at **Reports** after the first weeks and adjust. Starting values to replace with your own:
+
+| Cap | Starting value per day | Why |
+|---|---|---|
+| Storage | `<fill in>` | Grows slowly with new chapters; a jump means something uploads in a loop |
+| Download bandwidth | `<fill in>` | Free up to 3× the stored data, or through a partner CDN; a jump means images bypass the CDN or a link spread |
+| Class B transactions | `<fill in>` | Reads; mostly CDN cache misses |
+| Class C transactions | `<fill in>` | Listing and key calls; the app makes almost none |
+
+Make sure the alert email is one you read.
