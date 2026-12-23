@@ -104,7 +104,8 @@ looks stuck forever. Errors are visible on the admin screen.
 | `Genre`, `TitleGenre` | name, slug, many-to-many link |
 | `Chapter` | titleId, number (decimal), name, status, error, publishedAt; unique (titleId, number) |
 | `Page` | chapterId, position, imageKey, width, height; unique (chapterId, position) |
-| `Episode` | titleId, number, name, bunnyVideoId, durationSec, status, error, publishedAt; unique (titleId, number) |
+| `Category` | name, slug; one per video title (`Title.categoryId`) |
+| `Video` | titleId (unique), bunnyVideoId, durationSec, status, error; the one file of a video title |
 
 Removed from the old plan: `Favorite`, `Progress`, `ViewDaily`.
 

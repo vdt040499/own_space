@@ -2,6 +2,7 @@
 export type ProgressEntry = {
   titleName: string;
   type: "COMIC" | "VIDEO";
+  /** A video has no chapters: both numbers are then 1. */
   chapterNumber: number;
   /** 1-based page position. */
   page: number;

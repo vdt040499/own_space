@@ -65,20 +65,32 @@ model Title {
   coverKey    String?
   ageRating   AgeRating?
   rightsNote  String?
+  /// Videos only; a comic never has one (database CHECK).
+  categoryId  String?
   status      ContentStatus @default(DRAFT)
   publishedAt DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
+  category Category?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   genres   TitleGenre[]
   chapters Chapter[]
-  episodes Episode[]
+  video    Video?
 
   @@index([status, publishedAt])
+  @@index([categoryId])
   // Trigram index for case-insensitive substring search on the name.
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 
+model Category {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  slug   String  @unique
+  titles Title[]
+}
+
+/// The tags, shared by comics and videos.
 model Genre {
   id     String       @id @default(cuid())
   name   String       @unique
@@ -93,6 +105,7 @@ model TitleGenre {
   genre   Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
 
   @@id([titleId, genreId])
+  @@index([genreId])
 }
 
 model Chapter {
@@ -133,20 +146,17 @@ model Page {
   @@unique([chapterId, position])
 }
 
-model Episode {
+/// The one file of a VIDEO title. Whether it is public is the title's status;
+/// `status` here only describes the file (never PUBLISHED, database CHECK).
+model Video {
   id           String        @id @default(cuid())
-  titleId      String
-  number       Int
-  name         String?
+  titleId      String        @unique
   bunnyVideoId String?       @unique
   durationSec  Int?
   status       ContentStatus @default(DRAFT)
   error        String?
-  publishedAt  DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
   title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
-
-  @@unique([titleId, number])
 }

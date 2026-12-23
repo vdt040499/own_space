@@ -32,6 +32,9 @@ async function writeFixtures(): Promise<void> {
     await makeImage({ width: 800, height: 1200 }),
   );
   writeFileSync(`${FIXTURES_DIR}/fake.jpg`, "this is text, not a picture");
+  // The local video driver only counts bytes; "fail…" names a broken file.
+  writeFileSync(`${FIXTURES_DIR}/clip.mp4`, Buffer.alloc(1024 * 1024));
+  writeFileSync(`${FIXTURES_DIR}/fail.mp4`, Buffer.alloc(1024));
 }
 
 /**
@@ -46,6 +49,17 @@ async function prepare(): Promise<void> {
   });
   try {
     await seed(db);
+    // Ready but not published: readers must not be able to watch it.
+    await db.title.create({
+      data: {
+        type: "VIDEO",
+        name: "Unpublished Video",
+        slug: "unpublished-video",
+        video: {
+          create: { status: "READY", bunnyVideoId: "e2e-unpublished" },
+        },
+      },
+    });
     const accounts: E2eAccounts = {
       reader: { email: "e2e-reader@example.com", password: newPassword() },
       admin: { email: "e2e-admin@example.com", password: newPassword() },

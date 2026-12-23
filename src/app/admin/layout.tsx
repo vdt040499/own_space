@@ -5,6 +5,7 @@ import { messages } from "@/messages/vi";
 const ADMIN_LINKS = [
   { href: routes.admin.home, label: messages.admin.titles },
   { href: routes.admin.genres, label: messages.admin.genres },
+  { href: routes.admin.categories, label: messages.admin.categories },
   { href: routes.home, label: messages.admin.backToSite },
 ] as const;
 

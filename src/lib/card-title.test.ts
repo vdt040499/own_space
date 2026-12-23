@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toCardTitle, visibleRows, type HomeRow } from "./card-title";
+import { cardMeta, toCardTitle, visibleRows, type HomeRow } from "./card-title";
 
 describe("toCardTitle", () => {
   it("keeps a missing latest number as null", () => {
@@ -11,6 +11,7 @@ describe("toCardTitle", () => {
       ageRating: "ALL",
       genres: ["Fantasy"],
       latestNumber: null,
+      durationSec: null,
     });
     expect(card).toEqual({
       slug: "a",
@@ -19,7 +20,18 @@ describe("toCardTitle", () => {
       coverKey: null,
       genres: ["Fantasy"],
       latestNumber: null,
+      durationSec: null,
     });
+  });
+});
+
+describe("cardMeta", () => {
+  it.each([
+    [{ latestNumber: 3, durationSec: null }, "Chương 3"],
+    [{ latestNumber: null, durationSec: 65 }, "1:05"],
+    [{ latestNumber: null, durationSec: null }, null],
+  ])("describes %o", (title, text) => {
+    expect(cardMeta(title, "Chương")).toBe(text);
   });
 });
 
@@ -34,6 +46,7 @@ describe("visibleRows", () => {
       coverKey: null,
       genres: [],
       latestNumber: 1,
+      durationSec: null,
     })),
     hideWhenEmpty,
   });

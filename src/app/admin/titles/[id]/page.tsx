@@ -4,10 +4,12 @@ import { CoverUpload } from "@/components/admin/cover-upload";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { TitleActions } from "@/components/admin/title-actions";
 import { TitleForm } from "@/components/admin/title-form";
+import { VideoSection } from "@/components/admin/video-section";
 import { buttonVariants } from "@/components/ui/button";
 import { imageUrl } from "@/lib/image-url";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
+import { listCategories } from "@/server/admin/categories";
 import { listGenres } from "@/server/admin/genres";
 import { getAdminTitle } from "@/server/admin/titles";
 import { requireAdmin } from "@/server/auth/require";
@@ -25,9 +27,10 @@ export default async function AdminTitlePage({
 }: PageProps<"/admin/titles/[id]">) {
   const { id } = await params;
   await requireAdmin();
-  const [title, genres] = await Promise.all([
+  const [title, genres, categories] = await Promise.all([
     getAdminTitle(id, db),
     listGenres(db),
+    listCategories(db),
   ]);
   if (!title) notFound();
 
@@ -35,7 +38,14 @@ export default async function AdminTitlePage({
     <div className="flex flex-col gap-10">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-heading text-3xl font-bold">{title.name}</h1>
-        <StatusBadge status={title.status} />
+        {/* An unpublished video shows how far its file is. */}
+        <StatusBadge
+          status={
+            title.video && title.status !== "PUBLISHED"
+              ? title.video.status
+              : title.status
+          }
+        />
       </div>
 
       <TitleActions
@@ -48,6 +58,7 @@ export default async function AdminTitlePage({
       <CoverUpload
         titleId={title.id}
         coverUrl={title.coverKey ? imageUrl(title.coverKey) : null}
+        wide={title.type === "VIDEO"}
         requestUpload={requestCoverUploadAction}
         processCover={processCoverAction}
       />
@@ -96,6 +107,15 @@ export default async function AdminTitlePage({
         </section>
       ) : null}
 
+      {title.video ? (
+        <VideoSection
+          titleId={title.id}
+          titleName={title.name}
+          published={title.status === "PUBLISHED"}
+          video={title.video}
+        />
+      ) : null}
+
       <section aria-labelledby="edit-heading" className="flex flex-col gap-4">
         <h2 id="edit-heading" className="font-heading text-xl font-bold">
           {messages.admin.editTitle}
@@ -103,6 +123,7 @@ export default async function AdminTitlePage({
         <TitleForm
           action={updateTitleAction}
           genres={genres}
+          categories={categories}
           values={{
             id: title.id,
             type: title.type,
@@ -110,6 +131,7 @@ export default async function AdminTitlePage({
             slug: title.slug,
             description: title.description,
             genreSlugs: title.genres.map((g) => g.genre.slug),
+            categorySlug: title.category?.slug ?? "",
             ageRating: title.ageRating ?? "",
             rightsNote: title.rightsNote ?? "",
           }}

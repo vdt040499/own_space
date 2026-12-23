@@ -43,6 +43,7 @@ export default defineConfig({
               env.NEXT_PUBLIC_CDN_URL ?? "http://localhost:3000/dev-images",
             // DB tests never touch the owner's real storage.
             STORAGE_DRIVER: "local",
+            VIDEO_DRIVER: "local",
           },
         },
       },

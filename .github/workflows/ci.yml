@@ -50,6 +50,7 @@ jobs:
       APP_ORIGIN: http://localhost:3000
       NEXT_PUBLIC_CDN_URL: http://localhost:3000/dev-images
       STORAGE_DRIVER: local
+      VIDEO_DRIVER: local
     steps:
       - uses: actions/checkout@v7
 

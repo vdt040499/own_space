@@ -1,4 +1,5 @@
 import type { TitleSummary } from "./catalog-schemas";
+import { formatDuration } from "./format-duration";
 
 /** The fields a card needs. */
 export type CardTitle = {
@@ -7,8 +8,10 @@ export type CardTitle = {
   type: "COMIC" | "VIDEO";
   coverKey: string | null;
   genres: string[];
-  /** Latest chapter (comic) or episode (video) number, if any is published. */
+  /** Latest published chapter of a comic. */
   latestNumber: number | null;
+  /** Length of a video. */
+  durationSec: number | null;
 };
 
 /** One horizontal row on the home page. */
@@ -36,5 +39,17 @@ export function toCardTitle(t: TitleSummary): CardTitle {
     coverKey: t.coverKey,
     genres: t.genres,
     latestNumber: t.latestNumber,
+    durationSec: t.durationSec,
   };
+}
+
+/** The short line under a title: the latest chapter, or a video's length. */
+export function cardMeta(
+  title: Pick<CardTitle, "latestNumber" | "durationSec">,
+  chapterLabel: string,
+): string | null {
+  if (title.latestNumber !== null) {
+    return `${chapterLabel} ${title.latestNumber}`;
+  }
+  return title.durationSec ? formatDuration(title.durationSec) : null;
 }

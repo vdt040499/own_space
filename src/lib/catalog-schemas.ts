@@ -17,6 +17,8 @@ const limit = z.int().min(1).max(PAGE_SIZE.max).default(PAGE_SIZE.default);
 export const listTitlesInput = z.object({
   type: z.enum(["COMIC", "VIDEO"]).optional(),
   genre: slug.optional(),
+  /** Videos only have one. */
+  category: slug.optional(),
   cursor: cursor.optional(),
   limit,
 });
@@ -49,15 +51,24 @@ export type TitleSummary = {
   coverKey: string | null;
   ageRating: AgeRatingValue | null;
   genres: string[];
-  /** Latest published chapter (comic) or episode (video) number. */
+  /** Latest published chapter of a comic; null for a video. */
   latestNumber: number | null;
+  /** Length of a video; null for a comic. */
+  durationSec: number | null;
 };
 
 export type TitleDetail = TitleSummary & {
   description: string;
   rightsNote: string | null;
   chapters: { number: number; name: string | null }[];
-  episodes: { number: number; name: string | null }[];
+  /** The tags with their slugs, for filter links. Same order as `genres`. */
+  tags: { slug: string; name: string }[];
+  category: { slug: string; name: string } | null;
+  /**
+   * The provider's video id of a video whose file is ready. The signed player
+   * URL is built from it per request; never send it to a client component.
+   */
+  videoId: string | null;
 };
 
 export type ChapterWithPages = {

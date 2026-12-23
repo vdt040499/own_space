@@ -33,7 +33,10 @@ export function CoverUpload({
   coverUrl,
   requestUpload,
   processCover,
+  wide = false,
 }: {
+  /** Videos show a 16:9 cover, comics 2:3. */
+  wide?: boolean;
   titleId: string;
   /** Public URL of the current cover, or null. */
   coverUrl: string | null;
@@ -82,7 +85,7 @@ export function CoverUpload({
         <img
           src={coverUrl}
           alt={messages.admin.cover.alt}
-          className="aspect-[2/3] w-40 rounded-md object-cover"
+          className={`rounded-md object-cover ${wide ? "aspect-video w-72" : "aspect-[2/3] w-40"}`}
         />
       ) : (
         <p className="text-muted-foreground">{messages.admin.cover.none}</p>

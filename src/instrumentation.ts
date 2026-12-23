@@ -4,6 +4,8 @@
  *   instead of failing on first use.
  * - Chapters left PROCESSING belong to jobs that died with the last process;
  *   they are marked FAILED so the admin can retry them.
+ * - Videos still waiting for the provider are checked on a timer, in case a
+ *   webhook is missed.
  */
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -15,5 +17,15 @@ export async function register(): Promise<void> {
     const count = await failInterruptedChapters(db);
     if (count > 0)
       console.warn(`Marked ${count} interrupted chapter(s) as FAILED`);
+
+    const [{ env }, { getVideoService }, sync] = await Promise.all([
+      import("@/server/env"),
+      import("@/server/video"),
+      import("@/server/jobs/video-sync"),
+    ]);
+    sync.startVideoRecheck(
+      () => sync.recheckVideos({ db, video: getVideoService() }),
+      env.VIDEO_RECHECK_SECONDS,
+    );
   }
 }

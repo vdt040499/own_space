@@ -33,6 +33,10 @@ export const SEED_GENRES = [
   "Tutorial",
 ].map((name) => ({ name, slug: slugify(name) }));
 
+export const SEED_CATEGORIES = ["Behind the Scenes", "Tutorial", "Vlog"].map(
+  (name) => ({ name, slug: slugify(name) }),
+);
+
 export type SeedChapter = {
   number: number;
   status: "PUBLISHED" | "DRAFT" | "PROCESSING";
@@ -52,8 +56,8 @@ export type SeedTitle = {
   /** Genre names from SEED_GENRES. */
   genres: string[];
   chapters: SeedChapter[];
-  /** Episode count for videos (numbered 1..n, all published). */
-  episodes: number;
+  /** Category name from SEED_CATEGORIES; videos only. */
+  category?: string;
   publishedAt: Date;
 };
 
@@ -81,7 +85,6 @@ const drafts: Draft[] = [
       "A keeper tends the final light on a coast where the ships have stopped coming.",
     genres: ["Mystery", "Slice of Life"],
     chapters: published(12, { 12: SEED_LONG_CHAPTER_PAGES }),
-    episodes: 0,
   },
   {
     type: "COMIC",
@@ -91,7 +94,6 @@ const drafts: Draft[] = [
     genres: ["Fantasy"],
     // Chapter 2.5 exists to test decimal numbering.
     chapters: [...published(7), { number: 2.5, status: "PUBLISHED" }],
-    episodes: 0,
   },
   {
     type: "COMIC",
@@ -99,7 +101,6 @@ const drafts: Draft[] = [
     description: "A bakery cat keeps the night shift and a list of regulars.",
     genres: ["Slice of Life"],
     chapters: published(9),
-    episodes: 0,
   },
   {
     type: "COMIC",
@@ -113,7 +114,6 @@ const drafts: Draft[] = [
       { number: 7, status: "DRAFT" },
       { number: 8, status: "PROCESSING" },
     ],
-    episodes: 0,
   },
   {
     type: "COMIC",
@@ -122,7 +122,6 @@ const drafts: Draft[] = [
       "Two cousins spend one summer fixing a clock tower nobody asked about.",
     genres: ["Romance", "Slice of Life"],
     chapters: published(5),
-    episodes: 0,
   },
   {
     type: "COMIC",
@@ -131,7 +130,6 @@ const drafts: Draft[] = [
       "A small robot learns patience from a tree that fruits once a year.",
     genres: ["Sci-Fi"],
     chapters: published(4),
-    episodes: 0,
   },
   {
     type: "COMIC",
@@ -140,7 +138,6 @@ const drafts: Draft[] = [
       "Short stories collected on the pier, one for every kind of weather.",
     genres: ["Slice of Life"],
     chapters: published(3),
-    episodes: 0,
   },
   {
     type: "COMIC",
@@ -149,7 +146,6 @@ const drafts: Draft[] = [
       "The reflection of a city begins to run a day ahead of the real one.",
     genres: ["Fantasy", "Mystery"],
     chapters: published(10),
-    episodes: 0,
   },
   {
     type: "COMIC",
@@ -159,7 +155,6 @@ const drafts: Draft[] = [
       "Four keepers carry the last flame across a sea that swallows sound.",
     genres: ["Adventure", "Fantasy"],
     chapters: published(3),
-    episodes: 0,
   },
   {
     type: "VIDEO",
@@ -167,7 +162,7 @@ const drafts: Draft[] = [
     description: "How a single comic page goes from thumbnail to finished ink.",
     genres: ["Behind the Scenes"],
     chapters: [],
-    episodes: 6,
+    category: "Behind the Scenes",
   },
   {
     type: "VIDEO",
@@ -175,7 +170,7 @@ const drafts: Draft[] = [
     description: "Building a character from shapes, one silhouette at a time.",
     genres: ["Tutorial"],
     chapters: [],
-    episodes: 3,
+    category: "Tutorial",
   },
   {
     type: "VIDEO",
@@ -183,7 +178,7 @@ const drafts: Draft[] = [
     description: "Choosing a night palette for a street lit only by lanterns.",
     genres: ["Tutorial", "Behind the Scenes"],
     chapters: [],
-    episodes: 2,
+    category: "Tutorial",
   },
   {
     type: "VIDEO",
@@ -191,7 +186,7 @@ const drafts: Draft[] = [
     description: "One working day, from the first coffee to the last sketch.",
     genres: ["Slice of Life"],
     chapters: [],
-    episodes: 1,
+    category: "Vlog",
   },
   {
     type: "VIDEO",
@@ -199,7 +194,7 @@ const drafts: Draft[] = [
     description: "Ten quiet minutes of harbor sounds to read along with.",
     genres: ["Slice of Life"],
     chapters: [],
-    episodes: 4,
+    category: "Vlog",
   },
   {
     type: "VIDEO",
@@ -207,7 +202,7 @@ const drafts: Draft[] = [
     description: "Turning four comic panels into a looping animation.",
     genres: ["Behind the Scenes"],
     chapters: [],
-    episodes: 2,
+    category: "Behind the Scenes",
   },
   {
     // Visibility fixture: a DRAFT title that has a PUBLISHED chapter.
@@ -217,7 +212,6 @@ const drafts: Draft[] = [
     status: "DRAFT",
     genres: ["Mystery"],
     chapters: published(1),
-    episodes: 0,
   },
 ];
 

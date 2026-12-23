@@ -4,10 +4,11 @@ import type { PrismaClient } from "../src/generated/prisma/client";
 export async function cleanDatabase(db: PrismaClient): Promise<void> {
   await db.page.deleteMany();
   await db.chapter.deleteMany();
-  await db.episode.deleteMany();
+  await db.video.deleteMany();
   await db.titleGenre.deleteMany();
   await db.title.deleteMany();
   await db.genre.deleteMany();
+  await db.category.deleteMany();
   await db.session.deleteMany();
   await db.user.deleteMany();
 }

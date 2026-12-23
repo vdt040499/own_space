@@ -19,7 +19,10 @@ import {
   setTitlePublished,
   updateTitle,
 } from "@/server/admin/titles";
+import { prepareVideoUpload } from "@/server/admin/videos";
 import { db } from "@/server/db/client";
+import { syncVideo } from "@/server/jobs/video-sync";
+import { getVideoService, VideoError } from "@/server/video";
 import { getStorage } from "@/server/storage";
 import { newCoverUploadKey } from "@/server/storage/keys";
 import { UPLOAD_EXTENSIONS } from "@/server/storage/keys";
@@ -56,10 +59,27 @@ export const setTitlePublishedAction = adminAction(
 );
 
 export const deleteTitleAction = adminAction(idInput, async ({ id }) => {
-  const result = await deleteTitle(id, db, getStorage());
+  const result = await deleteTitle(id, db, getStorage(), getVideoService());
   if (!result.ok) return result;
   revalidatePath(routes.admin.home);
   redirect(routes.admin.home);
+});
+
+/** Signed upload headers for the browser. The provider's key stays here. */
+export const prepareVideoUploadAction = adminAction(idInput, async ({ id }) =>
+  prepareVideoUpload(id, db, getVideoService()),
+);
+
+export const refreshVideoAction = adminAction(idInput, async ({ id }) => {
+  try {
+    await syncVideo(id, { db, video: getVideoService() });
+  } catch (error) {
+    if (error instanceof VideoError) return { ok: false, error: "storage" };
+    throw error;
+  }
+  revalidatePath(routes.admin.home);
+  revalidatePath(routes.admin.title(id));
+  return { ok: true, data: null };
 });
 
 /** Step 1 of a cover upload: a signed URL the browser PUTs the original to. */

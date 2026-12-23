@@ -13,14 +13,28 @@ type Action = (
 ) => Promise<ActionResult<unknown>>;
 type State = ActionResult<unknown> | null;
 
-export type GenreRow = {
+export type TaxonomyRow = {
   id: string;
   name: string;
   slug: string;
   titleCount: number;
 };
 
-function CreateForm({ createAction }: { createAction: Action }) {
+export type TaxonomyLabels = {
+  name: string;
+  add: string;
+  rename: string;
+  inUse: string;
+  empty: string;
+};
+
+function CreateForm({
+  createAction,
+  labels,
+}: {
+  createAction: Action;
+  labels: TaxonomyLabels;
+}) {
   const [state, formAction, pending] = useActionState<State, FormData>(
     createAction,
     null,
@@ -31,7 +45,7 @@ function CreateForm({ createAction }: { createAction: Action }) {
       className="flex flex-col gap-3 sm:flex-row sm:items-end"
     >
       <label className={`${LABEL_CLASS} flex-1`}>
-        {messages.admin.genresPage.name}
+        {labels.name}
         <input
           key={state?.ok ? "added" : "typing"}
           name="name"
@@ -41,19 +55,21 @@ function CreateForm({ createAction }: { createAction: Action }) {
         />
       </label>
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? messages.admin.saving : messages.admin.genresPage.add}
+        {pending ? messages.admin.saving : labels.add}
       </Button>
       <ActionError state={state} />
     </form>
   );
 }
 
-function GenreItem({
-  genre,
+function TaxonomyItem({
+  labels,
+  row,
   renameAction,
   deleteAction,
 }: {
-  genre: GenreRow;
+  labels: TaxonomyLabels;
+  row: TaxonomyRow;
   renameAction: Action;
   deleteAction: Action;
 }) {
@@ -69,17 +85,17 @@ function GenreItem({
     <li className="flex flex-col gap-2 rounded-md border border-border p-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <form action={renameForm} className="flex flex-1 gap-2">
-          <input type="hidden" name="id" value={genre.id} />
+          <input type="hidden" name="id" value={row.id} />
           <input
             name="name"
-            defaultValue={genre.name}
+            defaultValue={row.name}
             required
             maxLength={50}
-            aria-label={messages.admin.genresPage.name}
+            aria-label={labels.name}
             className={INPUT_CLASS}
           />
           <Button type="submit" variant="outline" size="lg" disabled={renaming}>
-            {messages.admin.genresPage.rename}
+            {labels.rename}
           </Button>
         </form>
         <form
@@ -89,7 +105,7 @@ function GenreItem({
               event.preventDefault();
           }}
         >
-          <input type="hidden" name="id" value={genre.id} />
+          <input type="hidden" name="id" value={row.id} />
           <Button
             type="submit"
             variant="destructive"
@@ -101,7 +117,7 @@ function GenreItem({
         </form>
       </div>
       <p className="text-xs text-muted-foreground">
-        {genre.slug} · {genre.titleCount} {messages.admin.genresPage.inUse}
+        {row.slug} · {row.titleCount} {labels.inUse}
       </p>
       <ActionError state={renameState} />
       <ActionError state={deleteState} />
@@ -109,31 +125,32 @@ function GenreItem({
   );
 }
 
-/** Genre list with add, rename and delete. The actions come from the server page. */
-export function GenreManager({
-  genres,
+/** Genres or categories: add, rename and delete. The actions come from the page. */
+export function TaxonomyManager({
+  rows,
+  labels,
   createAction,
   renameAction,
   deleteAction,
 }: {
-  genres: GenreRow[];
+  rows: TaxonomyRow[];
+  labels: TaxonomyLabels;
   createAction: Action;
   renameAction: Action;
   deleteAction: Action;
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <CreateForm createAction={createAction} />
-      {genres.length === 0 ? (
-        <p className="text-muted-foreground">
-          {messages.admin.genresPage.empty}
-        </p>
+      <CreateForm createAction={createAction} labels={labels} />
+      {rows.length === 0 ? (
+        <p className="text-muted-foreground">{labels.empty}</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {genres.map((genre) => (
-            <GenreItem
-              key={genre.id}
-              genre={genre}
+          {rows.map((row) => (
+            <TaxonomyItem
+              key={row.id}
+              labels={labels}
+              row={row}
               renameAction={renameAction}
               deleteAction={deleteAction}
             />

@@ -13,6 +13,8 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv(validEnv)).toEqual({
       ...validEnv,
       STORAGE_DRIVER: "local",
+      VIDEO_DRIVER: "local",
+      VIDEO_RECHECK_SECONDS: 60,
     });
   });
 
@@ -76,6 +78,8 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv({ ...validEnv, PATH: "/usr/bin" })).toEqual({
       ...validEnv,
       STORAGE_DRIVER: "local",
+      VIDEO_DRIVER: "local",
+      VIDEO_RECHECK_SECONDS: 60,
     });
   });
 });
@@ -97,7 +101,16 @@ describe("storage settings", () => {
   });
 
   it("accepts a full B2 configuration", () => {
-    const parsed = parseServerEnv({ ...b2, NODE_ENV: "production" });
+    // Production needs the real video provider too.
+    const parsed = parseServerEnv({
+      ...b2,
+      NODE_ENV: "production",
+      VIDEO_DRIVER: "bunny",
+      BUNNY_LIBRARY_ID: "1",
+      BUNNY_API_KEY: "a",
+      BUNNY_WEBHOOK_SECRET: "b",
+      BUNNY_TOKEN_KEY: "c",
+    });
     expect(parsed.STORAGE_DRIVER).toBe("b2");
   });
 
@@ -136,5 +149,39 @@ describe("storage settings", () => {
     expect(() => parseServerEnv({ ...validEnv, STORAGE_DRIVER: "s3" })).toThrow(
       /STORAGE_DRIVER/,
     );
+  });
+});
+
+describe("video settings", () => {
+  const bunny = {
+    ...validEnv,
+    VIDEO_DRIVER: "bunny",
+    BUNNY_LIBRARY_ID: "1",
+    BUNNY_API_KEY: "a",
+    BUNNY_WEBHOOK_SECRET: "b",
+    BUNNY_TOKEN_KEY: "c",
+  };
+
+  it("needs every Bunny value for the bunny driver, naming the missing one", () => {
+    expect(parseServerEnv(bunny).VIDEO_DRIVER).toBe("bunny");
+    expect(() => parseServerEnv({ ...bunny, BUNNY_TOKEN_KEY: "" })).toThrow(
+      /BUNNY_TOKEN_KEY/,
+    );
+  });
+
+  it("refuses the local driver in production", () => {
+    expect(() =>
+      parseServerEnv({
+        ...validEnv,
+        NODE_ENV: "production",
+        VIDEO_DRIVER: "local",
+      }),
+    ).toThrow(/VIDEO_DRIVER/);
+  });
+
+  it("refuses a recheck interval of zero", () => {
+    expect(() =>
+      parseServerEnv({ ...validEnv, VIDEO_RECHECK_SECONDS: "0" }),
+    ).toThrow(/VIDEO_RECHECK_SECONDS/);
   });
 });

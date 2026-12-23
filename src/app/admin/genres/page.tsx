@@ -1,4 +1,4 @@
-import { GenreManager } from "@/components/admin/genre-manager";
+import { TaxonomyManager } from "@/components/admin/taxonomy-manager";
 import { messages } from "@/messages/vi";
 import { listGenres } from "@/server/admin/genres";
 import { requireAdmin } from "@/server/auth/require";
@@ -18,8 +18,9 @@ export default async function AdminGenresPage() {
       <h1 className="font-heading text-3xl font-bold">
         {messages.admin.genresPage.title}
       </h1>
-      <GenreManager
-        genres={genres.map((g) => ({
+      <TaxonomyManager
+        labels={messages.admin.genresPage}
+        rows={genres.map((g) => ({
           id: g.id,
           name: g.name,
           slug: g.slug,

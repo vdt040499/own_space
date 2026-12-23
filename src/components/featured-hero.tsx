@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TitleCover } from "@/components/title-cover";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import type { CardTitle } from "@/lib/card-title";
+import { cardMeta, type CardTitle } from "@/lib/card-title";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/vi";
@@ -17,7 +17,7 @@ type FeaturedHeroProps = {
  */
 export function FeaturedHero({ title }: FeaturedHeroProps) {
   const isVideo = title.type === "VIDEO";
-  const unit = isVideo ? messages.title.episode : messages.title.chapter;
+  const meta = cardMeta(title, messages.title.chapter);
   const genre = title.genres[0];
 
   return (
@@ -44,11 +44,7 @@ export function FeaturedHero({ title }: FeaturedHeroProps) {
             {title.name}
           </h1>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            {title.latestNumber !== null ? (
-              <span>
-                {unit} {title.latestNumber}
-              </span>
-            ) : null}
+            {meta ? <span>{meta}</span> : null}
             {genre ? <Badge variant="secondary">{genre}</Badge> : null}
           </div>
           <p className="mt-4 line-clamp-3 max-w-prose text-base leading-relaxed text-foreground/85">

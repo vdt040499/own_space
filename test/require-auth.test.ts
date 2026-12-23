@@ -11,6 +11,12 @@ const PUBLIC_ROUTES = [
   // Development only and signature-checked; see the route comments.
   "src/app/dev-storage/upload/route.ts",
   "src/app/dev-storage/[bucket]/[...key]/route.ts",
+  // Bunny sends no session cookie; the HMAC signature is the check.
+  "src/app/api/bunny-webhook/route.ts",
+  // The fake video provider: development only, uploads are signature-checked.
+  "src/app/dev-video/upload/route.ts",
+  "src/app/dev-video/upload/[id]/route.ts",
+  "src/app/dev-video/player/[id]/route.ts",
 ];
 
 const GUARD = /requireUser\(|requireAdmin\(/;

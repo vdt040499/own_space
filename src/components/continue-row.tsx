@@ -14,7 +14,7 @@ import { messages } from "@/messages/vi";
 
 const getServerSnapshot = (): string | null => null;
 
-/** "Continue reading" row from this browser's saved progress; hidden when empty. */
+/** "Continue" row from this browser's saved progress; hidden when empty. */
 export function ContinueRow() {
   const raw = useSyncExternalStore(
     subscribeProgress,
@@ -25,14 +25,21 @@ export function ContinueRow() {
     const recent = recentProgress(parseProgress(raw));
     const hrefs = new Map<string, string>();
     const items: CardTitle[] = recent.map(({ slug, entry }) => {
-      hrefs.set(slug, routes.chapter(slug, entry.chapterNumber, entry.page));
+      const isVideo = entry.type === "VIDEO";
+      hrefs.set(
+        slug,
+        isVideo
+          ? routes.title(slug)
+          : routes.chapter(slug, entry.chapterNumber, entry.page),
+      );
       return {
         slug,
         name: entry.titleName,
         type: entry.type,
         coverKey: null,
         genres: [],
-        latestNumber: entry.chapterNumber,
+        latestNumber: isVideo ? null : entry.chapterNumber,
+        durationSec: null,
       };
     });
     return { items, hrefs };

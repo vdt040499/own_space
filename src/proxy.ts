@@ -37,9 +37,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip login, health, dev routes (signature-checked), robots, Next internals
+  // Skip login, health, the signed webhook, dev routes, robots, Next internals
   // and files with an extension.
   matcher: [
-    "/((?!login|health|dev-images|dev-storage|robots\\.txt|_next/static|_next/image|favicon\\.ico|.*\\..*).*)",
+    "/((?!login|health|dev-images|dev-storage|dev-video|api/bunny-webhook|robots\\.txt|_next/static|_next/image|favicon\\.ico|.*\\..*).*)",
   ],
 };

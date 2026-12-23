@@ -117,12 +117,3 @@ test("draft and unknown titles show the Vietnamese 404", async ({ page }) => {
     await expect(page.getByText(messages.notFound.title)).toBeVisible();
   }
 });
-
-test("a video lists its episodes without links", async ({ page }) => {
-  await page.goto("/titles/behind-the-pages");
-  const items = page.getByRole("list", {
-    name: messages.titleDetail.episodes,
-  });
-  await expect(items.getByRole("listitem")).toHaveCount(6);
-  await expect(items.getByRole("link")).toHaveCount(0);
-});

@@ -35,27 +35,3 @@ export function ChapterList({
     </ol>
   );
 }
-
-/** Episodes of a video. Not links yet: playback arrives in Phase 5. */
-export function EpisodeList({ episodes }: { episodes: { number: number }[] }) {
-  if (episodes.length === 0) {
-    return <EmptyState message={messages.titleDetail.noEpisodes} />;
-  }
-  return (
-    <>
-      <ol
-        aria-label={messages.titleDetail.episodes}
-        className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
-      >
-        {episodes.map((e) => (
-          <li key={e.number} className={`${ITEM_CLASS} text-muted-foreground`}>
-            {messages.title.episode} {e.number}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-3 text-sm text-muted-foreground">
-        {messages.titleDetail.videoSoon}
-      </p>
-    </>
-  );
-}

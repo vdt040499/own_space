@@ -5,15 +5,31 @@ import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
 import { listAttentionChapters } from "@/server/admin/chapters";
 import { listAdminTitles } from "@/server/admin/titles";
+import { listAttentionVideos } from "@/server/admin/videos";
 import { requireAdmin } from "@/server/auth/require";
 import { db } from "@/server/db/client";
 
 export default async function AdminHomePage() {
   await requireAdmin();
-  const [titles, attention] = await Promise.all([
+  const [titles, chapters, videos] = await Promise.all([
     listAdminTitles(db),
     listAttentionChapters(db),
+    listAttentionVideos(db),
   ]);
+  const attention = [
+    ...chapters.map((c) => ({
+      id: c.id,
+      status: c.status,
+      href: routes.admin.chapter(c.id),
+      text: `${c.title.name} · ${messages.title.chapter} ${Number(c.number)}`,
+    })),
+    ...videos.map((v) => ({
+      id: v.id,
+      status: v.status,
+      href: routes.admin.title(v.titleId),
+      text: v.title.name,
+    })),
+  ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -26,17 +42,16 @@ export default async function AdminHomePage() {
             {messages.admin.chapters.attention}
           </h2>
           <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-            {attention.map((chapter) => (
-              <li key={chapter.id}>
+            {attention.map((item) => (
+              <li key={item.id}>
                 <Link
-                  href={routes.admin.chapter(chapter.id)}
+                  href={item.href}
                   className="flex items-center gap-4 px-4 py-3 hover:bg-muted"
                 >
                   <span className="min-w-0 flex-1 truncate font-medium">
-                    {chapter.title.name} · {messages.title.chapter}{" "}
-                    {Number(chapter.number)}
+                    {item.text}
                   </span>
-                  <StatusBadge status={chapter.status} />
+                  <StatusBadge status={item.status} />
                 </Link>
               </li>
             ))}
@@ -72,9 +87,15 @@ export default async function AdminHomePage() {
                 <span className="text-sm text-muted-foreground">
                   {title.type === "COMIC"
                     ? `${title._count.chapters} ${messages.admin.chapterCount}`
-                    : `${title._count.episodes} ${messages.admin.episodeCount}`}
+                    : messages.admin.fields.typeVideo}
                 </span>
-                <StatusBadge status={title.status} />
+                <StatusBadge
+                  status={
+                    title.video && title.status !== "PUBLISHED"
+                      ? title.video.status
+                      : title.status
+                  }
+                />
               </Link>
             </li>
           ))}

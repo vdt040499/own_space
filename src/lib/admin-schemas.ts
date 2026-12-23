@@ -45,6 +45,7 @@ export const titleInput = z.object({
   slug: z.preprocess(blankAsUndefined, slug.optional()),
   description: z.string().trim().max(DESCRIPTION_MAX_LENGTH).default(""),
   genreSlugs: z.preprocess(asList, z.array(slug)),
+  categorySlug: z.preprocess(blankAsUndefined, slug.optional()),
   ageRating: z.preprocess(blankAsUndefined, z.enum(AGE_RATINGS).optional()),
   rightsNote: z.preprocess(
     blankAsUndefined,

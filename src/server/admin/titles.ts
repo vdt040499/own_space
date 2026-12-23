@@ -9,7 +9,10 @@ import { ImageError, convertCover } from "@/server/images/convert";
 import { coverKey, isCoverUploadKeyFor } from "@/server/storage/keys";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
 import { StorageError, type StorageService } from "@/server/storage/types";
+import { deleteVideoQuietly } from "@/server/jobs/video-sync";
+import type { VideoService } from "@/server/video/types";
 import { isNotFound, isUniqueViolation } from "./genres";
+import { lockTitle } from "./lock-title";
 
 const COVER_CONTENT_TYPE = "image/webp";
 
@@ -28,6 +31,27 @@ async function resolveGenres(
   return missing.length > 0 ? { missing } : { ids: rows.map((r) => r.id) };
 }
 
+/** The category id for a form's slug, or the field error. Comics have none. */
+async function resolveCategory(
+  input: Pick<TitleInput, "type" | "categorySlug">,
+  db: PrismaClient,
+): Promise<{ id: string | null } | { error: string }> {
+  if (!input.categorySlug) return { id: null };
+  if (input.type !== "VIDEO") return { error: "invalid" };
+  const row = await db.category.findUnique({
+    where: { slug: input.categorySlug },
+    select: { id: true },
+  });
+  return row ? { id: row.id } : { error: "unknown_category" };
+}
+
+const badCategory = (code: string) =>
+  ({
+    ok: false,
+    error: "invalid",
+    fieldErrors: { categorySlug: code },
+  }) as const;
+
 export function listAdminTitles(db: PrismaClient) {
   return db.title.findMany({
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -36,7 +60,8 @@ export function listAdminTitles(db: PrismaClient) {
       name: true,
       type: true,
       status: true,
-      _count: { select: { chapters: true, episodes: true } },
+      video: { select: { status: true } },
+      _count: { select: { chapters: true } },
     },
   });
 }
@@ -46,7 +71,9 @@ export function getAdminTitle(id: string, db: PrismaClient) {
     where: { id },
     include: {
       genres: { include: { genre: true } },
+      category: true,
       chapters: { orderBy: { number: "asc" } },
+      video: true,
     },
   });
 }
@@ -66,6 +93,8 @@ export async function createTitle(
       fieldErrors: { genreSlugs: "unknown" },
     };
   }
+  const category = await resolveCategory(input, db);
+  if ("error" in category) return badCategory(category.error);
   try {
     const title = await db.title.create({
       data: {
@@ -75,7 +104,10 @@ export async function createTitle(
         description: input.description,
         ageRating: input.ageRating,
         rightsNote: input.rightsNote,
+        categoryId: category.id,
         genres: { create: genres.ids.map((genreId) => ({ genreId })) },
+        // A video title always has its one video row, empty until an upload.
+        ...(input.type === "VIDEO" ? { video: { create: {} } } : {}),
       },
       select: { id: true, slug: true },
     });
@@ -103,27 +135,27 @@ export async function updateTitle(
       fieldErrors: { genreSlugs: "unknown" },
     };
   }
+  const category = await resolveCategory(input, db);
+  if ("error" in category) return badCategory(category.error);
   const current = await db.title.findUnique({
     where: { id },
-    select: {
-      type: true,
-      status: true,
-      _count: { select: { chapters: true, episodes: true } },
-    },
+    select: { type: true, status: true },
   });
   if (!current) return { ok: false, error: "not_found" };
-  // Chapters and episodes belong to one type; changing it would hide them.
-  if (
-    current.type !== input.type &&
-    current._count.chapters + current._count.episodes > 0
-  ) {
-    return { ok: false, error: "conflict" };
-  }
+  // A comic has chapters and a video has a file; neither turns into the other.
+  if (current.type !== input.type) return { ok: false, error: "conflict" };
   if (
     current.status === "PUBLISHED" &&
     (!input.rightsNote?.trim() || !input.ageRating)
   ) {
     return { ok: false, error: "publish_requirements" };
+  }
+  if (
+    current.status === "PUBLISHED" &&
+    current.type === "VIDEO" &&
+    !category.id
+  ) {
+    return { ok: false, error: "video_publish_requirements" };
   }
   try {
     const title = await db.$transaction(async (tx) => {
@@ -136,6 +168,7 @@ export async function updateTitle(
           description: input.description,
           ageRating: input.ageRating ?? null,
           rightsNote: input.rightsNote ?? null,
+          categoryId: category.id,
         },
         select: { id: true, slug: true },
       });
@@ -156,9 +189,10 @@ export async function updateTitle(
 
 /**
  * Publishes or unpublishes a title. Publishing needs a non-blank rights note
- * and an age rating (project content rules); this is checked here so the admin
- * sees a message, and again by a database CHECK as a last guard.
- * `publishedAt` is set on the first publish and kept afterwards.
+ * and an age rating (project content rules), and a video also needs a category
+ * and a processed file. This is checked here so the admin sees a message, and
+ * partly again by database CHECKs as a last guard. `publishedAt` is set on the
+ * first publish and kept afterwards.
  */
 export async function setTitlePublished(
   id: string,
@@ -166,45 +200,79 @@ export async function setTitlePublished(
   db: PrismaClient,
   now: Date = new Date(),
 ): Promise<ActionResult<{ status: "PUBLISHED" | "DRAFT" }>> {
-  const title = await db.title.findUnique({
-    where: { id },
-    select: { rightsNote: true, ageRating: true, publishedAt: true },
-  });
-  if (!title) return { ok: false, error: "not_found" };
+  return db.$transaction(async (tx) => {
+    // An upload that would replace the file takes the same lock.
+    await lockTitle(tx, id);
+    const title = await tx.title.findUnique({
+      where: { id },
+      select: {
+        type: true,
+        rightsNote: true,
+        ageRating: true,
+        categoryId: true,
+        publishedAt: true,
+        video: { select: { status: true, bunnyVideoId: true } },
+      },
+    });
+    if (!title) return { ok: false, error: "not_found" };
 
-  if (!published) {
-    await db.title.update({ where: { id }, data: { status: "DRAFT" } });
-    return { ok: true, data: { status: "DRAFT" } };
-  }
-  if (!title.rightsNote?.trim() || !title.ageRating) {
-    return { ok: false, error: "publish_requirements" };
-  }
-  await db.title.update({
-    where: { id },
-    data: { status: "PUBLISHED", publishedAt: title.publishedAt ?? now },
+    if (!published) {
+      await tx.title.update({ where: { id }, data: { status: "DRAFT" } });
+      return { ok: true, data: { status: "DRAFT" } };
+    }
+    if (
+      title.type === "VIDEO" &&
+      (!title.categoryId ||
+        title.video?.status !== "READY" ||
+        !title.video.bunnyVideoId ||
+        !title.rightsNote?.trim() ||
+        !title.ageRating)
+    ) {
+      return { ok: false, error: "video_publish_requirements" };
+    }
+    if (!title.rightsNote?.trim() || !title.ageRating) {
+      return { ok: false, error: "publish_requirements" };
+    }
+    await tx.title.update({
+      where: { id },
+      data: { status: "PUBLISHED", publishedAt: title.publishedAt ?? now },
+    });
+    return { ok: true, data: { status: "PUBLISHED" } };
   });
-  return { ok: true, data: { status: "PUBLISHED" } };
 }
 
-/** Deletes a title with nothing under it. The cover file is removed best effort. */
+/**
+ * Deletes a video title with its file, or a comic with no chapters. The cover
+ * and the provider's video are removed best effort.
+ */
 export async function deleteTitle(
   id: string,
   db: PrismaClient,
   storage: StorageService,
+  video: VideoService,
 ): Promise<ActionResult<null>> {
-  const title = await db.title.findUnique({
-    where: { id },
-    select: {
-      coverKey: true,
-      _count: { select: { chapters: true, episodes: true } },
-    },
+  // Under the lock an upload cannot attach a new video between reading the
+  // video's id and deleting the row.
+  const deleted = await db.$transaction(async (tx) => {
+    await lockTitle(tx, id);
+    const title = await tx.title.findUnique({
+      where: { id },
+      select: {
+        coverKey: true,
+        video: { select: { bunnyVideoId: true } },
+        _count: { select: { chapters: true } },
+      },
+    });
+    if (!title) return "not_found" as const;
+    if (title._count.chapters > 0) return "conflict" as const;
+    await tx.title.delete({ where: { id } });
+    return title;
   });
-  if (!title) return { ok: false, error: "not_found" };
-  if (title._count.chapters > 0 || title._count.episodes > 0) {
-    return { ok: false, error: "conflict" };
+  if (typeof deleted === "string") return { ok: false, error: deleted };
+  await deleteQuietly(storage, "public", deleted.coverKey);
+  if (deleted.video?.bunnyVideoId) {
+    await deleteVideoQuietly(video, deleted.video.bunnyVideoId);
   }
-  await db.title.delete({ where: { id } });
-  await deleteQuietly(storage, "public", title.coverKey);
   return { ok: true, data: null };
 }
 

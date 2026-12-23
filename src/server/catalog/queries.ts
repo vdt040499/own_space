@@ -16,6 +16,7 @@ import {
   hasSearchableText,
   normalizeSearchQuery,
 } from "@/lib/search-query";
+import { rankSimilar } from "@/lib/similar";
 import { db } from "@/server/db/client";
 import { publishedChild, visibleChapter, visibleTitle } from "./visibility";
 
@@ -23,7 +24,7 @@ const NO_RESULTS = { items: [], nextCursor: null } as const;
 
 const summaryInclude = {
   genres: {
-    select: { genre: { select: { name: true } } },
+    select: { genre: { select: { name: true, slug: true } } },
     orderBy: { genre: { name: "asc" } },
   },
   chapters: {
@@ -32,21 +33,12 @@ const summaryInclude = {
     orderBy: { number: "desc" },
     take: 1,
   },
-  episodes: {
-    where: publishedChild,
-    select: { number: true },
-    orderBy: { number: "desc" },
-    take: 1,
-  },
+  video: { select: { durationSec: true } },
 } satisfies Prisma.TitleInclude;
 
 type SummaryRow = Prisma.TitleGetPayload<{ include: typeof summaryInclude }>;
 
 function toSummary(row: SummaryRow): TitleSummary {
-  const latest =
-    row.type === "VIDEO"
-      ? row.episodes[0]?.number
-      : row.chapters[0]?.number.toNumber();
   return {
     slug: row.slug,
     name: row.name,
@@ -54,7 +46,8 @@ function toSummary(row: SummaryRow): TitleSummary {
     coverKey: row.coverKey,
     ageRating: row.ageRating,
     genres: row.genres.map((g) => g.genre.name),
-    latestNumber: latest ?? null,
+    latestNumber: row.chapters[0]?.number.toNumber() ?? null,
+    durationSec: row.video?.durationSec ?? null,
   };
 }
 
@@ -90,12 +83,13 @@ function toPage(rows: SummaryRow[], limit: number): Paged<TitleSummary> {
 export async function listTitles(
   input: z.input<typeof listTitlesInput>,
 ): Promise<Paged<TitleSummary>> {
-  const { type, genre, cursor, limit } = listTitlesInput.parse(input);
+  const { type, genre, category, cursor, limit } = listTitlesInput.parse(input);
   const rows = await db.title.findMany({
     where: {
       ...visibleTitle,
       ...(type ? { type } : {}),
       ...(genre ? { genres: { some: { genre: { slug: genre } } } } : {}),
+      ...(category ? { category: { slug: category } } : {}),
     },
     include: summaryInclude,
     ...pageArgs(cursor, limit),
@@ -129,7 +123,7 @@ export async function searchTitles(
 }
 
 /**
- * One visible title with its visible chapters and episodes, ascending.
+ * One visible title with its visible chapters, or its video.
  *
  * @returns `null` when the title does not exist or is not published.
  * @throws {ZodError} When `slugValue` is not a valid slug.
@@ -147,10 +141,9 @@ export async function getTitleBySlug(
         select: { number: true, name: true },
         orderBy: { number: "asc" },
       },
-      episodes: {
-        where: publishedChild,
-        select: { number: true, name: true },
-        orderBy: { number: "asc" },
+      category: { select: { slug: true, name: true } },
+      video: {
+        select: { durationSec: true, status: true, bunnyVideoId: true },
       },
     },
   });
@@ -160,14 +153,6 @@ export async function getTitleBySlug(
     number: c.number.toNumber(),
     name: c.name,
   }));
-  const episodes = row.episodes.map((e) => ({
-    number: e.number,
-    name: e.name,
-  }));
-  const latest =
-    row.type === "VIDEO"
-      ? episodes[episodes.length - 1]?.number
-      : chapters[chapters.length - 1]?.number;
   return {
     slug: row.slug,
     name: row.name,
@@ -175,11 +160,14 @@ export async function getTitleBySlug(
     coverKey: row.coverKey,
     ageRating: row.ageRating,
     genres: row.genres.map((g) => g.genre.name),
-    latestNumber: latest ?? null,
+    tags: row.genres.map((g) => g.genre),
+    category: row.category,
+    latestNumber: chapters[chapters.length - 1]?.number ?? null,
+    durationSec: row.video?.durationSec ?? null,
+    videoId: row.video?.status === "READY" ? row.video.bunnyVideoId : null,
     description: row.description,
     rightsNote: row.rightsNote,
     chapters,
-    episodes,
   };
 }
 
@@ -233,12 +221,79 @@ export async function getChapter(
   };
 }
 
+const SIMILAR_LIMIT = 12;
+
 /**
- * Genres that have at least one visible title, by name. Used for the browse filter.
+ * Visible videos to suggest next to this one (see `rankSimilar`). Every
+ * candidate is loaded and ranked here, which suits a site of this size.
  */
-export async function listGenres(): Promise<{ slug: string; name: string }[]> {
+export async function similarVideos(current: {
+  slug: string;
+  tags: { slug: string }[];
+  category: { slug: string } | null;
+}): Promise<TitleSummary[]> {
+  const tags = current.tags.map((t) => t.slug);
+  const category = current.category?.slug ?? null;
+  const rows = await db.title.findMany({
+    where: {
+      AND: [
+        visibleTitle,
+        {
+          type: "VIDEO",
+          slug: { not: current.slug },
+          OR: [
+            { genres: { some: { genre: { slug: { in: tags } } } } },
+            ...(category ? [{ category: { slug: category } }] : []),
+          ],
+        },
+      ],
+    },
+    include: { ...summaryInclude, category: { select: { slug: true } } },
+  });
+  return rankSimilar(
+    { tags, category },
+    rows.map((row) => ({
+      id: row.id,
+      tags: row.genres.map((g) => g.genre.slug),
+      category: row.category?.slug ?? null,
+      publishedAt: row.publishedAt,
+      row,
+    })),
+    SIMILAR_LIMIT,
+  ).map((c) => toSummary(c.row));
+}
+
+/** Categories that have at least one visible video, by name. */
+export async function listCategories(): Promise<
+  { slug: string; name: string }[]
+> {
+  return db.category.findMany({
+    where: { titles: { some: visibleTitle } },
+    select: { slug: true, name: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+/**
+ * Genres (the tags) that have at least one visible title, by name, optionally
+ * only counting titles of one type or category.
+ */
+export async function listGenres(
+  filter: { type?: "COMIC" | "VIDEO"; category?: string } = {},
+): Promise<{ slug: string; name: string }[]> {
+  const { type, category } = filter;
   return db.genre.findMany({
-    where: { titles: { some: { title: visibleTitle } } },
+    where: {
+      titles: {
+        some: {
+          title: {
+            ...visibleTitle,
+            ...(type ? { type } : {}),
+            ...(category ? { category: { slug: category } } : {}),
+          },
+        },
+      },
+    },
     select: { slug: true, name: true },
     orderBy: { name: "asc" },
   });

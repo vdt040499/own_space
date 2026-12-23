@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { TitleCover } from "@/components/title-cover";
-import type { CardTitle } from "@/lib/card-title";
+import { cardMeta, type CardTitle } from "@/lib/card-title";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/vi";
@@ -20,8 +20,7 @@ function CardLink({
   className,
   ratio,
 }: CardProps & { ratio: "2:3" | "16:9" }) {
-  const unit =
-    title.type === "VIDEO" ? messages.title.episode : messages.title.chapter;
+  const meta = cardMeta(title, messages.title.chapter);
   const genre = title.genres[0];
 
   return (
@@ -48,11 +47,7 @@ function CardLink({
         {title.name}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        {title.latestNumber !== null ? (
-          <span className="whitespace-nowrap">
-            {unit} {title.latestNumber}
-          </span>
-        ) : null}
+        {meta ? <span className="whitespace-nowrap">{meta}</span> : null}
         {genre ? <Badge variant="secondary">{genre}</Badge> : null}
       </div>
     </Link>

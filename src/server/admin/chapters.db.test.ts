@@ -48,7 +48,7 @@ async function makeChapter(
 const deps = () => ({ db, enqueue });
 
 describe("createChapter", () => {
-  it("refuses a video title, which has episodes instead", async () => {
+  it("refuses a video title, which has one file instead", async () => {
     const video = await db.title.create({
       data: { type: "VIDEO", name: "V", slug: "v" },
     });
