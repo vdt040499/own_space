@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Dependencies and builds
 node_modules/
@@ -55,3 +56,6 @@ npm-debug.log*
 
 # local sample images, never committed
 /sample_data/
+
+# Database dumps (hold password hashes and sessions)
+backups/

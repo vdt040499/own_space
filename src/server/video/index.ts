@@ -27,7 +27,8 @@ function createDriver(): VideoService {
     });
   }
   return createLocalVideoDriver({
-    rootDir: resolve(process.cwd(), LOCAL_VIDEO_DIR),
+    // Development-only driver: keep this path out of production file tracing.
+    rootDir: resolve(/*turbopackIgnore: true*/ process.cwd(), LOCAL_VIDEO_DIR),
     baseUrl: env.APP_ORIGIN,
     secret: env.SESSION_SECRET,
   });

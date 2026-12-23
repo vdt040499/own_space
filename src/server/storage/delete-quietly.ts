@@ -1,3 +1,4 @@
+import { log } from "@/server/log";
 import type { Bucket, StorageService } from "./types";
 
 /**
@@ -13,6 +14,6 @@ export async function deleteQuietly(
   try {
     await storage.delete(bucket, key);
   } catch (error) {
-    console.error(`Could not delete ${bucket}/${key}`, error);
+    log.error("storage.delete_failed", { bucket, key, error });
   }
 }

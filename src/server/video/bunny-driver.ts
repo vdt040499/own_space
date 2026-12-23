@@ -5,6 +5,7 @@ import {
   EMBED_TOKEN_SECONDS,
   UPLOAD_SIGNATURE_SECONDS,
 } from "@/lib/video-limits";
+import { BUNNY_API_ORIGIN, BUNNY_PLAYER_ORIGIN } from "@/lib/video-hosts";
 import { VideoError, type VideoInfo, type VideoService } from "./types";
 
 export interface BunnyConfig {
@@ -17,8 +18,8 @@ export interface BunnyConfig {
   tokenKey: string;
 }
 
-const API = "https://video.bunnycdn.com";
-const PLAYER = "https://player.mediadelivery.net";
+const API = BUNNY_API_ORIGIN;
+const PLAYER = BUNNY_PLAYER_ORIGIN;
 const ATTEMPTS = 3;
 const RETRY_DELAY_MS = 500;
 const REQUEST_TIMEOUT_MS = 30_000;

@@ -10,6 +10,11 @@ test("a reader watches a video, and it joins the continue row", async ({
 }) => {
   await page.goto(TITLE);
   await expect(page.locator(PLAYER)).toBeVisible();
+  // The player's own page must load inside the frame: a CSP or frame rule
+  // that blocks it leaves an empty iframe that is still "visible".
+  await expect(
+    page.frameLocator(PLAYER).getByText("seed-behind-the-pages"),
+  ).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

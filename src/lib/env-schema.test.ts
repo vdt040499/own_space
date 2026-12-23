@@ -110,6 +110,7 @@ describe("storage settings", () => {
       BUNNY_API_KEY: "a",
       BUNNY_WEBHOOK_SECRET: "b",
       BUNNY_TOKEN_KEY: "c",
+      CONTACT_EMAIL: "owner@example.com",
     });
     expect(parsed.STORAGE_DRIVER).toBe("b2");
   });
@@ -183,5 +184,45 @@ describe("video settings", () => {
     expect(() =>
       parseServerEnv({ ...validEnv, VIDEO_RECHECK_SECONDS: "0" }),
     ).toThrow(/VIDEO_RECHECK_SECONDS/);
+  });
+});
+
+describe("contact settings", () => {
+  const production = {
+    ...validEnv,
+    NODE_ENV: "production",
+    STORAGE_DRIVER: "b2",
+    B2_ENDPOINT: "https://s3.example.com",
+    B2_REGION: "r",
+    B2_KEY_ID: "k",
+    B2_APPLICATION_KEY: "s",
+    B2_PRIVATE_BUCKET: "priv",
+    B2_PUBLIC_BUCKET: "pub",
+    VIDEO_DRIVER: "bunny",
+    BUNNY_LIBRARY_ID: "1",
+    BUNNY_API_KEY: "a",
+    BUNNY_WEBHOOK_SECRET: "b",
+    BUNNY_TOKEN_KEY: "c",
+  };
+
+  it("CONTACT_EMAIL is optional outside production", () => {
+    expect(parseServerEnv(validEnv).CONTACT_EMAIL).toBeUndefined();
+  });
+
+  it("CONTACT_EMAIL must be an email", () => {
+    expect(() =>
+      parseServerEnv({ ...validEnv, CONTACT_EMAIL: "not-an-email" }),
+    ).toThrow(/CONTACT_EMAIL/);
+    expect(
+      parseServerEnv({ ...validEnv, CONTACT_EMAIL: "owner@example.com" })
+        .CONTACT_EMAIL,
+    ).toBe("owner@example.com");
+  });
+
+  it("CONTACT_EMAIL is required in production", () => {
+    expect(() => parseServerEnv(production)).toThrow(/CONTACT_EMAIL/);
+    expect(() =>
+      parseServerEnv({ ...production, CONTACT_EMAIL: "owner@example.com" }),
+    ).not.toThrow();
   });
 });

@@ -6,6 +6,7 @@
     "dev": "pnpm db:up && next dev",
     "build": "next build",
     "start": "next start",
+    "start:standalone": "node .next/standalone/server.js",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
     "lint": "eslint",
@@ -15,11 +16,13 @@
     "test": "vitest run --project unit",
     "test:watch": "vitest --project unit",
     "e2e": "playwright test",
+    "e2e:prod": "playwright test -c playwright.prod.config.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm format:check && pnpm test",
     "test:db": "vitest run --project db",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "user:upsert": "tsx scripts/user-upsert.ts",
+    "backup:upload": "tsx scripts/backup-upload.ts",
     "db:seed": "prisma db seed"
   },
   "dependencies": {

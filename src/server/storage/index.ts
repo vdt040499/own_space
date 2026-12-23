@@ -31,7 +31,11 @@ function createDriver(): StorageService {
     });
   }
   return createLocalDriver({
-    rootDir: resolve(process.cwd(), LOCAL_STORAGE_DIR),
+    // Development-only driver: keep this path out of production file tracing.
+    rootDir: resolve(
+      /*turbopackIgnore: true*/ process.cwd(),
+      LOCAL_STORAGE_DIR,
+    ),
     baseUrl: env.APP_ORIGIN,
     secret: env.SESSION_SECRET,
   });

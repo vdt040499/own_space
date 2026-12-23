@@ -1,11 +1,11 @@
 import { expect, test as setup } from "@playwright/test";
-import { messages } from "../src/messages/vi";
 import {
   ADMIN_STATE,
   READER_STATE,
   readE2eAccounts,
   type Account,
 } from "./support/accounts";
+import { submitLogin } from "./support/login";
 
 async function logInAndSave(
   page: import("@playwright/test").Page,
@@ -13,9 +13,7 @@ async function logInAndSave(
   statePath: string,
 ) {
   await page.goto("/login");
-  await page.getByLabel(messages.auth.email).fill(account.email);
-  await page.getByLabel(messages.auth.password).fill(account.password);
-  await page.getByRole("button", { name: messages.auth.submit }).click();
+  await submitLogin(page, account);
   await expect(page).toHaveURL("/");
   await page.context().storageState({ path: statePath });
 }

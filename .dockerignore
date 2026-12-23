@@ -1,0 +1,35 @@
+# Secrets: standalone output copies a loaded .env into the image, so none may
+# reach the build context.
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Installed and generated inside the image
+node_modules
+src/generated
+
+# Builds, local data and test output
+.next
+.next-*
+.dev-storage
+.dev-video
+sample_data
+test-results
+playwright-report
+e2e/screenshots
+coverage
+*.tsbuildinfo
+
+# Tooling and editor state
+.git
+.github
+.superpowers
+.claude
+.vscode
+
+# Duplicates created by iCloud sync ("file 2.ts")
+**/* 2.*
+
+# Database dumps
+backups

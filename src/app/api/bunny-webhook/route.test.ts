@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { log } from "@/server/log";
+import { REQUEST_LIMITS } from "@/server/rate-limit/config";
 import { VideoError } from "@/server/video/types";
 
 const readWebhook = vi.fn();
@@ -30,6 +32,22 @@ beforeEach(() => {
 });
 
 describe("bunny webhook", () => {
+  it("answers 429 past the webhook limit, before reading the body", async () => {
+    const fromOneIp = { "x-forwarded-for": "203.0.113.7" };
+    for (let i = 0; i < REQUEST_LIMITS.webhook.max; i++) {
+      expect((await post("{}", fromOneIp)).status).toBe(200);
+    }
+    readWebhook.mockClear();
+    const refused = await post("{}", fromOneIp);
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("retry-after")).not.toBeNull();
+    expect(readWebhook).not.toHaveBeenCalled();
+    // Another sender is not affected.
+    expect(
+      (await post("{}", { "x-forwarded-for": "203.0.113.8" })).status,
+    ).toBe(200);
+  });
+
   it("refuses an unsigned event without touching anything", async () => {
     readWebhook.mockReturnValue(null);
     expect((await post()).status).toBe(401);
@@ -76,7 +94,11 @@ describe("bunny webhook", () => {
 
   it("answers 503 when the provider fails, so Bunny retries", async () => {
     sync.mockRejectedValue(new VideoError("down"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(log, "error").mockImplementation(() => {});
     expect((await post()).status).toBe(503);
+    expect(logged).toHaveBeenCalledWith("webhook.sync_failed", {
+      videoId: expect.any(String),
+      error: expect.any(VideoError),
+    });
   });
 });

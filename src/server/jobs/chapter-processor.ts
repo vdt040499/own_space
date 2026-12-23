@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
+import { log } from "@/server/log";
 import {
   encodeProcessingError,
   type ProcessingError,
@@ -86,7 +87,7 @@ function toFailure(error: unknown, page: number): ProcessingFailure {
           : "storage";
     return new ProcessingFailure(code, page);
   }
-  console.error(`Unexpected error while processing page ${page}`, error);
+  log.error("chapter.page_failed", { page, error });
   return new ProcessingFailure("unknown", page);
 }
 
@@ -223,7 +224,7 @@ export function createChapterQueue(
       try {
         await run(id);
       } catch (error) {
-        console.error(`Processing chapter ${id} threw`, error);
+        log.error("chapter.process_threw", { chapterId: id, error });
       }
     }
     draining = null;

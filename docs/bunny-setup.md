@@ -94,3 +94,13 @@ From [Bunny's pricing page](https://bunny.net/docs/stream/pricing.md), 2026-12-2
 | Minimum | $1 per month |
 
 Bunny also offers a 14-day trial ([FAQ](https://bunny.net/docs/faq.md)); whether it covers Stream is not stated. Watch usage in the dashboard: a shared link that spreads is what makes delivery cost grow.
+
+## 9. Limits on cost
+
+Bunny has no spending cap or threshold alert in its documents. What exists, read on 2026-12-23:
+
+- **Prepaid balance** ([negative balance](https://bunny.net/docs/billing/negative-balance.md)). Usage is taken from the balance. When it runs out, charges continue and the balance goes negative; Bunny emails daily and disables the account if it is not topped up within 4 days (sooner for accounts under 30 days old). Disabled means every video goes offline; files are kept, and deleted after 60 days disabled. Low-balance warning emails also exist ([add funds](https://bunny.net/docs/billing/add-funds.md)); their threshold is not documented.
+- **Auto-Recharge** ([auto-recharge](https://bunny.net/docs/billing/auto-recharge.md)) tops the balance up by itself, which removes this limit. The documents explain only how to turn it on. Leave it **off**: if it is on, look for the switch on **Account → Billing**.
+- **Monthly bandwidth limit** ([network limits](https://bunny.net/docs/cdn/performance/network-limits.md)): a pull zone setting under **Limits**, in GB, where 0 means unlimited. "If the limit is reached, the zone will be disabled" until the next billing cycle. A Stream library has its own pull zone (its name is on the library's **API** page), but the documents do not say whether this setting applies to it. Open that pull zone in **Delivery → CDN** and check for **Limits**. If it is there, set it a few times above normal monthly use.
+
+So the practical cap is: keep Auto-Recharge off and keep a small balance. The worst case is that balance plus about 4 days of use. Check **Stream → Statistics** weekly, as the risks table in `PLAN.md` says.

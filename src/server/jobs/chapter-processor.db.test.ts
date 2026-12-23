@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseProcessingError } from "@/lib/processing-error";
 import { db } from "@/server/db/client";
 import { retryProcessing, startProcessing } from "@/server/admin/chapters";
+import { log } from "@/server/log";
 import { newUploadKey } from "@/server/storage/keys";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import type { StorageService } from "@/server/storage/types";
@@ -257,7 +258,7 @@ describe("processChapter", () => {
         return slow;
       },
     };
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(log, "error").mockImplementation(() => {});
 
     await processChapter(chapter.id, { db, storage: flaky });
     await slow;
@@ -323,7 +324,7 @@ describe("createChapterQueue", () => {
       if (id === "bad") throw new Error("boom");
       ran.push(id);
     });
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(log, "error").mockImplementation(() => {});
     queue.enqueue("bad");
     queue.enqueue("good");
     await queue.waitForIdle();
