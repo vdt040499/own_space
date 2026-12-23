@@ -86,6 +86,7 @@ export const messages = {
     rateLimited: "Bạn thử quá nhiều lần. Vui lòng đợi 15 phút.",
     logout: "Đăng xuất",
   },
+  rateLimited: "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.",
   forbidden: {
     title: "Bạn không có quyền vào trang này.",
     back: "Về trang chủ",

@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { sessionCookieOptions } from "@/server/auth/cookie";
 import { attemptLogin } from "@/server/auth/login";
+import { clientIp } from "@/server/http/client-ip";
 import { messages } from "@/messages/vi";
 
 export type LoginState = { error: string | null };
@@ -15,8 +16,7 @@ export async function loginAction(
   _previous: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
-  const forwarded = (await headers()).get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || UNKNOWN_IP;
+  const ip = clientIp(await headers()) ?? UNKNOWN_IP;
 
   const result = await attemptLogin(
     {
