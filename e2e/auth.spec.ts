@@ -75,6 +75,17 @@ test("crawlers are told to stay out", async ({ page, request }) => {
   expect(response?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 });
 
+test("pages send the security headers", async ({ page }) => {
+  const response = await page.goto("/login");
+  const headers = response?.headers() ?? {};
+  // Development also lists 'self' for the fake player.
+  expect(headers["content-security-policy"]).toMatch(
+    /frame-src [^;]*https:\/\/player\.mediadelivery\.net/,
+  );
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+});
+
 test("a login post from another origin does not create a session", async ({
   page,
   request,
