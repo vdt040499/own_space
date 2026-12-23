@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { db } from "@/server/db/client";
 import { syncVideoByProviderId } from "@/server/jobs/video-sync";
+import { log } from "@/server/log";
 import { getVideoService } from "@/server/video";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -43,7 +44,7 @@ export async function POST(request: Request): Promise<Response> {
     await syncVideoByProviderId(event.videoId, { db, video });
     return new Response(null, { status: 200 });
   } catch (error) {
-    console.error("Webhook sync failed", error);
+    log.error("webhook.sync_failed", { videoId: event.videoId, error });
     return new Response(null, { status: 503 });
   }
 }

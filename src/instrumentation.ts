@@ -10,13 +10,13 @@
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     await import("@/server/env");
-    const [{ db }, { failInterruptedChapters }] = await Promise.all([
+    const [{ db }, { failInterruptedChapters }, { log }] = await Promise.all([
       import("@/server/db/client"),
       import("@/server/jobs/recover"),
+      import("@/server/log"),
     ]);
     const count = await failInterruptedChapters(db);
-    if (count > 0)
-      console.warn(`Marked ${count} interrupted chapter(s) as FAILED`);
+    if (count > 0) log.warn("chapter.interrupted", { count });
 
     const [{ env }, { getVideoService }, sync] = await Promise.all([
       import("@/server/env"),

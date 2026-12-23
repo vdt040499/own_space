@@ -13,6 +13,8 @@ export default function ErrorPage({
   retry: () => void;
 }) {
   useEffect(() => {
+    // Runs in the browser, where the server's JSON log does not exist.
+    // eslint-disable-next-line no-console
     console.error(error);
   }, [error]);
 

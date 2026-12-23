@@ -6,6 +6,12 @@ import prettier from "eslint-config-prettier/flat";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // Server code logs through `log` (src/server/log.ts) so lines stay JSON.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.ts"],
+    rules: { "no-console": "error" },
+  },
   // Must stay last: turns off rules that conflict with Prettier.
   prettier,
   // Override default ignores of eslint-config-next.

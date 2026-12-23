@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
+import { log } from "@/server/log";
 import { VideoError } from "@/server/video/types";
 import { cleanDatabase } from "../../../test/clean-database";
 import { fakeVideo } from "../../../test/fixtures/fake-video";
@@ -137,7 +138,7 @@ describe("recheckVideos", () => {
       if (videoId === "v") throw new VideoError("down");
       return { state: "ready", durationSec: 1 };
     };
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(log, "error").mockImplementation(() => {});
 
     await recheckVideos({ db, video: video.service });
 

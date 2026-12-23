@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { log } from "@/server/log";
 import { VideoError } from "@/server/video/types";
 
 const readWebhook = vi.fn();
@@ -76,7 +77,11 @@ describe("bunny webhook", () => {
 
   it("answers 503 when the provider fails, so Bunny retries", async () => {
     sync.mockRejectedValue(new VideoError("down"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(log, "error").mockImplementation(() => {});
     expect((await post()).status).toBe(503);
+    expect(logged).toHaveBeenCalledWith("webhook.sync_failed", {
+      videoId: expect.any(String),
+      error: expect.any(VideoError),
+    });
   });
 });

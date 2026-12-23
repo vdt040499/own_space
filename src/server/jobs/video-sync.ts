@@ -2,6 +2,7 @@ import "server-only";
 import type { ContentStatus, PrismaClient } from "@/generated/prisma/client";
 import type { VideoErrorCode } from "@/lib/video-error";
 import { PROCESSING_LIMIT_MS, UNUSED_VIDEO_MS } from "@/lib/video-limits";
+import { log } from "@/server/log";
 import type { VideoInfo, VideoService } from "@/server/video/types";
 
 /** Statuses the provider's answer may still change. */
@@ -21,7 +22,7 @@ export async function deleteVideoQuietly(
   try {
     await video.delete(videoId);
   } catch (error) {
-    console.error(`Could not delete video ${videoId}`, error);
+    log.error("video.delete_failed", { videoId, error });
   }
 }
 
@@ -114,7 +115,7 @@ export async function recheckVideos(deps: SyncDeps): Promise<void> {
     try {
       await syncVideo(titleId, deps);
     } catch (error) {
-      console.error(`Could not check the video of title ${titleId}`, error);
+      log.error("video.check_failed", { titleId, error });
     }
   }
 }
@@ -135,7 +136,7 @@ export function startVideoRecheck(
     try {
       await run();
     } catch (error) {
-      console.error("Video recheck failed", error);
+      log.error("video.recheck_failed", { error });
     } finally {
       running = false;
     }
