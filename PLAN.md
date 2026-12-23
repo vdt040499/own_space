@@ -146,13 +146,19 @@ Running it again for the same email changes the password and signs that user out
 Checked with the `local` storage driver (`e2e/admin-comics.spec.ts`) and, on 2026-12-22, from the browser against real B2 with a 41-page chapter (`docs/b2-setup.md` section 7). `STORAGE_DRIVER` is `local` by default outside production; production requires `b2`. Before going live: add the site's origin to the CORS rule and set the lifecycle rules.
 
 ### Phase 5: Video
-- [ ] `VideoService`: create, signed upload, get status, delete
-- [ ] Webhook endpoint, "Refresh status" button and a periodic recheck of videos stuck in `PROCESSING`
-- [ ] Video pages with the Bunny embedded player, one file per video
-- [ ] Video categories, tag filters and similar-video suggestions
-- [ ] Restrict playback to our domain
+- [x] `VideoService`: create, signed upload, get status, delete
+- [x] Webhook endpoint, "Refresh status" button and a periodic recheck of videos stuck in `PROCESSING`
+- [x] Video pages with the Bunny embedded player, one file per video
+- [x] Video categories, tag filters and similar-video suggestions
+- [x] Restrict playback to our domain
 
-**Done when:** an uploaded video becomes `READY` without manual work, even if the webhook is missed.
+**Done when (verified 2026-12-23):** an uploaded video becomes `READY` without manual work, even if the webhook is missed.
+
+Checked with the `local` video driver in tests, and on 2026-12-23 from the browser against real Bunny Stream (`docs/bunny-setup.md` section 7):
+- A 1-hour video uploaded with the network cut once and one pause and resume. It continued from where it stopped, and Bunny holds one video for the title.
+- Bunny cannot reach `localhost`, so no webhook arrived. The 60-second recheck still moved it to `READY` without any button.
+- Playback works in Chrome. A changed, expired or missing token is refused, and so is a valid token sent from another domain.
+- Still to do after deploying (Phase 6): a webhook arriving, the player refused on a real other domain, viewing on the owner's phone, then removing `localhost` from Allowed domains.
 
 ### Phase 6: Launch
 - [ ] Production Dockerfile and a deployment guide

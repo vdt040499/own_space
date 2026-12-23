@@ -2,7 +2,7 @@
 
 Needed for production, and for a live check from a development machine. Without it, `VIDEO_DRIVER=local` pretends to be the provider and keeps its state in `.dev-video/`.
 
-Dashboard names below come from Bunny's documentation, read on 2026-12-22. The live check in section 7 was partly run from a development machine on 2026-12-23: upload, automatic "Sẵn sàng", playback in Chrome and token refusal passed.
+Dashboard names below come from Bunny's documentation, read on 2026-12-22. The live check in section 7 was partly run from a development machine on 2026-12-23: upload with a network cut and a pause, automatic "Sẵn sàng", playback in Chrome and token refusal passed. Steps 5 (phone) and 7 wait for a deployed site.
 
 ## 1. Create a library
 
@@ -72,7 +72,7 @@ Uses the real service, which Bunny may bill.
 1. Put the values above in `.env`, then run `pnpm dev`.
 2. For this check from your computer, add `localhost` to Allowed domains, with no port. Bunny compares the hostname of the page's Referer, so `localhost:3000` never matches and the player shows 403 (checked on 2026-12-23).
 3. Log in as `ADMIN`, add a video title with a category, and upload a short clip you own.
-4. Halfway through, turn the network off and on again. The upload should continue. Then press "Tạm dừng" and "Tiếp tục": it should continue too. This depends on Bunny still reporting the video as not yet uploaded while bytes are arriving, which its documents do not say; if the page answers that the status does not allow it, tell the developer.
+4. Halfway through, turn the network off and on again. The upload should continue. Then press "Tạm dừng" and "Tiếp tục": it should continue too. Passed on 2026-12-23 with a 1-hour video: both continued from where they stopped. Use a file of a few hundred MB, since a small file is sent before you can press anything.
 
 A paused or broken upload can be continued for 24 hours. After that the same file starts again from the beginning.
 5. Wait for "Sẵn sàng" without pressing anything, publish, and watch it on a phone.
