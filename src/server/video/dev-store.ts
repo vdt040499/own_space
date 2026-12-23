@@ -6,4 +6,6 @@ import { createLocalVideoStore } from "./local-driver";
 export const LOCAL_VIDEO_DIR = ".dev-video";
 
 export const devVideoStore = () =>
-  createLocalVideoStore(resolve(process.cwd(), LOCAL_VIDEO_DIR));
+  createLocalVideoStore(
+    resolve(/*turbopackIgnore: true*/ process.cwd(), LOCAL_VIDEO_DIR),
+  );

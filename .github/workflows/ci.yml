@@ -64,3 +64,27 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm test:db
+
+  # Builds the production image. The build args are example values, not
+  # secrets; the image must hold no .env and must load sharp.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the runner image
+        run: >-
+          docker build --target runner -t own-space-app:ci
+          --build-arg APP_ORIGIN=https://site.example
+          --build-arg NEXT_PUBLIC_CDN_URL=https://img.example.com
+          --build-arg B2_ENDPOINT=https://s3.us-west-004.backblazeb2.com
+          .
+
+      - name: The image holds no .env file
+        run: |
+          if docker run --rm --entrypoint sh own-space-app:ci -c 'ls -a /app' | grep -E '^\.env'; then
+            echo "an .env file reached the image" && exit 1
+          fi
+
+      - name: sharp loads in the image
+        run: docker run --rm --entrypoint node own-space-app:ci -e "require('sharp')"

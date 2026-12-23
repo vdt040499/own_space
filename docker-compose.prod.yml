@@ -1,0 +1,83 @@
+# Production on the VPS. Values come from .env next to this file (copy
+# .env.production.example). See docs/deploy.md.
+name: own-space
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-build-args: &build-args
+  APP_ORIGIN: ${APP_ORIGIN:?set APP_ORIGIN in .env}
+  NEXT_PUBLIC_CDN_URL: ${NEXT_PUBLIC_CDN_URL:?set NEXT_PUBLIC_CDN_URL in .env}
+  B2_ENDPOINT: ${B2_ENDPOINT:?set B2_ENDPOINT in .env}
+
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  app:
+    build:
+      context: .
+      target: runner
+      args: *build-args
+    image: own-space-app:${APP_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    logging: *logging
+
+  # Runs only on demand: docker compose -f docker-compose.prod.yml run --rm tools …
+  tools:
+    build:
+      context: .
+      target: tools
+      args: *build-args
+    image: own-space-tools:${APP_IMAGE_TAG:-latest}
+    profiles: ["tools"]
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backups:/backups
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

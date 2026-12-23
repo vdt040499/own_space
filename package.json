@@ -6,6 +6,7 @@
     "dev": "pnpm db:up && next dev",
     "build": "next build",
     "start": "next start",
+    "start:standalone": "node .next/standalone/server.js",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
     "lint": "eslint",

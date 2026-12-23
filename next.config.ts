@@ -10,6 +10,8 @@ const DEV_ORIGIN = "http://localhost:3000";
 
 const nextConfig: NextConfig = {
   distDir: DIST_DIR,
+  // A self-contained server for the Docker image (docs: output.md).
+  output: "standalone",
   // Project rules live in CLAUDE.md; do not let `next dev` write AGENTS.md.
   agentRules: false,
   experimental: {
