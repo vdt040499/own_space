@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
 import { ADMIN_STATE, READER_STATE } from "./e2e/support/accounts";
+import { E2E_CONTACT_EMAIL } from "./e2e/support/contact";
 
 const PORT = 3200;
 const ADMIN_CONTENT = /admin-(comics|video)\.spec\.ts/;
@@ -60,6 +61,7 @@ export default defineConfig({
       // Never the owner's Bunny library. Check often, so tests do not wait.
       VIDEO_DRIVER: "local",
       VIDEO_RECHECK_SECONDS: "1",
+      CONTACT_EMAIL: E2E_CONTACT_EMAIL,
       APP_ORIGIN: ORIGIN,
       NEXT_PUBLIC_CDN_URL: CDN_URL,
       NEXT_DIST_DIR: ".next-e2e",

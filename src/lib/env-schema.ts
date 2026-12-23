@@ -80,6 +80,11 @@ export const serverEnvSchema = z
     BUNNY_API_KEY: optionalText,
     BUNNY_WEBHOOK_SECRET: optionalText,
     BUNNY_TOKEN_KEY: optionalText,
+    /** Shown on the terms page. Required in production. */
+    CONTACT_EMAIL: z.preprocess(
+      emptyAsMissing,
+      z.email({ error: "must be an email address" }).optional(),
+    ),
     /** How often stuck videos are checked against the provider. */
     VIDEO_RECHECK_SECONDS: z.preprocess(
       emptyAsMissing,
@@ -103,6 +108,13 @@ export const serverEnvSchema = z
         code: "custom",
         path: ["VIDEO_DRIVER"],
         message: "must be bunny in production",
+      });
+    }
+    if (env.CONTACT_EMAIL === undefined && env.NODE_ENV === "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["CONTACT_EMAIL"],
+        message: "is required in production",
       });
     }
     const require = (names: readonly (keyof typeof env)[], when: string) => {

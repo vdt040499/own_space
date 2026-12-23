@@ -40,6 +40,7 @@ export const routes = {
   browse: "/browse",
   search: "/search",
   videos: "/videos",
+  terms: "/terms",
   title: (slug: string): string => `/titles/${encodeURIComponent(slug)}`,
   /** Reader path; `page` adds the anchor the reader scrolls to. */
   chapter: (slug: string, number: number, page?: number): string =>
