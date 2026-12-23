@@ -1,19 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { messages } from "../src/messages/vi";
 import { LOGGED_OUT_STATE, readE2eAccounts } from "./support/accounts";
+import { submitLogin } from "./support/login";
 
 // These tests start logged out.
 test.use({ storageState: LOGGED_OUT_STATE });
-
-async function logIn(
-  page: import("@playwright/test").Page,
-  email: string,
-  password: string,
-) {
-  await page.getByLabel(messages.auth.email).fill(email);
-  await page.getByLabel(messages.auth.password).fill(password);
-  await page.getByRole("button", { name: messages.auth.submit }).click();
-}
 
 test("logged-out visitors are sent to login with a return path", async ({
   page,
@@ -37,7 +28,10 @@ test("a forged session cookie does not log anyone in", async ({
 test("a wrong password shows one generic error", async ({ page }) => {
   const { reader } = readE2eAccounts();
   await page.goto("/login");
-  await logIn(page, reader.email, "definitely not the password");
+  await submitLogin(page, {
+    email: reader.email,
+    password: "definitely not the password",
+  });
   await expect(page.locator("form").getByRole("alert")).toHaveText(
     messages.auth.invalid,
   );
@@ -46,21 +40,21 @@ test("a wrong password shows one generic error", async ({ page }) => {
 test("login returns to the requested page", async ({ page }) => {
   const { reader } = readE2eAccounts();
   await page.goto("/login?next=/browse");
-  await logIn(page, reader.email, reader.password);
+  await submitLogin(page, reader);
   await expect(page).toHaveURL(/\/browse$/);
 });
 
 test("login never redirects off the site", async ({ page }) => {
   const { reader } = readE2eAccounts();
   await page.goto("/login?next=//evil.example");
-  await logIn(page, reader.email, reader.password);
+  await submitLogin(page, reader);
   await expect(page).toHaveURL("/");
 });
 
 test("logout ends the session", async ({ page }) => {
   const { reader } = readE2eAccounts();
   await page.goto("/login");
-  await logIn(page, reader.email, reader.password);
+  await submitLogin(page, reader);
   await expect(page).toHaveURL("/");
   await page.getByRole("button", { name: messages.auth.logout }).click();
   await expect(page).toHaveURL(/\/login$/);

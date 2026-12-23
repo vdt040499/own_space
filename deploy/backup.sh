@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Daily database backup on the VPS host. Cron runs it (see docs/deploy.md):
-#   CRON_TZ=Asia/Ho_Chi_Minh
-#   0 3 * * * /srv/own-space/deploy/backup.sh >> /srv/own-space/backups/backup.log 2>&1
+# Daily database backup on the VPS host. Cron runs it at 03:00 Vietnam time
+# (20:00 UTC; see docs/deploy.md):
+#   0 20 * * * /srv/own-space/deploy/backup.sh >> /srv/own-space/backups/backup.log 2>&1
 #
 # 1. Dumps the database with pg_dump (custom format) into ./backups.
 # 2. Uploads the dump to the private B2 backup bucket (tools container).
