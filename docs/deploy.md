@@ -52,6 +52,8 @@ Add an **A** record for the domain, pointing to the VPS's IP address. If the DNS
 - Caddy must answer Let's Encrypt itself to get the certificate.
 - The rate limit counts requests per client IP, taken from the address Caddy sees. Behind a proxy every reader would share the proxy's few addresses.
 
+Do **not** add an AAAA (IPv6) record. Docker does not pass IPv6 client addresses through by default, so every IPv6 reader would reach the app with the same address and share one rate limit: one wrong password could lock all of them out of login.
+
 Wait until `dig +short <domain>` shows the VPS's IP before step 5.
 
 ## 4. Files
@@ -69,7 +71,7 @@ Wait until `dig +short <domain>` shows the VPS's IP before step 5.
    chmod 600 .env
    ```
 
-   The comments in the file say what each value is. `DATABASE_URL` uses `db` as the host. Make `SESSION_SECRET` and `POSTGRES_PASSWORD` with `openssl rand -base64 48`.
+   The comments in the file say what each value is. `DATABASE_URL` uses `db` as the host. Make `POSTGRES_PASSWORD` with `openssl rand -hex 32`: it goes inside `DATABASE_URL`, where a `/`, `+` or `=` from base64 would break the URL. Make `SESSION_SECRET` with `openssl rand -base64 48`.
 3. Set `APP_IMAGE_TAG` to the current commit, so that every build has its own tag to roll back to:
 
    ```bash
@@ -112,7 +114,7 @@ Running it again with the same email changes the password.
 `deploy/backup.sh` dumps the database, uploads the dump to the private backup bucket ([b2-setup.md](b2-setup.md) section 8), and keeps the last 7 days of dumps on the VPS.
 
 1. Run it once by hand: `deploy/backup.sh`. It ends with a line containing `"event":"backup.done"`.
-2. Check that the restore works: `deploy/restore-check.sh`. It prints the row counts of the live and the restored database and ends with `Restore check passed`. Any table marked `DIFFERENT` means the backup is not good.
+2. Check that the restore works: `deploy/restore-check.sh`. It refuses a newest dump older than 26 hours, since that means the nightly backup stopped. It prints the row counts of the live and the restored database and ends with `Restore check passed`. Any table marked `DIFFERENT` means the backup is not good.
 3. Run it every night at 03:00 Vietnam time, which is 20:00 UTC. `crontab -e`, then add:
 
    ```text
@@ -171,7 +173,13 @@ Do these in order. They need the live site.
 1. **B2 CORS**: run the CORS script from [b2-setup.md](b2-setup.md) section 3 with the production origin, keeping the local one only while you still test from your computer.
 2. **Bunny Allowed domains**: add the domain ([bunny-setup.md](bunny-setup.md) section 4).
 3. **Bunny webhook**: set the Webhook URL to `https://<domain>/api/bunny-webhook` (section 5).
-4. **Smoke tests**, from your computer, with the real accounts:
+4. **Chapter upload**: as `ADMIN`, upload a 3-page chapter you own and publish it. This is the first real upload to B2 from the live domain: a CORS or CSP error shows here, in the browser console.
+5. **Bunny live check**, [bunny-setup.md](bunny-setup.md) section 7:
+   - Upload a short video you own and publish it. The status must change well before 60 seconds: that shows the webhook arrives.
+   - Open the player on a domain that is not in Allowed domains. It must be refused.
+   - Watch a video and read a chapter on your phone.
+   - Remove `localhost` from Allowed domains.
+6. **Smoke tests**, from your computer, with the real accounts:
 
    ```bash
    PROD_URL=https://<domain> \
@@ -180,11 +188,6 @@ Do these in order. They need the live site.
    pnpm e2e:prod
    ```
 
-   They only read: they log in, open pages and check headers, and upload nothing. They need at least one published comic with a chapter and one published video.
-5. **Bunny live check**, [bunny-setup.md](bunny-setup.md) section 7:
-   - Upload a short video. The status must change well before 60 seconds: that shows the webhook arrives.
-   - Open the player on a domain that is not in Allowed domains. It must be refused.
-   - Watch a video and read a chapter on your phone.
-   - Remove `localhost` from Allowed domains.
-6. **Backups**: section 7 of this guide, including `deploy/restore-check.sh`.
-7. **Caps**: B2 caps and Bunny limits ([b2-setup.md](b2-setup.md) section 9, [bunny-setup.md](bunny-setup.md) section 9).
+   They only read: they log in, open pages and check headers, and upload nothing. They need at least one published comic with a chapter and one published video, which steps 4 and 5 give.
+7. **Backups**: section 7 of this guide, including `deploy/restore-check.sh`.
+8. **Caps**: B2 caps and Bunny limits ([b2-setup.md](b2-setup.md) section 9, [bunny-setup.md](bunny-setup.md) section 9).

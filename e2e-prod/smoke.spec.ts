@@ -107,8 +107,13 @@ test("reader plays a video: the player iframe loads with no 403 and no CSP viola
 }) => {
   const problems = await watchProblems(page, baseURL!);
   const playerStatuses: number[] = [];
+  // Only the player's page itself: Bunny answers 403 there when the token
+  // or the domain is refused. A missing asset inside the player is not ours.
   page.on("response", (response) => {
-    if (response.url().startsWith(BUNNY_PLAYER_ORIGIN)) {
+    if (
+      response.url().startsWith(BUNNY_PLAYER_ORIGIN) &&
+      response.request().resourceType() === "document"
+    ) {
       playerStatuses.push(response.status());
     }
   });
