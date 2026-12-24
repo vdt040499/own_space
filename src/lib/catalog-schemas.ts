@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 export const PAGE_SIZE = { default: 24, max: 50 } as const;
 export const SEARCH_MAX_LENGTH = 100;
