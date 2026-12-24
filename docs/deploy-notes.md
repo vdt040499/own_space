@@ -149,27 +149,27 @@ Session mới sẽ cần: domain, IP của VPS, đường dẫn SSH key (trong t
 
 ### 6.1. Bunny
 
-- [ ] Stream, thư viện video, **Security, Allowed domains:** thêm `<domain>`, không có `https://`. Tạm giữ `localhost`.
-- [ ] Cùng thư viện, **API, Webhook URL:** `https://<domain>/api/bunny-webhook`
+- [x] Stream, thư viện video, **Security, Allowed domains:** thêm `<domain>`, không có `https://`. Tạm giữ `localhost`.
+- [x] Cùng thư viện, **API, Webhook URL:** `https://<domain>/api/bunny-webhook`
 
 ### 6.2. Đăng thử (tài khoản ADMIN, chỉ dùng tác phẩm của mình)
 
-- [ ] **Chương 3 trang.** Thêm thể loại, thêm truyện (cần độ tuổi và ghi chú bản quyền), ảnh bìa, thêm chương, chọn 3 ảnh, **Xử lý**, **Đăng** chương rồi **Đăng** truyện.
+- [x] **Chương 3 trang.** Thêm thể loại, thêm truyện (cần độ tuổi và ghi chú bản quyền), ảnh bìa, thêm chương, chọn 3 ảnh, **Xử lý**, **Đăng** chương rồi **Đăng** truyện.
   Đạt khi: ảnh bìa và đủ 3 trang hiện ra ở trang đọc, ảnh tải từ `img.<domain>`.
-- [ ] **Video 10 đến 30 giây.** Thêm danh mục, thêm video, tải tệp lên, đợi rồi **Đăng**. Không bấm "Làm mới trạng thái".
+- [x] **Video 10 đến 30 giây.** Thêm danh mục, thêm video, tải tệp lên, đợi rồi **Đăng**. Không bấm "Làm mới trạng thái".
   Đạt khi: tự chuyển sang **Sẵn sàng** và phát được. Muốn biết webhook có tới không, xem Bunny xử lý xong lúc nào: web phải đổi trạng thái sớm hơn nhiều so với 60 giây sau đó.
 
 Nếu lỗi: xem mục 4, bước 3.
 
 ### 6.3. Xem trên điện thoại
 
-- [ ] Tắt Wi-Fi, dùng 4G, đăng nhập bằng READER, đọc chương và xem video ở trên.
+- [x] Tắt Wi-Fi, dùng 4G, đăng nhập bằng READER, đọc chương và xem video ở trên.
   Đạt khi: chủ trang thấy tốc độ chấp nhận được. Đây là điều kiện để xong Phase 6.
 
 ### 6.4. Khoá lại Bunny
 
-- [ ] Xoá `localhost` khỏi Allowed domains, rồi kiểm tra video vẫn phát trên web.
-- [ ] Trang khác không phát được video. Lấy link của khung phát video (F12, tìm `player.mediadelivery.net`), rồi chạy trong Git Bash:
+- [x] Xoá `localhost` khỏi Allowed domains, rồi kiểm tra video vẫn phát trên web.
+- [x] Trang khác không phát được video. Lấy link của khung phát video (F12, tìm `player.mediadelivery.net`), rồi chạy trong Git Bash:
 
   ```bash
   curl -s -o /dev/null -w '%{http_code}\n' -H 'Referer: https://example.com/' '<link khung phát>'
@@ -181,15 +181,15 @@ Nếu lỗi: xem mục 4, bước 3.
 
 Trên VPS, trong `/srv/own-space`. Nên làm sau 6.2 để database đã có dữ liệu.
 
-- [ ] `deploy/backup.sh`. Đạt khi: dòng cuối có `"event":"backup.done"`.
-- [ ] `deploy/restore-check.sh`. Đạt khi: dòng cuối là `Restore check passed`, không có `DIFFERENT`.
-- [ ] Đặt lịch 03:00 sáng giờ Việt Nam: chạy `crontab -e`, thêm dòng ở deploy.md mục 7, rồi xem lại bằng `crontab -l`.
+- [x] `deploy/backup.sh`. Đạt khi: dòng cuối có `"event":"backup.done"`.
+- [x] `deploy/restore-check.sh`. Đạt khi: dòng cuối là `Restore check passed`, không có `DIFFERENT`.
+- [x] Đặt lịch 03:00 sáng giờ Việt Nam: chạy `crontab -e`, thêm dòng ở deploy.md mục 7, rồi xem lại bằng `crontab -l`.
 - [ ] Sáng hôm sau: `tail -3 backups/backup.log` phải có `backup.done` của đêm đó.
 
 ### 6.6. Giới hạn chi phí
 
-- [ ] **B2:** Caps & Alerts, đặt mức cho từng loại (b2-setup.md mục 9), rồi điền số đã chọn vào bảng ở đó. Email nhận cảnh báo phải là email hay đọc.
-- [ ] **Bunny:** tắt Auto-Recharge, giữ số dư nhỏ, và xem pull zone có mục **Limits** không (bunny-setup.md mục 9).
+- [x] **B2:** Caps & Alerts, đặt mức cho từng loại (b2-setup.md mục 9), rồi điền số đã chọn vào bảng ở đó. Email nhận cảnh báo phải là email hay đọc.
+- [x] **Bunny:** tắt Auto-Recharge, giữ số dư nhỏ, và xem pull zone có mục **Limits** không (bunny-setup.md mục 9).
 
 ### 6.7. Kiểm tra tự động
 
