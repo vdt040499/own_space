@@ -133,13 +133,13 @@ Without caps, B2 charges have no upper limit. From [Backblaze's caps documentati
 - Caps are set only in the web console: **B2 Cloud Storage → Caps & Alerts → Edit Caps**. Changes can take up to 10 minutes.
 - A request over a cap fails with HTTP 403. For this site that means **page images stop loading until the next day**; the reader shows its "Thử lại" button.
 
-Set every cap a few times above normal use, so a real spike sends an email well before anything stops. Look at **Reports** after the first weeks and adjust. Starting values to replace with your own:
+Set every cap a few times above normal use, so a real spike sends an email well before anything stops. Look at **Reports** after the first weeks and adjust. Values chosen on 2026-12-24:
 
-| Cap | Starting value per day | Why |
+| Cap | Value per day | Why |
 |---|---|---|
-| Storage | `<fill in>` | Grows slowly with new chapters; a jump means something uploads in a loop |
-| Download bandwidth | `<fill in>` | Free up to 3× the stored data, or through a partner CDN; a jump means images bypass the CDN or a link spread |
-| Class B transactions | `<fill in>` | Reads; mostly CDN cache misses |
-| Class C transactions | `<fill in>` | Listing and key calls; the app makes almost none |
+| Storage | $0.10 | Grows slowly with new chapters; a jump means something uploads in a loop |
+| Download bandwidth | $0.10 | Free up to 3× the stored data, or through a partner CDN; a jump means images bypass the CDN or a link spread |
+| Class B transactions | $0.10 | Reads; mostly CDN cache misses |
+| Class C transactions | $0.10 | Listing and key calls; the app makes almost none |
 
 Make sure the alert email is one you read.

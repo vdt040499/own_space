@@ -188,8 +188,8 @@ Trên VPS, trong `/srv/own-space`. Nên làm sau 6.2 để database đã có d�
 
 ### 6.6. Giới hạn chi phí
 
-- [ ] **B2:** Caps & Alerts, đặt mức cho từng loại (b2-setup.md mục 9), rồi điền số đã chọn vào bảng ở đó. Email nhận cảnh báo phải là email hay đọc.
-- [ ] **Bunny:** tắt Auto-Recharge, giữ số dư nhỏ, và xem pull zone có mục **Limits** không (bunny-setup.md mục 9).
+- [x] **B2:** Caps & Alerts, đặt mức cho từng loại (b2-setup.md mục 9), rồi điền số đã chọn vào bảng ở đó. Email nhận cảnh báo phải là email hay đọc.
+- [x] **Bunny:** tắt Auto-Recharge, giữ số dư nhỏ, và xem pull zone có mục **Limits** không (bunny-setup.md mục 9).
 
 ### 6.7. Kiểm tra tự động
 
