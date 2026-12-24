@@ -67,13 +67,18 @@ export function createB2Driver(
   ): Promise<Response> {
     // Every call here is safe to repeat. Each attempt is signed afresh.
     for (let attempt = 1; ; attempt++) {
-      const signed = await aws.sign(url, {
-        ...init,
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      const signed = await aws.sign(url, init);
       const last = attempt === ATTEMPTS;
       try {
-        const response = await fetchImpl(signed);
+        // Not `fetchImpl(signed)`: inside a server action Next.js rebuilds a
+        // Request around its body stream, which drops Content-Length, and B2
+        // refuses the PUT with 411.
+        const response = await fetchImpl(signed.url, {
+          method: signed.method,
+          headers: signed.headers,
+          body: init.body,
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
         if (last || !isTransient(response.status)) return response;
         await response.body?.cancel();
       } catch {
