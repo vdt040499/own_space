@@ -53,7 +53,7 @@ dc run --rm tools pnpm user:upsert --role READER --email <email> --name "<name>"
 | Apply a changed `.env` | `dc up -d` (some values need a new build, see section 5) |
 | Back up now | `deploy/backup.sh` |
 | Test a restore | `deploy/restore-check.sh` |
-| Update the site | section 8 |
+| Update the site | `deploy/update.sh` (section 8) |
 | Go back to an earlier build | section 9 |
 
 ## 1. VPS and firewall
@@ -170,6 +170,17 @@ dc start app
 ```
 
 ## 8. Updating
+
+Pushing to GitHub does not change the live site. After the change is merged into `main`, run on the VPS:
+
+```bash
+cd /srv/own-space
+deploy/update.sh
+```
+
+It pulls `main`, backs up the database when there are new migrations, builds, migrates, switches to the new images and checks `/health`. If the build or a migration fails, the old site keeps running. It does nothing when only documents or the scripts in `deploy/` changed. After changing `APP_ORIGIN`, `NEXT_PUBLIC_CDN_URL` or `B2_ENDPOINT` in `.env`, run `deploy/update.sh --rebuild`.
+
+The same steps by hand, without the backup:
 
 ```bash
 git pull
