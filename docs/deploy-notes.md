@@ -163,7 +163,7 @@ Nếu lỗi: xem mục 4, bước 3.
 
 ### 6.3. Xem trên điện thoại
 
-- [x] Tắt Wi-Fi, dùng 4G, đăng nhập bằng READER, đọc chương và xem video ở trên.
+- [ ] Tắt Wi-Fi, dùng 4G, đăng nhập bằng READER, đọc chương và xem video ở trên.
   Đạt khi: chủ trang thấy tốc độ chấp nhận được. Đây là điều kiện để xong Phase 6.
 
 ### 6.4. Khoá lại Bunny
