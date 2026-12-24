@@ -181,9 +181,9 @@ Nếu lỗi: xem mục 4, bước 3.
 
 Trên VPS, trong `/srv/own-space`. Nên làm sau 6.2 để database đã có dữ liệu.
 
-- [ ] `deploy/backup.sh`. Đạt khi: dòng cuối có `"event":"backup.done"`.
-- [ ] `deploy/restore-check.sh`. Đạt khi: dòng cuối là `Restore check passed`, không có `DIFFERENT`.
-- [ ] Đặt lịch 03:00 sáng giờ Việt Nam: chạy `crontab -e`, thêm dòng ở deploy.md mục 7, rồi xem lại bằng `crontab -l`.
+- [x] `deploy/backup.sh`. Đạt khi: dòng cuối có `"event":"backup.done"`.
+- [x] `deploy/restore-check.sh`. Đạt khi: dòng cuối là `Restore check passed`, không có `DIFFERENT`.
+- [x] Đặt lịch 03:00 sáng giờ Việt Nam: chạy `crontab -e`, thêm dòng ở deploy.md mục 7, rồi xem lại bằng `crontab -l`.
 - [ ] Sáng hôm sau: `tail -3 backups/backup.log` phải có `backup.done` của đêm đó.
 
 ### 6.6. Giới hạn chi phí
