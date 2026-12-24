@@ -89,6 +89,27 @@ describe("B2 storage driver", () => {
     );
   });
 
+  it("hands fetch a URL and the raw bytes, never a Request", async () => {
+    // Next.js rebuilds a Request around its body stream inside server actions.
+    // That drops Content-Length, and B2 answers 411 MissingContentLength.
+    const seen: { input: unknown; init?: RequestInit }[] = [];
+    const impl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      seen.push({ input, init });
+      return new Response(null, { status: 200 });
+    }) as typeof fetch;
+    await createB2Driver(CONFIG, impl).put(
+      "public",
+      "k.webp",
+      Buffer.from("page"),
+      "image/webp",
+    );
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.input).toBe(`${CONFIG.endpoint}/pub-bucket/k.webp`);
+    expect(seen[0]?.init?.method).toBe("PUT");
+    expect(seen[0]?.init?.body).toEqual(new Uint8Array(Buffer.from("page")));
+    expect(seen[0]?.init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("stops reading and throws too_large once the stream passes maxBytes", async () => {
     let pulled = 0;
     const body = new ReadableStream<Uint8Array>({
