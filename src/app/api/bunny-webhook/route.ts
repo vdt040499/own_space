@@ -10,6 +10,7 @@ import {
 } from "@/server/rate-limit/config";
 import { tooManyRequests } from "@/server/rate-limit/request-limit";
 import { createSlidingWindow } from "@/server/rate-limit/sliding-window";
+import { getStorage } from "@/server/storage";
 import { getVideoService } from "@/server/video";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -61,7 +62,11 @@ export async function POST(request: Request): Promise<Response> {
   const event = video.readWebhook(rawBody, request.headers);
   if (!event) return new Response(null, { status: 401 });
   try {
-    await syncVideoByProviderId(event.videoId, { db, video });
+    await syncVideoByProviderId(event.videoId, {
+      db,
+      video,
+      storage: getStorage(),
+    });
     return new Response(null, { status: 200 });
   } catch (error) {
     log.error("webhook.sync_failed", { videoId: event.videoId, error });

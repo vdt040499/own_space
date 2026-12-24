@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
 import { log } from "@/server/log";
+import type { StorageService } from "@/server/storage/types";
 import { VideoError } from "@/server/video/types";
 import { cleanDatabase } from "../../../test/clean-database";
 import { fakeVideo } from "../../../test/fixtures/fake-video";
@@ -12,10 +13,17 @@ import {
 } from "./video-sync";
 
 let video: ReturnType<typeof fakeVideo>;
+/** Covers have their own tests; here every thumbnail is missing. */
+const deps = () => ({
+  db,
+  video: video.service,
+  storage: {} as StorageService,
+});
 
 beforeEach(async () => {
   await cleanDatabase(db);
   video = fakeVideo();
+  vi.spyOn(log, "error").mockImplementation(() => {});
   video.videos.set("v", { state: "processing" });
 });
 afterEach(() => {
@@ -41,7 +49,7 @@ const update = (titleId: string, data: Record<string, unknown>) =>
 const later = (hours: number) => () =>
   new Date(Date.now() + hours * 3600 * 1000);
 const sync = (id: string, now?: () => Date) =>
-  syncVideo(id, { db, video: video.service, now });
+  syncVideo(id, { ...deps(), now });
 
 describe("syncVideo", () => {
   it("follows the provider from processing to ready", async () => {
@@ -118,9 +126,8 @@ describe("syncVideo", () => {
 
   it("finds a video by the provider id, and ignores an unknown one", async () => {
     await makeVideo();
-    const deps = { db, video: video.service };
-    expect(await syncVideoByProviderId("v", deps)).toBe("PROCESSING");
-    expect(await syncVideoByProviderId("nope", deps)).toBeNull();
+    expect(await syncVideoByProviderId("v", deps())).toBe("PROCESSING");
+    expect(await syncVideoByProviderId("nope", deps())).toBeNull();
   });
 });
 
@@ -138,9 +145,8 @@ describe("recheckVideos", () => {
       if (videoId === "v") throw new VideoError("down");
       return { state: "ready", durationSec: 1 };
     };
-    vi.spyOn(log, "error").mockImplementation(() => {});
 
-    await recheckVideos({ db, video: video.service });
+    await recheckVideos(deps());
 
     expect(asked.sort()).toEqual(["v", "w"]);
     expect((await row(id)).status).toBe("DRAFT");

@@ -8,6 +8,7 @@ const CONFIG = {
   apiKey: "API-KEY",
   webhookSecret: "READ-ONLY",
   tokenKey: "TOKEN-KEY",
+  siteOrigin: "https://site.example",
 };
 const NOW = new Date("2026-01-01T00:00:00Z");
 const NO_WAIT = { retryDelayMs: 0 };
@@ -99,6 +100,65 @@ describe("API calls", () => {
   it("rejects an answer that is not what the API documents", async () => {
     const { impl } = fake(() => Response.json({ nope: true }));
     await expect(driver(impl).get("vid")).rejects.toThrow(VideoError);
+  });
+});
+
+describe("thumbnail", () => {
+  const IMAGE_URL = "https://vz-1.b-cdn.net/vid/thumbnail.jpg";
+  const withImage = (
+    image: () => Response,
+    thumbnailUrl: unknown = IMAGE_URL,
+  ) =>
+    fake((call) =>
+      call.url === IMAGE_URL ? image() : Response.json({ thumbnailUrl }),
+    );
+
+  it("downloads it as the site, without sending the API key to the CDN", async () => {
+    const { impl, calls } = withImage(() => new Response("jpeg"));
+    expect((await driver(impl).thumbnail("vid"))?.toString()).toBe("jpeg");
+    expect(calls[0]?.headers.get("AccessKey")).toBe("API-KEY");
+    expect(calls[1]?.url).toBe(IMAGE_URL);
+    expect(calls[1]?.headers.get("AccessKey")).toBeNull();
+  });
+
+  it("names the site as Referer, which Bunny's file protection checks", async () => {
+    // Read from the init: `new Request` moves this header out of `headers`.
+    const referers: (string | null)[] = [];
+    const impl = (async (url: string, init?: RequestInit) => {
+      referers.push(new Headers(init?.headers).get("referer"));
+      return url === IMAGE_URL
+        ? new Response("jpeg")
+        : Response.json({ thumbnailUrl: IMAGE_URL });
+    }) as typeof fetch;
+    await driver(impl).thumbnail("vid");
+    expect(referers).toEqual([null, "https://site.example/"]);
+  });
+
+  it("gives null when the video or its thumbnail does not exist", async () => {
+    const none = withImage(() => new Response("x"), null);
+    expect(await driver(none.impl).thumbnail("vid")).toBeNull();
+    const gone = withImage(() => new Response(null, { status: 404 }));
+    expect(await driver(gone.impl).thumbnail("vid")).toBeNull();
+    const noVideo = fake(() => new Response(null, { status: 404 }));
+    expect(await driver(noVideo.impl).thumbnail("vid")).toBeNull();
+  });
+
+  it("reports a refusal, a huge file and an address that is not https", async () => {
+    const refused = withImage(() => new Response(null, { status: 403 }));
+    await expect(driver(refused.impl).thumbnail("vid")).rejects.toThrow(
+      "thumbnail answered 403",
+    );
+    const huge = withImage(
+      () => new Response("x", { headers: { "content-length": "99999999" } }),
+    );
+    await expect(driver(huge.impl).thumbnail("vid")).rejects.toThrow(
+      VideoError,
+    );
+    const plain = withImage(() => new Response("x"), "http://internal/x.jpg");
+    await expect(driver(plain.impl).thumbnail("vid")).rejects.toThrow(
+      VideoError,
+    );
+    expect(plain.calls).toHaveLength(1);
   });
 });
 

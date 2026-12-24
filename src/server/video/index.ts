@@ -24,6 +24,7 @@ function createDriver(): VideoService {
       apiKey: env.BUNNY_API_KEY!,
       webhookSecret: env.BUNNY_WEBHOOK_SECRET!,
       tokenKey: env.BUNNY_TOKEN_KEY!,
+      siteOrigin: env.APP_ORIGIN,
     });
   }
   return createLocalVideoDriver({

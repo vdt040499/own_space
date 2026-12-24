@@ -67,12 +67,16 @@ export const deleteTitleAction = adminAction(idInput, async ({ id }) => {
 
 /** Signed upload headers for the browser. The provider's key stays here. */
 export const prepareVideoUploadAction = adminAction(idInput, async ({ id }) =>
-  prepareVideoUpload(id, db, getVideoService()),
+  prepareVideoUpload(id, db, getVideoService(), getStorage()),
 );
 
 export const refreshVideoAction = adminAction(idInput, async ({ id }) => {
   try {
-    await syncVideo(id, { db, video: getVideoService() });
+    await syncVideo(id, {
+      db,
+      video: getVideoService(),
+      storage: getStorage(),
+    });
   } catch (error) {
     if (error instanceof VideoError) return { ok: false, error: "storage" };
     throw error;

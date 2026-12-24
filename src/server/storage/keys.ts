@@ -54,6 +54,17 @@ export function coverKey(titleId: string, runId: string): string {
   return `covers/${titleId}/${runId}.webp`;
 }
 
+const AUTO_COVER_PREFIX = "auto-";
+
+/** Public key of a cover made from the video, not picked by the admin. */
+export function autoCoverKey(titleId: string, runId: string): string {
+  return coverKey(titleId, `${AUTO_COVER_PREFIX}${runId}`);
+}
+
+export function isAutoCoverKey(key: string): boolean {
+  return key.split("/").at(-1)!.startsWith(AUTO_COVER_PREFIX);
+}
+
 /**
  * Rejects keys that could escape a storage root or confuse a signature:
  * empty, absolute, `..` segments, backslashes, drive letters and control

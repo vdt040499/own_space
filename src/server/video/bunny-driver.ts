@@ -16,6 +16,8 @@ export interface BunnyConfig {
   webhookSecret: string;
   /** "Token authentication key" from the library's Security page. */
   tokenKey: string;
+  /** This site's address, which must be in the library's Allowed domains. */
+  siteOrigin: string;
 }
 
 const API = BUNNY_API_ORIGIN;
@@ -23,9 +25,14 @@ const PLAYER = BUNNY_PLAYER_ORIGIN;
 const ATTEMPTS = 3;
 const RETRY_DELAY_MS = 500;
 const REQUEST_TIMEOUT_MS = 30_000;
+/** Bunny's are far smaller; this only stops something unexpected. */
+const MAX_THUMBNAIL_BYTES = 10 * 1024 * 1024;
 
 const createdBody = z.object({ guid: z.string().min(1) });
 const videoBody = z.object({ status: z.int(), length: z.number().default(0) });
+const thumbnailBody = z.object({
+  thumbnailUrl: z.url({ protocol: /^https$/ }).nullish(),
+});
 const webhookBody = z.object({
   VideoLibraryId: z.number(),
   VideoGuid: z.string().min(1),
@@ -70,23 +77,17 @@ export function createBunnyDriver(
   const videos = `${API}/library/${config.libraryId}/videos`;
   const videoUrl = (id: string) => `${videos}/${encodeURIComponent(id)}`;
 
-  /** One call, repeated only when `attempts` says it is safe to. */
-  async function send(
+  /** One request, repeated only when `attempts` says it is safe to. */
+  async function request(
     url: string,
-    method: "GET" | "POST" | "DELETE",
-    { body, attempts = ATTEMPTS }: { body?: string; attempts?: number } = {},
+    init: RequestInit,
+    attempts: number,
   ): Promise<Response> {
     for (let attempt = 1; ; attempt++) {
       const last = attempt >= attempts;
       try {
         const response = await fetchImpl(url, {
-          method,
-          headers: {
-            AccessKey: config.apiKey,
-            Accept: "application/json",
-            ...(body ? { "Content-Type": "application/json" } : {}),
-          },
-          body,
+          ...init,
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
         const busy = response.status === 429 || response.status >= 500;
@@ -100,6 +101,26 @@ export function createBunnyDriver(
       );
     }
   }
+
+  /** One call to Bunny's API. The key goes there and nowhere else. */
+  const send = (
+    url: string,
+    method: "GET" | "POST" | "DELETE",
+    { body, attempts = ATTEMPTS }: { body?: string; attempts?: number } = {},
+  ) =>
+    request(
+      url,
+      {
+        method,
+        headers: {
+          AccessKey: config.apiKey,
+          Accept: "application/json",
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        body,
+      },
+      attempts,
+    );
 
   async function read<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
     if (!response.ok) {
@@ -140,6 +161,32 @@ export function createBunnyDriver(
       if (response.status === 404) return null;
       const video = await read(response, videoBody);
       return toInfo(video.status, video.length);
+    },
+
+    async thumbnail(videoId) {
+      const response = await send(videoUrl(videoId), "GET");
+      if (response.status === 404) return null;
+      const { thumbnailUrl } = await read(response, thumbnailBody);
+      if (!thumbnailUrl) return null;
+      // "Block Direct URL File Access" refuses a request without the Referer
+      // of an allowed domain.
+      const image = await request(
+        thumbnailUrl,
+        { headers: { Referer: `${new URL(config.siteOrigin).origin}/` } },
+        ATTEMPTS,
+      );
+      if (image.status === 404) return null;
+      if (!image.ok) {
+        throw new VideoError(`thumbnail answered ${image.status}`);
+      }
+      if (Number(image.headers.get("content-length")) > MAX_THUMBNAIL_BYTES) {
+        await image.body?.cancel();
+        throw new VideoError("thumbnail is too large");
+      }
+      const bytes = await image.arrayBuffer().catch(() => {
+        throw new VideoError("network error");
+      });
+      return Buffer.from(bytes);
     },
 
     async delete(videoId) {

@@ -41,6 +41,8 @@ The library → **Security** ([security options](https://bunny.net/docs/stream/s
 2. **Allowed domains**: your site's host with no scheme and no port, such as `videos.example.com`. The match is exact, so add `www.` separately if you use it. For Chromecast also add `*.gstatic.com`.
 3. **Block Direct URL File Access**: on. It refuses requests without a matching referrer, so **fill Allowed domains first**: with an empty list, previews and thumbnails answer 403.
 
+The site uses Bunny's thumbnail as the cover of a video that has none. It downloads the file with its own address as the referrer, so the site's host must be in Allowed domains. Leave **CDN token authentication** off: automatic covers do not support it.
+
 `localhost` may be listed (see the live check). The player needs a browser that plays H.264: Chrome, Edge, Safari or a phone. The browser built into VS Code and Playwright's Chromium show "This video uses a codec that is not supported by your device".
 
 ## 5. Webhook

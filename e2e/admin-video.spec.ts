@@ -54,6 +54,16 @@ test("an upload becomes READY with no webhook", async ({ page }, testInfo) => {
   await ready(page);
   await expect(page.locator("iframe")).toBeVisible();
 
+  // No cover was picked, so the video's own picture becomes the cover. It is
+  // saved just after READY, so the page may need a reload to show it.
+  const cover = page.getByRole("img", { name: admin.cover.alt });
+  await expect(async () => {
+    await page.reload();
+    await expect(cover).toHaveAttribute("src", /\/auto-[0-9a-f-]+\.webp$/, {
+      timeout: 1000,
+    });
+  }).toPass({ timeout: READY_TIMEOUT_MS });
+
   // One publish button, and the video is on the site.
   await page.getByRole("button", { name: admin.publish, exact: true }).click();
   await expect(

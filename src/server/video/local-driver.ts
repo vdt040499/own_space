@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import sharp from "sharp";
 import { UPLOAD_SIGNATURE_SECONDS } from "@/lib/video-limits";
 import { signDevUpload } from "@/server/storage/dev-signature";
 import type { VideoService } from "./types";
@@ -24,6 +25,12 @@ type State = {
 
 const SAFE_ID = /^[a-z0-9-]+$/i;
 const FAKE_DURATION_SEC = 60;
+const FAKE_THUMBNAIL = {
+  width: 640,
+  height: 360,
+  channels: 3,
+  background: "#3b4a6b",
+} as const;
 
 export function createLocalVideoStore(rootDir: string) {
   const path = (id: string) => join(rootDir, `${id}.json`);
@@ -141,6 +148,11 @@ export function createLocalVideoDriver({
       return state.fileName.startsWith("fail")
         ? { state: "failed", code: "encode_failed" }
         : { state: "ready", durationSec: FAKE_DURATION_SEC };
+    },
+
+    async thumbnail(videoId) {
+      if (!(await store.read(videoId))) return null;
+      return sharp({ create: FAKE_THUMBNAIL }).jpeg().toBuffer();
     },
 
     delete: (videoId) => store.remove(videoId),

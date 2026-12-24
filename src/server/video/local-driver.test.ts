@@ -48,6 +48,15 @@ describe("local video driver", () => {
     });
   });
 
+  it("has a thumbnail for its own videos only", async () => {
+    const video = driver();
+    const id = await video.create("t");
+    expect((await video.thumbnail(id))?.subarray(0, 2).toString("hex")).toBe(
+      "ffd8",
+    );
+    expect(await video.thumbnail("unknown")).toBeNull();
+  });
+
   it("refuses a wrong offset", async () => {
     const video = driver();
     const store = createLocalVideoStore(root);

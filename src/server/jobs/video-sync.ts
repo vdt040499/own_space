@@ -1,16 +1,19 @@
 import "server-only";
-import type { ContentStatus, PrismaClient } from "@/generated/prisma/client";
+import type { ContentStatus } from "@/generated/prisma/client";
 import type { VideoErrorCode } from "@/lib/video-error";
 import { PROCESSING_LIMIT_MS, UNUSED_VIDEO_MS } from "@/lib/video-limits";
 import { log } from "@/server/log";
 import type { VideoInfo, VideoService } from "@/server/video/types";
+import {
+  addMissingVideoCovers,
+  addVideoCover,
+  type CoverDeps,
+} from "./video-cover";
 
 /** Statuses the provider's answer may still change. */
 const SYNCABLE = ["DRAFT", "PROCESSING", "FAILED"] as const;
 
-export interface SyncDeps {
-  db: PrismaClient;
-  video: VideoService;
+export interface SyncDeps extends CoverDeps {
   now?: () => Date;
 }
 
@@ -52,14 +55,15 @@ function decide(
 /**
  * Asks the provider what a video's real status is and saves it. The webhook,
  * the "refresh" button and the periodic check all come here, and nothing else
- * moves a video out of DRAFT or PROCESSING.
+ * moves a video out of DRAFT or PROCESSING. A video that becomes READY also
+ * gets a cover when its title has none.
  *
  * @returns The status afterwards, or `null` when the title has no video file.
  * @throws {VideoError} When the provider cannot be asked; nothing changes then.
  */
 export async function syncVideo(
   titleId: string,
-  { db, video, now = () => new Date() }: SyncDeps,
+  { db, video, storage, now = () => new Date() }: SyncDeps,
 ): Promise<ContentStatus | null> {
   const row = await db.video.findUnique({ where: { titleId } });
   if (!row?.bunnyVideoId) return null;
@@ -88,7 +92,11 @@ export async function syncVideo(
     where: { titleId, bunnyVideoId, status: { in: [...SYNCABLE] } },
     data: next,
   });
-  return changed.count > 0 ? next.status : status;
+  if (changed.count === 0) return status;
+  if (next.status === "READY") {
+    await addVideoCover(titleId, { db, video, storage });
+  }
+  return next.status;
 }
 
 export async function syncVideoByProviderId(
@@ -102,7 +110,10 @@ export async function syncVideoByProviderId(
   return row ? syncVideo(row.titleId, deps) : null;
 }
 
-/** Checks every video that is waiting for the provider, one at a time. */
+/**
+ * Checks every video that is waiting for the provider, one at a time, then
+ * makes the covers that are missing.
+ */
 export async function recheckVideos(deps: SyncDeps): Promise<void> {
   const rows = await deps.db.video.findMany({
     where: {
@@ -118,6 +129,7 @@ export async function recheckVideos(deps: SyncDeps): Promise<void> {
       log.error("video.check_failed", { titleId, error });
     }
   }
+  await addMissingVideoCovers(deps);
 }
 
 /**
