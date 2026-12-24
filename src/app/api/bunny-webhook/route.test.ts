@@ -8,6 +8,7 @@ vi.mock("next/server", () => ({ connection: async () => undefined }));
 const sync = vi.fn();
 
 vi.mock("@/server/db/client", () => ({ db: {} }));
+vi.mock("@/server/storage", () => ({ getStorage: () => ({}) }));
 vi.mock("@/server/video", () => ({
   getVideoService: () => ({ readWebhook }),
 }));

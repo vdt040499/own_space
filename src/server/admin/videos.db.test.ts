@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
+import { autoCoverKey, coverKey } from "@/server/storage/keys";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import { VideoError } from "@/server/video/types";
 import { cleanDatabase } from "../../../test/clean-database";
@@ -50,7 +51,14 @@ const row = (titleId: string) =>
   db.video.findUniqueOrThrow({ where: { titleId } });
 const status = (id: string) =>
   db.title.findUniqueOrThrow({ where: { id } }).then((t) => t.status);
-const prepare = (id: string) => prepareVideoUpload(id, db, video.service);
+const localStorage = () =>
+  createLocalDriver({
+    rootDir: root,
+    baseUrl: "http://localhost:3000",
+    secret: "s".repeat(32),
+  });
+const prepare = (id: string) =>
+  prepareVideoUpload(id, db, video.service, localStorage());
 
 describe("creating a video title", () => {
   it("makes its one empty video, and a comic gets none", async () => {
@@ -153,6 +161,29 @@ describe("prepareVideoUpload", () => {
     },
   );
 
+  it("removes the old video's automatic cover but keeps a picked one", async () => {
+    const id = await makeVideo({ status: "READY", bunnyVideoId: "old" });
+    const setKey = (coverKey: string) =>
+      db.title.update({ where: { id }, data: { coverKey } });
+    const cover = () =>
+      db.title.findUniqueOrThrow({ where: { id } }).then((t) => t.coverKey);
+
+    const auto = autoCoverKey(id, "run");
+    await localStorage().put("public", auto, Buffer.from("x"), "image/webp");
+    await setKey(auto);
+    expect(await prepare(id)).toMatchObject({ ok: true });
+    expect(await cover()).toBeNull();
+    expect(await localStorage().head("public", auto)).toBeNull();
+
+    await db.video.update({
+      where: { titleId: id },
+      data: { status: "READY" },
+    });
+    await setKey(coverKey(id, "picked"));
+    expect(await prepare(id)).toMatchObject({ ok: true });
+    expect(await cover()).toBe(coverKey(id, "picked"));
+  });
+
   it("refuses a published or processing video without creating one", async () => {
     const published = await makeVideo({ status: "READY", bunnyVideoId: "a" });
     await setTitlePublished(published, true, db);
@@ -216,13 +247,6 @@ describe("prepareVideoUpload", () => {
 });
 
 describe("deleting a video title", () => {
-  const localStorage = () =>
-    createLocalDriver({
-      rootDir: root,
-      baseUrl: "http://localhost:3000",
-      secret: "s".repeat(32),
-    });
-
   it("leaves no video behind when an upload is being prepared", async () => {
     const id = await makeVideo();
     await Promise.all([

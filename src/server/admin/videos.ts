@@ -2,6 +2,9 @@ import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
 import { deleteVideoQuietly } from "@/server/jobs/video-sync";
+import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { isAutoCoverKey } from "@/server/storage/keys";
+import type { StorageService } from "@/server/storage/types";
 import {
   VideoError,
   type SignedVideoUpload,
@@ -26,12 +29,14 @@ export function listAttentionVideos(db: PrismaClient) {
  * Gives the browser what it needs to upload a title's video. A video still
  * waiting for its file is signed again, so an interrupted upload resumes.
  * Otherwise a new video is made and the old one deleted. A published title
- * keeps its file: unpublish it first.
+ * keeps its file: unpublish it first. A cover made from the old video goes with
+ * it; one the admin picked stays.
  */
 export async function prepareVideoUpload(
   titleId: string,
   db: PrismaClient,
   video: VideoService,
+  storage: StorageService,
 ): Promise<ActionResult<{ videoId: string } & SignedVideoUpload>> {
   const row = await db.video.findUnique({
     where: { titleId },
@@ -66,6 +71,7 @@ export async function prepareVideoUpload(
     const videoId = await video.create(row.title.name);
     // Claim the row only if nothing changed while the video was being made.
     let claimed = 0;
+    let oldCover: string | null = null;
     try {
       claimed = await db.$transaction(async (tx) => {
         // Publishing takes the same lock, so it cannot slip in between.
@@ -83,6 +89,19 @@ export async function prepareVideoUpload(
             durationSec: null,
           },
         });
+        if (changed.count > 0) {
+          const { coverKey } = await tx.title.findUniqueOrThrow({
+            where: { id: titleId },
+            select: { coverKey: true },
+          });
+          if (coverKey && isAutoCoverKey(coverKey)) {
+            const removed = await tx.title.updateMany({
+              where: { id: titleId, coverKey },
+              data: { coverKey: null },
+            });
+            if (removed.count > 0) oldCover = coverKey;
+          }
+        }
         return changed.count;
       });
     } finally {
@@ -90,6 +109,7 @@ export async function prepareVideoUpload(
     }
     if (claimed === 0) return { ok: false, error: "wrong_status" };
     if (bunnyVideoId) await deleteVideoQuietly(video, bunnyVideoId);
+    await deleteQuietly(storage, "public", oldCover);
     return { ok: true, data: { videoId, ...video.signUpload(videoId) } };
   } catch (error) {
     if (error instanceof VideoError) return { ok: false, error: "storage" };

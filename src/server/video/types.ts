@@ -19,6 +19,8 @@ export interface VideoService {
   signUpload(videoId: string, now?: Date): SignedVideoUpload;
   /** `null` when there is no such video. */
   get(videoId: string): Promise<VideoInfo | null>;
+  /** The picture the provider made from the video, or `null` without one. */
+  thumbnail(videoId: string): Promise<Buffer | null>;
   /** A missing video is not an error. */
   delete(videoId: string): Promise<void>;
   /** The player's address. It expires, so build it on every request. */

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  autoCoverKey,
   coverKey,
+  isAutoCoverKey,
   isCoverUploadKeyFor,
   isUploadKeyFor,
   newCoverUploadKey,
@@ -32,6 +34,13 @@ describe("storage keys", () => {
   it("builds public page and cover keys", () => {
     expect(pageKey("t", "c", "r", 3)).toBe("comics/t/c/r/3.webp");
     expect(coverKey("t", "r")).toBe("covers/t/r.webp");
+  });
+
+  it("tells an automatic cover from a picked one", () => {
+    expect(autoCoverKey("t", UUID)).toBe(`covers/t/auto-${UUID}.webp`);
+    expect(isAutoCoverKey(autoCoverKey("t", UUID))).toBe(true);
+    expect(isAutoCoverKey(coverKey("t", UUID))).toBe(false);
+    expect(isAutoCoverKey(coverKey("auto-t", UUID))).toBe(false);
   });
 
   it("issues cover upload keys per title", () => {
