@@ -154,16 +154,16 @@ Session mới sẽ cần: domain, IP của VPS, đường dẫn SSH key (trong t
 
 ### 6.2. Đăng thử (tài khoản ADMIN, chỉ dùng tác phẩm của mình)
 
-- [ ] **Chương 3 trang.** Thêm thể loại, thêm truyện (cần độ tuổi và ghi chú bản quyền), ảnh bìa, thêm chương, chọn 3 ảnh, **Xử lý**, **Đăng** chương rồi **Đăng** truyện.
+- [x] **Chương 3 trang.** Thêm thể loại, thêm truyện (cần độ tuổi và ghi chú bản quyền), ảnh bìa, thêm chương, chọn 3 ảnh, **Xử lý**, **Đăng** chương rồi **Đăng** truyện.
   Đạt khi: ảnh bìa và đủ 3 trang hiện ra ở trang đọc, ảnh tải từ `img.<domain>`.
-- [ ] **Video 10 đến 30 giây.** Thêm danh mục, thêm video, tải tệp lên, đợi rồi **Đăng**. Không bấm "Làm mới trạng thái".
+- [x] **Video 10 đến 30 giây.** Thêm danh mục, thêm video, tải tệp lên, đợi rồi **Đăng**. Không bấm "Làm mới trạng thái".
   Đạt khi: tự chuyển sang **Sẵn sàng** và phát được. Muốn biết webhook có tới không, xem Bunny xử lý xong lúc nào: web phải đổi trạng thái sớm hơn nhiều so với 60 giây sau đó.
 
 Nếu lỗi: xem mục 4, bước 3.
 
 ### 6.3. Xem trên điện thoại
 
-- [ ] Tắt Wi-Fi, dùng 4G, đăng nhập bằng READER, đọc chương và xem video ở trên.
+- [x] Tắt Wi-Fi, dùng 4G, đăng nhập bằng READER, đọc chương và xem video ở trên.
   Đạt khi: chủ trang thấy tốc độ chấp nhận được. Đây là điều kiện để xong Phase 6.
 
 ### 6.4. Khoá lại Bunny
