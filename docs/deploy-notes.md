@@ -134,16 +134,86 @@ Cần có trong trình quản lý mật khẩu:
 
 ## 6. Còn phải làm
 
-- [ ] Bunny: thêm tên miền vào Allowed domains, điền Webhook URL
-- [ ] Đăng thử một chương 3 trang và một video ngắn
-- [ ] Xem trên điện thoại bằng 4G
-- [ ] Bunny: xoá `localhost` khỏi Allowed domains
-- [ ] Chạy `deploy/backup.sh`, `deploy/restore-check.sh`, rồi đặt lịch `crontab`
-- [ ] Đặt giới hạn chi phí B2 và Bunny
-- [ ] Chạy `pnpm e2e:prod`
-- [ ] Đo lại mạng của VPS vào buổi tối
-- [ ] Cất `.env` của VPS vào trình quản lý mật khẩu, rồi xoá `/root/providers.env`
-- [ ] Huỷ VPS cũ
+**Trạng thái ngày 2026-12-24:** web đã chạy trên domain thật, HTTPS tốt, đã tạo ADMIN và READER và đăng nhập được, CORS của B2 và rule ảnh `img` đã kiểm tra. Chưa có chương hay video thật nào được xác nhận.
+
+Làm theo thứ tự dưới đây. Chỉ tick khi có kết quả thật.
+
+**Để mở session mới**, dán câu này:
+
+```text
+Tiếp tục Phase 6. Đọc PLAN.md và mục 6 của docs/deploy-notes.md, rồi hướng dẫn tôi
+từng bước từ việc đầu tiên chưa tick. Tôi tự chạy lệnh trên VPS và gửi kết quả.
+```
+
+Session mới sẽ cần: domain, IP của VPS, đường dẫn SSH key (trong trình quản lý mật khẩu). Các lệnh `dc` bên dưới cần 2 dòng đầu của Quick commands trong deploy.md.
+
+### 6.1. Bunny
+
+- [ ] Stream, thư viện video, **Security, Allowed domains:** thêm `<domain>`, không có `https://`. Tạm giữ `localhost`.
+- [ ] Cùng thư viện, **API, Webhook URL:** `https://<domain>/api/bunny-webhook`
+
+### 6.2. Đăng thử (tài khoản ADMIN, chỉ dùng tác phẩm của mình)
+
+- [ ] **Chương 3 trang.** Thêm thể loại, thêm truyện (cần độ tuổi và ghi chú bản quyền), ảnh bìa, thêm chương, chọn 3 ảnh, **Xử lý**, **Đăng** chương rồi **Đăng** truyện.
+  Đạt khi: ảnh bìa và đủ 3 trang hiện ra ở trang đọc, ảnh tải từ `img.<domain>`.
+- [ ] **Video 10 đến 30 giây.** Thêm danh mục, thêm video, tải tệp lên, đợi rồi **Đăng**. Không bấm "Làm mới trạng thái".
+  Đạt khi: tự chuyển sang **Sẵn sàng** và phát được. Muốn biết webhook có tới không, xem Bunny xử lý xong lúc nào: web phải đổi trạng thái sớm hơn nhiều so với 60 giây sau đó.
+
+Nếu lỗi: xem mục 4, bước 3.
+
+### 6.3. Xem trên điện thoại
+
+- [ ] Tắt Wi-Fi, dùng 4G, đăng nhập bằng READER, đọc chương và xem video ở trên.
+  Đạt khi: chủ trang thấy tốc độ chấp nhận được. Đây là điều kiện để xong Phase 6.
+
+### 6.4. Khoá lại Bunny
+
+- [ ] Xoá `localhost` khỏi Allowed domains, rồi kiểm tra video vẫn phát trên web.
+- [ ] Trang khác không phát được video. Lấy link của khung phát video (F12, tìm `player.mediadelivery.net`), rồi chạy trong Git Bash:
+
+  ```bash
+  curl -s -o /dev/null -w '%{http_code}\n' -H 'Referer: https://example.com/' '<link khung phát>'
+  ```
+
+  Đạt khi: ra `403`. Thử lại với `Referer: https://<domain>/` thì phải ra `200`.
+
+### 6.5. Backup
+
+Trên VPS, trong `/srv/own-space`. Nên làm sau 6.2 để database đã có dữ liệu.
+
+- [ ] `deploy/backup.sh`. Đạt khi: dòng cuối có `"event":"backup.done"`.
+- [ ] `deploy/restore-check.sh`. Đạt khi: dòng cuối là `Restore check passed`, không có `DIFFERENT`.
+- [ ] Đặt lịch 03:00 sáng giờ Việt Nam: chạy `crontab -e`, thêm dòng ở deploy.md mục 7, rồi xem lại bằng `crontab -l`.
+- [ ] Sáng hôm sau: `tail -3 backups/backup.log` phải có `backup.done` của đêm đó.
+
+### 6.6. Giới hạn chi phí
+
+- [ ] **B2:** Caps & Alerts, đặt mức cho từng loại (b2-setup.md mục 9), rồi điền số đã chọn vào bảng ở đó. Email nhận cảnh báo phải là email hay đọc.
+- [ ] **Bunny:** tắt Auto-Recharge, giữ số dư nhỏ, và xem pull zone có mục **Limits** không (bunny-setup.md mục 9).
+
+### 6.7. Kiểm tra tự động
+
+- [ ] Chạy từ máy cá nhân, trong Git Bash, ở thư mục code. Chỉ đọc, không đăng gì. Cần có sẵn một truyện có chương và một video đã đăng.
+
+  ```bash
+  read -rp "Email READER: " PROD_READER_EMAIL; read -rsp "Mat khau READER: " PROD_READER_PASSWORD; echo
+  read -rp "Email ADMIN: " PROD_ADMIN_EMAIL; read -rsp "Mat khau ADMIN: " PROD_ADMIN_PASSWORD; echo
+  export PROD_READER_EMAIL PROD_READER_PASSWORD PROD_ADMIN_EMAIL PROD_ADMIN_PASSWORD
+  PROD_URL=https://<domain> pnpm e2e:prod
+  ```
+
+  Dán từng dòng `read` một và trả lời xong mới dán dòng tiếp theo. Đạt khi: mọi test đều qua.
+
+### 6.8. Dọn dẹp
+
+- [ ] Đo lại mạng của VPS vào buổi tối (mục 4, bước 4), vì mạng quốc tế thường chậm hơn vào giờ đó.
+- [ ] Cất `/srv/own-space/.env` vào trình quản lý mật khẩu, rồi xoá các file tạm trên VPS: `rm /root/providers.env /root/make-env.sh /root/setup-backup.py`
+- [ ] Huỷ VPS cũ, sau khi đã xoá `.env` và `/root/providers.env` trên đó (nếu có).
+
+### 6.9. Kết thúc Phase 6
+
+- [ ] Chạy `pnpm check`, rồi tick các mục Phase 6 trong `PLAN.md` theo kết quả thật.
+- [ ] Push và merge nhánh `phase-6-launch` vào `main`, rồi `git pull` trên VPS. Nếu chỉ đổi tài liệu thì không cần build lại.
 
 ## 7. Các lệnh đã chạy và ý nghĩa
 

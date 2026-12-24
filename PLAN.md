@@ -161,6 +161,8 @@ Checked with the `local` video driver in tests, and on 2026-12-23 from the brows
 - Still to do after deploying (Phase 6): a webhook arriving, the player refused on a real other domain, viewing on the owner's phone, then removing `localhost` from Allowed domains.
 
 ### Phase 6: Launch
+**Status 2026-12-24:** the site is live on its domain. The remaining checks, in order, are in `docs/deploy-notes.md` section 6 (in Vietnamese). Start there in a new session. The boxes below stay open until those checks pass.
+
 - [ ] Production Dockerfile and a deployment guide
 - [ ] Security headers, rate limits and structured logs
 - [ ] Database backup, plus one tested restore
