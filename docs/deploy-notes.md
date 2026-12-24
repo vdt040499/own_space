@@ -168,8 +168,8 @@ Nếu lỗi: xem mục 4, bước 3.
 
 ### 6.4. Khoá lại Bunny
 
-- [ ] Xoá `localhost` khỏi Allowed domains, rồi kiểm tra video vẫn phát trên web.
-- [ ] Trang khác không phát được video. Lấy link của khung phát video (F12, tìm `player.mediadelivery.net`), rồi chạy trong Git Bash:
+- [x] Xoá `localhost` khỏi Allowed domains, rồi kiểm tra video vẫn phát trên web.
+- [x] Trang khác không phát được video. Lấy link của khung phát video (F12, tìm `player.mediadelivery.net`), rồi chạy trong Git Bash:
 
   ```bash
   curl -s -o /dev/null -w '%{http_code}\n' -H 'Referer: https://example.com/' '<link khung phát>'
