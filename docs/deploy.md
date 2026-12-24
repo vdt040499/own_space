@@ -19,6 +19,43 @@ docker compose -f docker-compose.prod.yml
 
 Run them in `/srv/own-space`.
 
+What was done on the first deployment, the problems met and how to trace a fault are in [deploy-notes.md](deploy-notes.md) (in Vietnamese).
+
+## Quick commands
+
+For a server that is already set up. From your computer, log in with your SSH key:
+
+```bash
+ssh -i <path to private key> root@<VPS IP>
+```
+
+Then, on the VPS, in every new session:
+
+```bash
+cd /srv/own-space
+dc() { docker compose -f docker-compose.prod.yml "$@"; }
+```
+
+**Create an account, or change its password.** The command asks for the password of the site account: you choose it, 12 or more characters, and nothing shows while you type. Running it again with the same email changes the password.
+
+```bash
+dc run --rm tools pnpm user:upsert --role ADMIN --email <email> --name "<name>" --allow-production
+dc run --rm tools pnpm user:upsert --role READER --email <email> --name "<name>" --allow-production
+```
+
+**Everything else:**
+
+| Task | Command |
+|---|---|
+| Is it running? | `dc ps` |
+| Follow the app's log | `dc logs -f app` |
+| Restart the app | `dc restart app` |
+| Apply a changed `.env` | `dc up -d` (some values need a new build, see section 5) |
+| Back up now | `deploy/backup.sh` |
+| Test a restore | `deploy/restore-check.sh` |
+| Update the site | section 8 |
+| Go back to an earlier build | section 9 |
+
 ## 1. VPS and firewall
 
 A Linux VPS (Debian or Ubuntu) with 2 GB of memory is a safe start: building the image on the VPS is the heaviest step. Pick a region close to Vietnam, such as Singapore. Leave its clock on UTC, the default.
