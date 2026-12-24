@@ -149,8 +149,8 @@ Session mới sẽ cần: domain, IP của VPS, đường dẫn SSH key (trong t
 
 ### 6.1. Bunny
 
-- [ ] Stream, thư viện video, **Security, Allowed domains:** thêm `<domain>`, không có `https://`. Tạm giữ `localhost`.
-- [ ] Cùng thư viện, **API, Webhook URL:** `https://<domain>/api/bunny-webhook`
+- [x] Stream, thư viện video, **Security, Allowed domains:** thêm `<domain>`, không có `https://`. Tạm giữ `localhost`.
+- [x] Cùng thư viện, **API, Webhook URL:** `https://<domain>/api/bunny-webhook`
 
 ### 6.2. Đăng thử (tài khoản ADMIN, chỉ dùng tác phẩm của mình)
 
