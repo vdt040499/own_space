@@ -193,7 +193,7 @@ Trên VPS, trong `/srv/own-space`. Nên làm sau 6.2 để database đã có d�
 
 ### 6.7. Kiểm tra tự động
 
-- [ ] Chạy từ máy cá nhân, trong Git Bash, ở thư mục code. Chỉ đọc, không đăng gì. Cần có sẵn một truyện có chương và một video đã đăng.
+- [x] Chạy từ máy cá nhân, trong Git Bash, ở thư mục code. Chỉ đọc, không đăng gì. Cần có sẵn một truyện có chương và một video đã đăng.
 
   ```bash
   read -rp "Email READER: " PROD_READER_EMAIL; read -rsp "Mat khau READER: " PROD_READER_PASSWORD; echo
