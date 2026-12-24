@@ -160,7 +160,13 @@ test("admin opens the chapter and video upload pages with no CSP violation", asy
     })
     .first()
     .click();
-  await expect(page.getByTestId("video-input")).toBeAttached();
+  // A published video shows this note in place of the file picker, and a
+  // finished site may have no other kind.
+  await expect(
+    page
+      .getByTestId("video-input")
+      .or(page.getByText(messages.admin.video.unpublishFirst)),
+  ).toBeAttached();
   expectNoProblems(problems);
 });
 
