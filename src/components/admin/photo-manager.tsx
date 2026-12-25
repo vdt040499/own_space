@@ -96,16 +96,7 @@ export function PhotoManager({
   moveAction: Action;
   retryAction: Action;
 }) {
-  // Photos that were moved or deleted, until the server's list agrees. That
-  // list comes late when the address changes during a save, because Next.js
-  // then drops the page data of the action and refreshes afterwards.
-  const [gone, setGone] = useState<readonly string[]>([]);
-  if (gone.length > 0 && !photos.some(({ id }) => gone.includes(id))) {
-    setGone([]);
-  }
-  const present =
-    gone.length === 0 ? photos : photos.filter(({ id }) => !gone.includes(id));
-  const [shown, setShown] = useOptimistic(present);
+  const [shown, setShown] = useOptimistic(photos);
   const [error, setError] = useState<string | null>(null);
   const [moved, setMoved] = useState<AlbumChoice | null>(null);
   const [, startTransition] = useTransition();
@@ -149,6 +140,12 @@ export function PhotoManager({
     save(next, coverAction, { id });
   }
 
+  /** Goes on to another photo. The last message would cover part of it. */
+  function showTile(tile: number): void {
+    if (tile !== openTile) setMoved(null);
+    show(tile);
+  }
+
   /** Takes a photo out of the album; an open viewer goes on to the next one. */
   function takeOut(
     tile: number,
@@ -156,7 +153,6 @@ export function PhotoManager({
     input: unknown,
     onSaved?: () => void,
   ): void {
-    const { id } = shown[tile]!;
     const next = shown.filter((_, i) => i !== tile);
     if (openTile !== null) {
       const viewable = next.map(({ file }) => file !== null);
@@ -164,10 +160,7 @@ export function PhotoManager({
       if (following === null) close();
       else show(following);
     }
-    save(next, action, input, () => {
-      setGone((ids) => [...ids, id]);
-      onSaved?.();
-    });
+    save(next, action, input, onSaved);
   }
 
   function remove(tile: number): void {
@@ -342,7 +335,7 @@ export function PhotoManager({
         openTile={openTile}
         albums={choices}
         message={message}
-        onShow={show}
+        onShow={showTile}
         onClose={close}
         onMove={moveToAlbum}
         onCover={chooseCover}

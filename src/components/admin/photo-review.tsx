@@ -75,8 +75,8 @@ export function PhotoReview({
   onDelete: (tile: number) => void;
 }) {
   const picker = useRef<HTMLDialogElement>(null);
-  // The page refreshes while photos are processed. The viewer starts again
-  // with every new array, so it gets a new one only when the files change.
+  // A new array cuts off the viewer's slide animation, and this renders again
+  // with every photo shown. So it gets a new one only when the files change.
   const content = JSON.stringify(photos.flatMap(({ file }) => file ?? []));
   const files = useMemo(() => JSON.parse(content) as AlbumPhoto[], [content]);
   const tiles = photos.flatMap(({ file }, tile) => (file ? [tile] : []));

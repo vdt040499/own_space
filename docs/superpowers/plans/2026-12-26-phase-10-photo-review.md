@@ -27,7 +27,7 @@
 3. **The viewer's CSS is not in a layer**, so it beats Tailwind classes unless they are marked important (`pb-16!`). In `[&_.yarl\_\_slide]` the underscores are escaped, or Tailwind reads them as spaces.
 4. **The viewer sits at z-index 9999.** The album list is a native `<dialog>` opened with `showModal()`: it is always on top, keeps the focus, closes with Escape and gives the focus back.
 5. **An `<a>` and not a `<button>` around the tile's picture:** a button can stop the drag of its tile in Firefox.
-6. **Changing the address during a save makes Next.js drop the page data that comes with the action's answer** (`dispatchAction` in `app-router-instance.js`) and refresh a moment later. Going to the next photo changes the address. The action itself still succeeds, but its optimistic change ends before the new data is there, so a moved photo would come back for a moment. `PhotoManager` therefore remembers the photos that have left (`gone`) until the server's list agrees.
+6. **Changing the address during a save makes Next.js drop the page data that comes with the action's answer** and refresh a moment later. Going to the next photo changes the address. This was measured on 2026-12-26: React keeps the optimistic list until that refresh is done, so nothing flickers. The planned `gone` list was built, found to be unnecessary and removed; an e2e test guards the behaviour. The code for `gone` in Task 2 below is therefore not in the app.
 
 ## Files
 

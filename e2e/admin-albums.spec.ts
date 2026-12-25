@@ -223,6 +223,15 @@ test("a photo in the wrong album is moved while looking through it", async ({
     viewer(page, source).getByRole("link", { name: target }),
   ).toBeVisible();
 
+  // The message makes room when another photo is shown.
+  await page.keyboard.press("ArrowLeft");
+  await expectOpen(page, 1100);
+  await expect(
+    viewer(page, source).getByRole("link", { name: target }),
+  ).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expectOpen(page, 1700);
+
   await saved(page, () => barButton(page, text.useAsCover).click());
   await expect(barButton(page, text.useAsCover)).toHaveAttribute(
     "aria-pressed",
@@ -345,4 +354,23 @@ test("photos can be reviewed on a phone, also when saving fails", async ({
       () => (window as unknown as { mostTiles: number }).mostTiles,
     ),
   ).toBe(2);
+});
+
+test("the open photo stays as it is while others are processed", async ({
+  page,
+}, testInfo) => {
+  await createAlbum(page, "E2E Steady View", testInfo);
+  await addPhotos(page, "1.png", "2.png");
+  await openPhoto(page, 2);
+  await expectOpen(page, 1400);
+  const { zoomIn, zoomOut } = messages.album.viewer;
+  const zoomedOut = page.getByRole("button", { name: zoomOut });
+  await page.getByRole("button", { name: zoomIn }).click();
+  await expect(zoomedOut).toBeEnabled();
+
+  await pick(page, "3.png", "4.png", "5.png", "6.png");
+  await expect(thumbs(page)).toHaveCount(6, { timeout: PROCESSING_TIMEOUT_MS });
+  await expectOpen(page, 1400);
+  await expect(zoomedOut).toBeEnabled();
+  await expect(page).toHaveURL(/#photo-2$/);
 });
