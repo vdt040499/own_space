@@ -61,6 +61,7 @@ export function listAdminTitles(db: PrismaClient) {
       name: true,
       type: true,
       status: true,
+      ownerOnly: true,
       video: { select: { status: true } },
       _count: { select: { chapters: true } },
     },

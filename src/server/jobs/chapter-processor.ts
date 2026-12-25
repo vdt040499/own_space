@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
 import { log } from "@/server/log";
+import { mapLimit } from "@/server/map-limit";
 import {
   encodeProcessingError,
   type ProcessingError,
@@ -40,39 +41,6 @@ class ProcessingFailure extends Error {
     this.name = "ProcessingFailure";
     this.detail = page === undefined ? { code } : { code, page };
   }
-}
-
-/**
- * Runs `fn` over `items` with at most `limit` in flight; results keep the input
- * order. After a failure no new item starts, and the error is thrown only once
- * the items already running have finished, so the caller can clean up safely.
- */
-async function mapLimit<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let next = 0;
-  let failed = false;
-  const worker = async () => {
-    while (!failed) {
-      const index = next++;
-      if (index >= items.length) return;
-      try {
-        results[index] = await fn(items[index] as T, index);
-      } catch (error) {
-        failed = true;
-        throw error;
-      }
-    }
-  };
-  const settled = await Promise.allSettled(
-    Array.from({ length: Math.min(limit, items.length) }, worker),
-  );
-  const rejected = settled.find((outcome) => outcome.status === "rejected");
-  if (rejected) throw rejected.reason;
-  return results;
 }
 
 /** Maps anything thrown while handling one uploaded file to a coded failure. */

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OwnerOnlyBadge } from "@/components/admin/owner-only";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { routes } from "@/lib/routes";
@@ -89,6 +90,7 @@ export default async function AdminHomePage() {
                     ? `${title._count.chapters} ${messages.admin.chapterCount}`
                     : messages.admin.fields.typeVideo}
                 </span>
+                {title.ownerOnly ? <OwnerOnlyBadge /> : null}
                 <StatusBadge
                   status={
                     title.video && title.status !== "PUBLISHED"

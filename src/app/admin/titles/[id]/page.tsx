@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CoverUpload } from "@/components/admin/cover-upload";
+import { OwnerOnlyBadge, ReleaseTitle } from "@/components/admin/owner-only";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { TitleActions } from "@/components/admin/title-actions";
 import { TitleForm } from "@/components/admin/title-form";
@@ -17,6 +18,7 @@ import { db } from "@/server/db/client";
 import {
   deleteTitleAction,
   processCoverAction,
+  releaseTitleAction,
   requestCoverUploadAction,
   setTitlePublishedAction,
   updateTitleAction,
@@ -46,11 +48,17 @@ export default async function AdminTitlePage({
               : title.status
           }
         />
+        {title.ownerOnly ? <OwnerOnlyBadge /> : null}
       </div>
+
+      {title.ownerOnly ? (
+        <ReleaseTitle id={title.id} releaseAction={releaseTitleAction} />
+      ) : null}
 
       <TitleActions
         id={title.id}
         published={title.status === "PUBLISHED"}
+        ownerOnly={title.ownerOnly}
         publishAction={setTitlePublishedAction}
         deleteAction={deleteTitleAction}
       />

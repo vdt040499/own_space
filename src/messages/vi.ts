@@ -144,6 +144,14 @@ export const messages = {
     publish: "Đăng",
     unpublish: "Gỡ đăng",
     publishing: "Đang cập nhật",
+    ownerOnly: {
+      badge: "Chỉ mình tôi",
+      hint: "Chỉ tài khoản quản trị xem được mục này. Muốn đăng thì bỏ chế độ Chỉ mình tôi trước.",
+      release: "Bỏ chế độ Chỉ mình tôi",
+      releasing: "Đang chuyển ảnh",
+      confirm:
+        "Sau khi bỏ, mục này đăng được cho bạn bè xem và ảnh được chuyển sang kho công khai. Không bật lại được. Tiếp tục?",
+    },
     cover: {
       title: "Ảnh bìa",
       choose: "Chọn ảnh bìa",
