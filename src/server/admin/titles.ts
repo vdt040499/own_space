@@ -57,10 +57,12 @@ export function listAdminTitles(db: PrismaClient) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
+      slug: true,
       name: true,
       type: true,
+      coverKey: true,
       status: true,
-      video: { select: { status: true } },
+      video: { select: { status: true, durationSec: true } },
       _count: { select: { chapters: true } },
     },
   });

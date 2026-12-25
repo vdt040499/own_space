@@ -76,9 +76,9 @@ free -h; df -h /                    # hết RAM hoặc đầy ổ đĩa?
 |---|---|
 | Mất ảnh | Mở `https://img.<domain>/khong-co.webp`. Đúng thì phải thấy `File with such name does not exist`. Lỗi 403 có thể do chạm giới hạn chi phí B2 (b2-setup.md mục 9) |
 | Tải ảnh lên bị lỗi | Chạy lệnh CORS bên dưới: `200` là được phép, `403` là bị chặn. Bị chặn thì chạy lại script CORS (b2-setup.md mục 3) |
-| Chương báo Lỗi sau khi bấm Xử lý | `dc logs app \| grep '"level":"error"'` |
+| Chương báo "Failed" sau khi bấm "Process" | `dc logs app \| grep '"level":"error"'` |
 | Video không phát, báo 403 | Bunny, Security, Allowed domains có `<domain>` không |
-| Video mãi ở "Đang xử lý" | Bunny, API, Webhook URL có đúng `https://<domain>/api/bunny-webhook` không. Bấm "Làm mới trạng thái" để cập nhật ngay |
+| Video mãi ở "Processing" | Bunny, API, Webhook URL có đúng `https://<domain>/api/bunny-webhook` không. Bấm "Refresh status" để cập nhật ngay |
 | Không đăng nhập được, báo thử quá nhiều lần | Đợi 15 phút. Quên mật khẩu thì chạy lại lệnh tạo tài khoản với cùng email |
 
 ```bash
@@ -154,10 +154,10 @@ Session mới sẽ cần: domain, IP của VPS, đường dẫn SSH key (trong t
 
 ### 6.2. Đăng thử (tài khoản ADMIN, chỉ dùng tác phẩm của mình)
 
-- [x] **Chương 3 trang.** Thêm thể loại, thêm truyện (cần độ tuổi và ghi chú bản quyền), ảnh bìa, thêm chương, chọn 3 ảnh, **Xử lý**, **Đăng** chương rồi **Đăng** truyện.
+- [x] **Chương 3 trang.** Thêm thể loại, thêm truyện (cần độ tuổi và ghi chú bản quyền), ảnh bìa, thêm chương, chọn 3 ảnh, **Process**, **Publish** chương rồi **Publish** truyện.
   Đạt khi: ảnh bìa và đủ 3 trang hiện ra ở trang đọc, ảnh tải từ `img.<domain>`.
-- [x] **Video 10 đến 30 giây.** Thêm danh mục, thêm video, tải tệp lên, đợi rồi **Đăng**. Không bấm "Làm mới trạng thái".
-  Đạt khi: tự chuyển sang **Sẵn sàng** và phát được. Muốn biết webhook có tới không, xem Bunny xử lý xong lúc nào: web phải đổi trạng thái sớm hơn nhiều so với 60 giây sau đó.
+- [x] **Video 10 đến 30 giây.** Thêm danh mục, thêm video, tải tệp lên, đợi rồi **Publish**. Không bấm "Refresh status".
+  Đạt khi: tự chuyển sang **Ready** và phát được. Muốn biết webhook có tới không, xem Bunny xử lý xong lúc nào: web phải đổi trạng thái sớm hơn nhiều so với 60 giây sau đó.
 
 Nếu lỗi: xem mục 4, bước 3.
 

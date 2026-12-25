@@ -13,8 +13,9 @@ import {
 } from "@/lib/image-limits";
 import { moveItem, naturalSortFiles } from "@/lib/page-order";
 import { runQueue, uploadFile } from "@/lib/upload-client";
-import { messages } from "@/messages/vi";
-import { ERROR_CLASS } from "./form-styles";
+import { messages } from "@/messages/en";
+import { Panel } from "./panel";
+import { ERROR_CLASS, FILE_INPUT_CLASS } from "@/components/form-styles";
 
 type RequestUploads = (input: unknown) => Promise<
   ActionResult<{
@@ -153,10 +154,7 @@ export function ChapterUploader({
     items.length > 0 && !tooMany && items.every((i) => i.status === "uploaded");
 
   return (
-    <section aria-labelledby="upload-heading" className="flex flex-col gap-3">
-      <h2 id="upload-heading" className="font-heading text-xl font-bold">
-        {replacing ? text.replaceHeading : text.heading}
-      </h2>
+    <Panel id="upload" heading={replacing ? text.replaceHeading : text.heading}>
       <p className="text-sm text-muted-foreground">{text.hint}</p>
       <label className="text-sm">
         <span className="sr-only">{text.choose}</span>
@@ -164,6 +162,7 @@ export function ChapterUploader({
           type="file"
           multiple
           accept="image/jpeg,image/png,image/webp"
+          className={FILE_INPUT_CLASS}
           data-testid="pages-input"
           disabled={busy || starting}
           onChange={(event) => {
@@ -291,6 +290,6 @@ export function ChapterUploader({
       >
         {starting ? text.starting : text.process}
       </Button>
-    </section>
+    </Panel>
   );
 }

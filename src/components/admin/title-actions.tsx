@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { ActionError } from "./action-message";
 
 type Action = (
@@ -38,7 +38,12 @@ export function TitleActions({
         <form action={publishForm}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="published" value={String(!published)} />
-          <Button type="submit" size="lg" disabled={publishing}>
+          <Button
+            type="submit"
+            variant={published ? "outline" : "default"}
+            size="lg"
+            disabled={publishing}
+          >
             {publishing
               ? messages.admin.publishing
               : published

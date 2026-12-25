@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 /** Route error boundary (Next.js 16 passes `retry`, not `reset`). */
 export default function ErrorPage({

@@ -1,5 +1,5 @@
 import { routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
 import { env } from "@/server/env";
 

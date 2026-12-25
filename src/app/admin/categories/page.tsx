@@ -1,5 +1,6 @@
+import { PageHeading } from "@/components/admin/page-heading";
 import { TaxonomyManager } from "@/components/admin/taxonomy-manager";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { listCategories } from "@/server/admin/categories";
 import { requireAdmin } from "@/server/auth/require";
 import { db } from "@/server/db/client";
@@ -14,10 +15,8 @@ export default async function AdminCategoriesPage() {
   const categories = await listCategories(db);
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <h1 className="font-heading text-3xl font-bold">
-        {messages.admin.categoriesPage.title}
-      </h1>
+    <div className="flex max-w-2xl flex-col gap-6">
+      <PageHeading title={messages.admin.categoriesPage.title} />
       <TaxonomyManager
         labels={messages.admin.categoriesPage}
         rows={categories.map((c) => ({

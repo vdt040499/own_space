@@ -4,9 +4,9 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
 import type { ProcessingError } from "@/lib/processing-error";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { ActionError } from "./action-message";
-import { ERROR_CLASS } from "./form-styles";
+import { ERROR_CLASS } from "@/components/form-styles";
 import { ProcessingRefresher } from "./processing-refresher";
 
 type Action = (
@@ -15,7 +15,7 @@ type Action = (
 ) => Promise<ActionResult<unknown>>;
 type State = ActionResult<unknown> | null;
 
-/** "Tệp số 3: Tệp không phải ảnh …" */
+/** "File 3: The file is not a JPEG, PNG or WebP image." */
 function errorText({ code, page }: ProcessingError): string {
   const text = messages.admin.processingErrors[code];
   return page ? `${messages.admin.fileNumber} ${page}: ${text}` : text;

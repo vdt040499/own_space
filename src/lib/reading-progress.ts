@@ -6,6 +6,8 @@ export type ProgressEntry = {
   chapterNumber: number;
   /** 1-based page position. */
   page: number;
+  /** Pages in that chapter. Missing for a video and in older entries. */
+  pageCount?: number;
   /** Milliseconds since epoch. */
   updatedAt: number;
 };
@@ -25,6 +27,7 @@ const isEntry = (value: unknown): value is ProgressEntry => {
     (v.type === "COMIC" || v.type === "VIDEO") &&
     positive(v.chapterNumber) &&
     positive(v.page) &&
+    (v.pageCount === undefined || positive(v.pageCount)) &&
     typeof v.updatedAt === "number" &&
     Number.isFinite(v.updatedAt)
   );
@@ -76,6 +79,20 @@ export function recentProgress(
   return Object.entries(all)
     .map(([slug, entry]) => ({ slug, entry }))
     .sort((a, b) => b.entry.updatedAt - a.entry.updatedAt);
+}
+
+/**
+ * How far into the chapter the reader is, as a whole percent from 1 to 100.
+ *
+ * @returns `null` when it is not known: a video, or an entry saved before page
+ *   counts were kept.
+ */
+export function chapterPercent(
+  entry: Pick<ProgressEntry, "page" | "pageCount">,
+): number | null {
+  if (!entry.pageCount) return null;
+  const percent = Math.round((entry.page / entry.pageCount) * 100);
+  return Math.min(100, Math.max(1, percent));
 }
 
 /** Raw stored text, or null. Storage errors (private mode) read as null. */

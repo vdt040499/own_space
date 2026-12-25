@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
-/** Vietnamese "not found" body shared by the root and site not-found pages. */
+/** "Not found" body shared by the root and site not-found pages. */
 export function NotFoundMessage() {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-6 px-4 py-24 text-center">

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 
 const PROGRESS_KEY = "os.progress.v1";
 
@@ -27,14 +27,14 @@ test("chapters are listed in ascending order, including 2.5", async ({
   });
   // toHaveText waits for the list; reading it at once can catch the skeleton.
   await expect(items.getByRole("link")).toHaveText([
-    "Chương 1",
-    "Chương 2",
-    "Chương 2.5",
-    "Chương 3",
-    "Chương 4",
-    "Chương 5",
-    "Chương 6",
-    "Chương 7",
+    "Chapter 1",
+    "Chapter 2",
+    "Chapter 2.5",
+    "Chapter 3",
+    "Chapter 4",
+    "Chapter 5",
+    "Chapter 6",
+    "Chapter 7",
   ]);
 });
 
@@ -109,7 +109,7 @@ test("progress for a chapter that no longer exists falls back to the start", asy
   ).toBeVisible();
 });
 
-test("draft and unknown titles show the Vietnamese 404", async ({ page }) => {
+test("draft and unknown titles show the site 404", async ({ page }) => {
   for (const slug of ["unpublished-draft", "nope", "Not%20A%20Slug!"]) {
     // Streaming has already sent a 200 status when notFound() runs, so this
     // checks what the reader sees, not the status code.

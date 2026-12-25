@@ -1,7 +1,7 @@
 import { Settings } from "lucide-react";
 import Link from "next/link";
 import { routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { getSessionUser } from "@/server/auth/require";
 
 /** Link to the admin area, shown to ADMIN only. Reads the session, so render it inside Suspense. */

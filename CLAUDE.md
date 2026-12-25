@@ -45,7 +45,7 @@ Folder names inside `src` may be adjusted in Phase 0. Server-only code must neve
 - Validate all input of server actions and route handlers with Zod schemas from `src/lib`.
 - Keep storage code behind `StorageService` and video code behind `VideoService`, so providers can be changed.
 - Store object keys in the database, never full URLs. Build URLs from environment variables.
-- All UI text is Vietnamese and lives in one messages file. Code, comments and commits are in English.
+- All UI text is English and lives in one messages file (`src/messages/en.ts`). Code, comments and commits are in English.
 
 ## Security rules
 

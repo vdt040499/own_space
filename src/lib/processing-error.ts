@@ -1,4 +1,4 @@
-/** Why a chapter ended up FAILED. The admin screen maps each code to Vietnamese text. */
+/** Why a chapter ended up FAILED. The admin screen maps each code to text. */
 export const PROCESSING_ERROR_CODES = [
   "missing_upload",
   "too_large",

@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import { routes } from "@/lib/routes";
 import { SEARCH_MAX_LENGTH } from "@/lib/catalog-schemas";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 /** A plain GET form: works without JavaScript and keeps the query in the URL. */
 export function SearchForm({ defaultValue }: { defaultValue: string }) {

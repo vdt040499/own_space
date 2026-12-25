@@ -1,21 +1,21 @@
 import {
-  CoverCardSkeleton,
-  VideoCardSkeleton,
+  FrameCardSkeleton,
+  PosterCardSkeleton,
 } from "@/components/card-skeletons";
-import { ROW_ITEM_WIDTH, ROW_TRACK_CLASS } from "@/components/content-row";
+import { ROW_ITEM_WIDTH, ROW_TRACK_CLASS } from "@/components/home-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 const SKELETON_CARDS = 6;
 
-function RowSkeleton({ variant }: { variant: "cover" | "video" }) {
-  const Card = variant === "video" ? VideoCardSkeleton : CoverCardSkeleton;
+function RowSkeleton({ shape }: { shape: "poster" | "frame" }) {
+  const Card = shape === "frame" ? FrameCardSkeleton : PosterCardSkeleton;
   return (
-    <div className="mt-10">
+    <div className="mt-10 md:mt-14">
       <Skeleton className="mx-4 mb-3 h-6 w-40 motion-reduce:animate-none md:mx-8" />
       <div className={ROW_TRACK_CLASS}>
         {Array.from({ length: SKELETON_CARDS }, (_, i) => (
-          <Card key={i} className={`shrink-0 ${ROW_ITEM_WIDTH[variant]}`} />
+          <Card key={i} className={`shrink-0 ${ROW_ITEM_WIDTH[shape]}`} />
         ))}
       </div>
     </div>
@@ -26,17 +26,15 @@ function RowSkeleton({ variant }: { variant: "cover" | "video" }) {
 export default function Loading() {
   return (
     <div role="status" aria-label={messages.a11y.loading}>
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-10 pb-12 sm:flex-row sm:items-end md:gap-10 md:px-8 md:pt-16 md:pb-16">
-        <Skeleton className="aspect-[2/3] w-36 rounded-md motion-reduce:animate-none sm:w-48 md:w-60" />
-        <div className="flex-1">
-          <Skeleton className="h-10 w-3/4 motion-reduce:animate-none" />
-          <Skeleton className="mt-4 h-4 w-32 motion-reduce:animate-none" />
-          <Skeleton className="mt-4 h-16 w-full max-w-prose motion-reduce:animate-none" />
-        </div>
+      <div className="mx-auto flex h-[31rem] max-w-6xl flex-col justify-end px-4 pb-14 md:h-[30rem] md:justify-center md:px-8">
+        <Skeleton className="h-10 w-3/4 max-w-xl motion-reduce:animate-none" />
+        <Skeleton className="mt-4 h-4 w-32 motion-reduce:animate-none" />
+        <Skeleton className="mt-4 h-12 w-full max-w-xl motion-reduce:animate-none" />
+        <Skeleton className="mt-5 h-11 w-36 motion-reduce:animate-none" />
       </div>
       <div className="mx-auto max-w-6xl">
-        <RowSkeleton variant="cover" />
-        <RowSkeleton variant="video" />
+        <RowSkeleton shape="poster" />
+        <RowSkeleton shape="frame" />
       </div>
     </div>
   );

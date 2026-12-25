@@ -2,7 +2,7 @@ import { ChipLink } from "@/components/chip-link";
 import { TitleGrid } from "@/components/title-grid";
 import { listTitlesInput } from "@/lib/catalog-schemas";
 import { routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
 import { listGenres, listTitles } from "@/server/catalog/queries";
 

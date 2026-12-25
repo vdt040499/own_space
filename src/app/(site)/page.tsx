@@ -1,56 +1,67 @@
-import { ContentRow } from "@/components/content-row";
-import { ContinueRow } from "@/components/continue-row";
-import { FeaturedHero } from "@/components/featured-hero";
+import { FeaturedCarousel } from "@/components/featured-carousel";
+import { FeaturedSlide } from "@/components/featured-slide";
+import { FrameTrack, HomeRow, PosterMosaic } from "@/components/home-row";
+import { RecentRow } from "@/components/recent-row";
 import { toCardTitle } from "@/lib/card-title";
+import { hasContent, pickFeatured, withoutFeatured } from "@/lib/featured";
 import { routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
-import { getTitleBySlug, listTitles } from "@/server/catalog/queries";
+import { listNewest } from "@/server/catalog/queries";
 
-/** How many titles each home row shows. */
-const HOME_ROW_SIZE = 12;
+/** How many titles each home row asks for. */
+const HOME_ROW_SIZE = 15;
 
 export default async function HomePage() {
   await requireUser(routes.home);
 
   const [comics, videos] = await Promise.all([
-    listTitles({ type: "COMIC", limit: HOME_ROW_SIZE }),
-    listTitles({ type: "VIDEO", limit: HOME_ROW_SIZE }),
+    listNewest("COMIC", HOME_ROW_SIZE),
+    listNewest("VIDEO", HOME_ROW_SIZE),
   ]);
-  const newest = comics.items[0];
-  const featured = newest ? await getTitleBySlug(newest.slug) : null;
+  const featured = pickFeatured(comics.filter(hasContent), videos);
 
   return (
     <>
-      {featured ? (
-        <FeaturedHero
-          title={{
-            ...toCardTitle(featured),
-            description: featured.description,
-          }}
+      {featured.length > 0 ? (
+        <FeaturedCarousel
+          slides={featured.map((title, index) => ({
+            slug: title.slug,
+            name: title.name,
+            content: (
+              <FeaturedSlide
+                title={{
+                  ...toCardTitle(title),
+                  description: title.description,
+                }}
+                first={index === 0}
+              />
+            ),
+          }))}
         />
       ) : null}
       <div className="mx-auto max-w-6xl">
-        <ContinueRow />
-        <ContentRow
-          row={{
-            id: "new",
-            heading: messages.home.newUpdates,
-            items: comics.items.map(toCardTitle),
-            hideWhenEmpty: false,
-          }}
+        <RecentRow />
+        <HomeRow
+          id="new"
+          heading={messages.home.newComics}
           seeAllHref={routes.browseWith({ type: "COMIC" })}
-        />
-        <ContentRow
-          row={{
-            id: "videos",
-            heading: messages.home.newVideos,
-            items: videos.items.map(toCardTitle),
-            hideWhenEmpty: false,
-            variant: "video",
-          }}
+          isEmpty={comics.length === 0}
+        >
+          <PosterMosaic
+            items={withoutFeatured(comics, featured).map(toCardTitle)}
+          />
+        </HomeRow>
+        <HomeRow
+          id="videos"
+          heading={messages.home.newVideos}
           seeAllHref={routes.videos}
-        />
+          isEmpty={videos.length === 0}
+        >
+          <FrameTrack
+            items={withoutFeatured(videos, featured).map(toCardTitle)}
+          />
+        </HomeRow>
       </div>
     </>
   );

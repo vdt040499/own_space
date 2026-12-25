@@ -58,7 +58,7 @@ The app's deletes leave hidden versions behind, and abandoned uploads leave orig
 
 Never set "uploading to hiding" on the public bucket: it would remove published pages.
 
-A chapter that failed processing keeps its originals for "Thử lại". After 7 days they are gone, and the chapter needs a fresh upload.
+A chapter that failed processing keeps its originals for "Try again". After 7 days they are gone, and the chapter needs a fresh upload.
 
 ## 5. Environment variables
 
@@ -100,7 +100,7 @@ Uses real storage, which Backblaze may bill.
 2. Log in as `ADMIN` and upload, process and publish a 30-page chapter.
 3. Check that the private bucket has no `uploads/` files left for that chapter, that page images load from `NEXT_PUBLIC_CDN_URL`, and that the reader shows every page.
 
-4. Check a missing file: stop the server while a chapter is processing, delete one of its `uploads/` files in the console, start again and press "Thử lại". The message should say the upload is missing. If it says storage could not be reached, add `listFiles` to the app key.
+4. Check a missing file: stop the server while a chapter is processing, delete one of its `uploads/` files in the console, start again and press "Try again". The message should say the upload is missing. If it says storage could not be reached, add `listFiles` to the app key.
 
 A CORS error in the browser console during upload means step 3 is missing this origin.
 
@@ -131,7 +131,7 @@ Without caps, B2 charges have no upper limit. From [Backblaze's caps documentati
 - Caps are **daily dollar amounts** for storage, downloads, and Class A, B and C transactions. Class D transactions cannot be capped.
 - Alerts arrive by email at 75% and 100% of each cap.
 - Caps are set only in the web console: **B2 Cloud Storage → Caps & Alerts → Edit Caps**. Changes can take up to 10 minutes.
-- A request over a cap fails with HTTP 403. For this site that means **page images stop loading until the next day**; the reader shows its "Thử lại" button.
+- A request over a cap fails with HTTP 403. For this site that means **page images stop loading until the next day**; the reader shows its "Try again" button.
 
 Set every cap a few times above normal use, so a real spike sends an email well before anything stops. Look at **Reports** after the first weeks and adjust. Values chosen on 2026-12-24:
 

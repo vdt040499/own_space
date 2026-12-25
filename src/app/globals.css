@@ -27,6 +27,7 @@
   --accent: #1e1e27;
   --accent-foreground: #f2efe8;
   --destructive: #ff6b5e;
+  --success: #6fcf8e;
   --border: #2a2a35;
   --input: #2a2a35;
   --ring: #f5b544;
@@ -49,6 +50,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

@@ -5,16 +5,27 @@ import { cn } from "@/lib/utils";
 type TitleCoverProps = {
   title: { slug: string; name: string; coverKey: string | null };
   ratio: "2:3" | "16:9";
+  /** True when the name is already in the text beside it, or for a backdrop. */
+  decorative?: boolean;
+  /** True for the picture that is on screen first. */
+  priority?: boolean;
   className?: string;
 };
 
 /** The uploaded cover when there is one, otherwise the generated placeholder. */
-export function TitleCover({ title, ratio, className }: TitleCoverProps) {
+export function TitleCover({
+  title,
+  ratio,
+  decorative = false,
+  priority = false,
+  className,
+}: TitleCoverProps) {
   if (!title.coverKey) {
     return (
       <PlaceholderCover
         seed={title.slug}
-        label={title.name}
+        name={title.name}
+        decorative={decorative}
         ratio={ratio}
         className={className}
       />
@@ -26,8 +37,9 @@ export function TitleCover({ title, ratio, className }: TitleCoverProps) {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={imageUrl(title.coverKey)}
-      alt={title.name}
-      loading="lazy"
+      alt={decorative ? "" : title.name}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : undefined}
       decoding="async"
       className={cn("size-full object-cover", className)}
     />

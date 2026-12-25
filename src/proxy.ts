@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAdminPath, routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { SESSION_COOKIE } from "@/server/auth/config";
 import { findSessionUser } from "@/server/auth/session";
 import { clientIp } from "@/server/http/client-ip";

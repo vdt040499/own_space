@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { imageUrl } from "@/lib/image-url";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 type ReaderPageImageProps = {
   /** 0-based index in the chapter; the preload observer reads it. */

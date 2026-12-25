@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 
 const LONG = "/titles/the-last-lighthouse-keeper/chapters/12";
 const LONG_PAGES = 60;
@@ -182,7 +182,7 @@ test("progress is saved and resumes at the same page", async ({ page }) => {
 
   await page.goto("/");
   const resume = page
-    .getByRole("region", { name: messages.home.continueReading })
+    .getByRole("region", { name: messages.home.recentlyViewed })
     .getByRole("link", { name: /Lantern Street/ });
   await expect(resume).toBeVisible();
   const href = await resume.getAttribute("href");
