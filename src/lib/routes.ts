@@ -60,6 +60,7 @@ export const routes = {
   videos: "/videos",
   albums: "/albums",
   terms: "/terms",
+  account: "/account",
   /** JSON: the current cards of the given titles. */
   recentTitles: (slugs: readonly string[]): string =>
     `/api/recent-titles?${new URLSearchParams(

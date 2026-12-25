@@ -122,6 +122,20 @@ export const messages = {
     rateLimited: "Too many attempts. Wait 15 minutes, then try again.",
     logout: "Log out",
   },
+  account: {
+    title: "Account",
+    changePassword: "Change password",
+    currentPassword: "Current password",
+    newPassword: "New password",
+    hint: "12 characters or more. Saving logs out your other devices.",
+    save: "Save",
+    saving: "Saving",
+    saved: "Password changed. Your other devices were logged out.",
+    wrongPassword: "The current password is incorrect.",
+    tooShort: "Use 12 characters or more.",
+    shared:
+      "Several friends use this account, so only the owner can change its password.",
+  },
   rateLimited: "Too many requests. Wait a few minutes, then try again.",
   terms: {
     link: "Terms and contact",
@@ -129,7 +143,7 @@ export const messages = {
     paragraphs: [
       "Own Space is a private site. The comics, videos and photos here are the owner's work, shared only with invited friends.",
       "Please do not share the account, download the content or repost it elsewhere.",
-      "The site does not collect personal data. Reading and watching progress is kept only in your browser.",
+      "The site stores your name, your email address and what you opened, so you can continue on another device. The owner's pages show when you were last active, not what you opened.",
     ],
     contact: "Contact:",
   },

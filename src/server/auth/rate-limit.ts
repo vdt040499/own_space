@@ -43,3 +43,5 @@ export function createLoginLimiter(
 
 export const loginLimiter = createLoginLimiter();
 export const emailLoginLimiter = createLoginLimiter(LOGIN_EMAIL_LIMIT);
+/** Wrong current passwords on the Account page, per user. */
+export const passwordLimiter = createLoginLimiter();

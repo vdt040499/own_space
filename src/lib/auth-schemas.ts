@@ -28,6 +28,12 @@ export const userUpsertInput = z.object({
 });
 export type UserUpsertInput = z.infer<typeof userUpsertInput>;
 
+/** The change-password form on the Account page. */
+export const changePasswordInput = z.object({
+  currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  newPassword: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+});
+
 /** "Add a friend" on the People page. The server makes the password. */
 export const personInput = userUpsertInput.pick({ name: true, email: true });
 export type PersonInput = z.infer<typeof personInput>;
