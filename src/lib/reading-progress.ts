@@ -1,12 +1,14 @@
+import { TITLE_TYPES, type TitleTypeValue } from "./title-type";
+
 /** Where the reader stopped in a title. Kept in the browser only. */
 export type ProgressEntry = {
   titleName: string;
-  type: "COMIC" | "VIDEO";
-  /** A video has no chapters: both numbers are then 1. */
+  type: TitleTypeValue;
+  /** Only a comic has chapters: for other types both numbers are 1. */
   chapterNumber: number;
   /** 1-based page position. */
   page: number;
-  /** Pages in that chapter. Missing for a video and in older entries. */
+  /** Pages in that chapter. Only for comics, and missing in older entries. */
   pageCount?: number;
   /** Milliseconds since epoch. */
   updatedAt: number;
@@ -24,7 +26,7 @@ const isEntry = (value: unknown): value is ProgressEntry => {
     typeof n === "number" && Number.isFinite(n) && n > 0;
   return (
     typeof v.titleName === "string" &&
-    (v.type === "COMIC" || v.type === "VIDEO") &&
+    TITLE_TYPES.some((type) => type === v.type) &&
     positive(v.chapterNumber) &&
     positive(v.page) &&
     (v.pageCount === undefined || positive(v.pageCount)) &&
@@ -84,8 +86,8 @@ export function recentProgress(
 /**
  * How far into the chapter the reader is, as a whole percent from 1 to 100.
  *
- * @returns `null` when it is not known: a video, or an entry saved before page
- *   counts were kept.
+ * @returns `null` when it is not known: a title without chapters, or an entry
+ *   saved before page counts were kept.
  */
 export function chapterPercent(
   entry: Pick<ProgressEntry, "page" | "pageCount">,

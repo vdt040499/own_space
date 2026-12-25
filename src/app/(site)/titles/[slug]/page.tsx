@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { ZodError } from "zod";
+import { AlbumDetails } from "@/components/album-details";
 import { ChapterList } from "@/components/chapter-list";
 import { FreshBadge } from "@/components/fresh-badge";
 import { ResumeButton } from "@/components/resume-button";
@@ -28,6 +29,7 @@ export default async function TitlePage({
   if (title.type === "VIDEO") {
     return <VideoDetails title={title} similar={await similarVideos(title)} />;
   }
+  if (title.type === "ALBUM") return <AlbumDetails title={title} />;
 
   return (
     <article>

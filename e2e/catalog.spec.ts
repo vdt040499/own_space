@@ -44,7 +44,7 @@ test("browse paginates", async ({ page }) => {
   await page.goto("/browse");
   const firstName = await page.locator("[data-card-name]").first().innerText();
   const next = page.getByRole("link", { name: messages.browse.nextPage });
-  // 15 published titles fit in one page of 24, so there is no next page.
+  // 18 published titles fit in one page of 24, so there is no next page.
   await expect(next).toHaveCount(0);
   expect(firstName.length).toBeGreaterThan(0);
 });

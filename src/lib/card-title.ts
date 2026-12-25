@@ -1,24 +1,30 @@
 import type { TitleSummary } from "./catalog-schemas";
 import { formatDuration } from "./format-duration";
 import type { Freshness } from "./freshness";
+import type { TitleTypeValue } from "./title-type";
 
 /** The fields a card needs. */
 export type CardTitle = {
   slug: string;
   name: string;
-  type: "COMIC" | "VIDEO";
+  type: TitleTypeValue;
   coverKey: string | null;
+  /** Photos beside an album's cover. */
+  previewKeys: string[];
   genres: string[];
   /** Latest published chapter of a comic. */
   latestNumber: number | null;
   /** Length of a video. */
   durationSec: number | null;
+  /** Photos in an album. */
+  photoCount: number | null;
   fresh: Freshness;
 };
 
 /**
  * The card shape for a list. Only comics: 2:3 posters. As soon as there is a
- * video, every card is a 16:9 frame, so one list never mixes two shapes.
+ * video or an album, every card is a 16:9 frame, so one list never mixes two
+ * shapes.
  */
 export function listShape(
   items: readonly Pick<CardTitle, "type">[],
@@ -33,9 +39,11 @@ export function toCardTitle(t: TitleSummary): CardTitle {
     name: t.name,
     type: t.type,
     coverKey: t.coverKey,
+    previewKeys: t.previewKeys,
     genres: t.genres,
     latestNumber: t.latestNumber,
     durationSec: t.durationSec,
+    photoCount: t.photoCount,
     fresh: t.fresh,
   };
 }

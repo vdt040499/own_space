@@ -9,7 +9,7 @@ export const ROW_MIN_WITHOUT_FEATURED = 6;
 export function hasContent(
   title: Pick<TitleSummary, "type" | "latestNumber">,
 ): boolean {
-  return title.type === "VIDEO" || title.latestNumber !== null;
+  return title.type !== "COMIC" || title.latestNumber !== null;
 }
 
 /**

@@ -15,6 +15,7 @@ enum Role {
 enum TitleType {
   COMIC
   VIDEO
+  ALBUM
 }
 
 /// DRAFT -> PROCESSING -> READY -> PUBLISHED, or FAILED (see `error`).
@@ -61,7 +62,8 @@ model Title {
   name        String
   slug        String        @unique
   description String        @default("")
-  /// Object key in the public bucket, never a URL.
+  /// Object key in the public bucket, never a URL. An album has the thumbKey
+  /// of the chosen photo here, or null for its first photo.
   coverKey    String?
   ageRating   AgeRating?
   rightsNote  String?
@@ -76,6 +78,7 @@ model Title {
   genres   TitleGenre[]
   chapters Chapter[]
   video    Video?
+  photos   Photo[]
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -159,4 +162,31 @@ model Video {
   updatedAt    DateTime      @updatedAt
 
   title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
+}
+
+/// One photo of an ALBUM title. Whether the album is public is the title's
+/// status; `status` here only describes this file: PROCESSING, READY or FAILED
+/// (database CHECK). A READY photo has both keys and its size (database CHECK).
+model Photo {
+  id        String        @id @default(cuid())
+  titleId   String
+  /// Order inside the album. May have gaps after a delete.
+  position  Int
+  status    ContentStatus @default(PROCESSING)
+  /// JSON { code } when status is FAILED (see src/lib/processing-error.ts).
+  error     String?
+  /// Private-bucket key of the original. Kept after a failure for a retry.
+  sourceKey String?       @unique
+  /// Public-bucket keys, never URLs: the large file and the small one.
+  imageKey  String?
+  thumbKey  String?
+  /// Size of the large file, so the page can reserve space.
+  width     Int?
+  height    Int?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@index([titleId, position])
 }

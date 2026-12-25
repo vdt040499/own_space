@@ -42,9 +42,11 @@ function savedCard(slug: string, entry: ProgressEntry): CardTitle {
     name: entry.titleName,
     type: entry.type,
     coverKey: null,
+    previewKeys: [],
     genres: [],
     latestNumber: null,
     durationSec: null,
+    photoCount: null,
     fresh: null,
   };
 }
@@ -58,7 +60,7 @@ async function fetchCards(slugs: string[], signal: AbortSignal) {
 }
 
 /**
- * The comics and videos this browser opened last, newest first. The history is
+ * The titles this browser opened last, newest first. The history is
  * in localStorage; names and covers come from the server, so they are current
  * and a title that was unpublished drops out. Hidden when there is nothing.
  */
@@ -103,7 +105,7 @@ export function RecentRow() {
           >
             {card === null ? (
               <FrameCardSkeleton />
-            ) : card.type === "VIDEO" ? (
+            ) : card.type !== "COMIC" ? (
               <FrameCard title={card} showType />
             ) : (
               <FrameCard

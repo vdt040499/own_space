@@ -6,7 +6,10 @@ export type AdminErrorCode =
   | "wrong_status"
   | "publish_requirements"
   | "video_publish_requirements"
+  | "album_publish_requirements"
+  | "last_photo"
   | "too_many"
+  | "too_many_photos"
   | "storage";
 
 /** What every admin server action returns. Failures are values, not exceptions. */

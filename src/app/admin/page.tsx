@@ -12,11 +12,13 @@ import {
   LIBRARY_FILTERS,
   libraryFilterInput,
 } from "@/lib/admin-library";
+import { cardArt } from "@/lib/album-art";
 import { countLabel } from "@/lib/count-label";
 import { formatDuration } from "@/lib/format-duration";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
 import { listAttentionChapters } from "@/server/admin/chapters";
+import { listAttentionAlbums } from "@/server/admin/photos";
 import { listAdminTitles } from "@/server/admin/titles";
 import { listAttentionVideos } from "@/server/admin/videos";
 import { requireAdmin } from "@/server/auth/require";
@@ -24,15 +26,16 @@ import { db } from "@/server/db/client";
 
 type AdminTitle = Awaited<ReturnType<typeof listAdminTitles>>[number];
 
-/** "Comic · 12 chapters" or "Video · 1:05". */
+/** "Comic · 12 chapters", "Video · 1:05" or "Album · 24 photos". */
 function describe(title: AdminTitle): string {
-  if (title.type === "COMIC") {
-    return `${messages.card.comic} · ${countLabel(title._count.chapters, messages.title.chapterCount)}`;
-  }
+  const { chapters, photos } = title._count;
   const duration = title.video?.durationSec;
-  return duration
-    ? `${messages.card.video} · ${formatDuration(duration)}`
-    : messages.card.video;
+  const size = {
+    COMIC: countLabel(chapters, messages.title.chapterCount),
+    VIDEO: duration ? formatDuration(duration) : null,
+    ALBUM: countLabel(photos, messages.title.photoCount),
+  }[title.type];
+  return [messages.card.type[title.type], size].filter(Boolean).join(" · ");
 }
 
 export default async function AdminHomePage({
@@ -40,10 +43,11 @@ export default async function AdminHomePage({
 }: PageProps<"/admin">) {
   await requireAdmin();
   const show = libraryFilterInput.parse((await searchParams).show);
-  const [titles, chapters, videos] = await Promise.all([
+  const [titles, chapters, videos, albums] = await Promise.all([
     listAdminTitles(db),
     listAttentionChapters(db),
     listAttentionVideos(db),
+    listAttentionAlbums(db),
   ]);
   const attention = [
     ...chapters.map((c) => ({
@@ -58,6 +62,17 @@ export default async function AdminHomePage({
       href: routes.admin.title(v.titleId),
       text: v.title.name,
     })),
+    ...albums.map(({ id, name, status, count }) => ({
+      id,
+      status,
+      href: routes.admin.title(id),
+      text: `${name} · ${countLabel(
+        count,
+        status === "FAILED"
+          ? messages.admin.photos.failedCount
+          : messages.admin.photos.processingCount,
+      )}`,
+    })),
   ];
   const unpublished = filterLibrary(titles, "unpublished").length;
   const stats = [
@@ -68,6 +83,10 @@ export default async function AdminHomePage({
     {
       label: messages.admin.stats.videos,
       value: filterLibrary(titles, "videos").length,
+    },
+    {
+      label: messages.admin.stats.albums,
+      value: filterLibrary(titles, "albums").length,
     },
     {
       label: messages.admin.stats.published,
@@ -94,10 +113,14 @@ export default async function AdminHomePage({
 
       <dl
         aria-label={messages.admin.stats.heading}
-        className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4"
+        // Five numbers: three over two on a phone, one line from 768 px.
+        className="grid grid-cols-6 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-5"
       >
         {stats.map(({ label, value }) => (
-          <div key={label} className="flex flex-col-reverse bg-card px-4 py-3">
+          <div
+            key={label}
+            className="col-span-2 flex flex-col-reverse bg-card px-4 py-3 nth-[n+4]:col-span-3 md:col-span-1 md:nth-[n+4]:col-span-1"
+          >
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
           </div>
@@ -159,7 +182,7 @@ export default async function AdminHomePage({
                   className="flex items-center gap-3 p-3 -outline-offset-2 hover:bg-muted sm:gap-4"
                 >
                   <span className="relative block aspect-video w-18 shrink-0 overflow-hidden rounded-sm bg-muted sm:w-28">
-                    <FrameArt title={title} />
+                    <FrameArt title={{ ...title, ...cardArt(title) }} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 font-medium sm:line-clamp-1">

@@ -10,12 +10,10 @@ import {
   MAX_PAGES_PER_CHAPTER,
   MAX_UPLOADS_PER_REQUEST,
 } from "@/lib/image-limits";
+import type { UploadTicket } from "@/lib/upload-client";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
-import {
-  UPLOAD_EXTENSIONS,
-  isUploadKeyFor,
-  newUploadKey,
-} from "@/server/storage/keys";
+import { isUploadKeyFor, newUploadKey } from "@/server/storage/keys";
+import { signUploads } from "@/server/storage/sign-uploads";
 import type { StorageService } from "@/server/storage/types";
 import { isNotFound, isUniqueViolation } from "./genres";
 
@@ -134,11 +132,7 @@ export async function requestPageUploads(
   input: PageUploadRequest,
   db: PrismaClient,
   storage: StorageService,
-): Promise<
-  ActionResult<{
-    uploads: { key: string; url: string; headers: Record<string, string> }[];
-  }>
-> {
+): Promise<ActionResult<{ uploads: UploadTicket[] }>> {
   if (input.files.length < 1 || input.files.length > MAX_UPLOADS_PER_REQUEST) {
     return { ok: false, error: "invalid", fieldErrors: { files: "invalid" } };
   }
@@ -151,12 +145,10 @@ export async function requestPageUploads(
     return { ok: false, error: "wrong_status" };
   }
 
-  const uploads = await Promise.all(
-    input.files.map(async (file) => {
-      const key = newUploadKey(input.chapterId, UPLOAD_EXTENSIONS[file.type]);
-      const signed = await storage.createUploadUrl(key, file.type);
-      return { key, url: signed.url, headers: signed.headers };
-    }),
+  const uploads = await signUploads(
+    input.files,
+    (ext) => newUploadKey(input.chapterId, ext),
+    storage,
   );
   return { ok: true, data: { uploads } };
 }

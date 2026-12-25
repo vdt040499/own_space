@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import { newCoverUploadKey } from "@/server/storage/keys";
@@ -296,5 +296,105 @@ describe("updateTitle keeps published content valid", () => {
     expect(await updateTitle(id, { ...base, type: "VIDEO" }, db)).toMatchObject(
       { ok: false, error: "conflict" },
     );
+  });
+});
+
+describe("an album", () => {
+  const complete = {
+    type: "ALBUM" as const,
+    ageRating: "ALL" as const,
+    rightsNote: "Original work by the owner",
+  };
+  const addPhoto = (titleId: string, data: object = {}) =>
+    db.photo.create({
+      data: {
+        titleId,
+        position: 1,
+        status: "READY",
+        imageKey: "albums/x/large.webp",
+        thumbKey: "albums/x/thumb.webp",
+        width: 3,
+        height: 2,
+        ...data,
+      },
+    });
+
+  it("has no video row and no category", async () => {
+    const { id } = await makeTitle(complete);
+    expect(
+      await db.title.findUniqueOrThrow({
+        where: { id },
+        include: { video: true },
+      }),
+    ).toMatchObject({ type: "ALBUM", video: null, categoryId: null });
+    await db.category.create({ data: { name: "Vlog", slug: "vlog" } });
+    expect(
+      await updateTitle(id, { ...base, ...complete, categorySlug: "vlog" }, db),
+    ).toMatchObject({ ok: false, error: "invalid" });
+  });
+
+  it("is published only with a processed photo, a rating and a rights note", async () => {
+    const { id } = await makeTitle(complete);
+    const publish = () => setTitlePublished(id, true, db);
+    const refused = { ok: false, error: "album_publish_requirements" };
+    expect(await publish()).toEqual(refused);
+
+    const photo = await addPhoto(id, { status: "PROCESSING" });
+    expect(await publish()).toEqual(refused);
+
+    await db.photo.update({
+      where: { id: photo.id },
+      data: { status: "READY" },
+    });
+    await db.title.update({ where: { id }, data: { ageRating: null } });
+    expect(await publish()).toEqual(refused);
+
+    await db.title.update({ where: { id }, data: { ageRating: "ALL" } });
+    expect((await publish()).ok).toBe(true);
+  });
+
+  it("is deleted with its photos and their files", async () => {
+    const { id } = await makeTitle(complete);
+    const files = ["albums/x/large.webp", "albums/x/thumb.webp"];
+    for (const key of files) {
+      await storage.put("public", key, Buffer.from("x"), "image/webp");
+    }
+    await storage.put("private", "uploads/o", Buffer.from("x"), "image/jpeg");
+    await addPhoto(id);
+    await db.photo.create({
+      data: {
+        titleId: id,
+        position: 2,
+        status: "FAILED",
+        sourceKey: "uploads/o",
+      },
+    });
+    expect(await deleteTitle(id, db, storage, fakeVideo().service)).toEqual({
+      ok: true,
+      data: null,
+    });
+    expect(await db.photo.count()).toBe(0);
+    // The files go in the background.
+    await vi.waitFor(async () => {
+      for (const key of files) {
+        expect(await storage.head("public", key)).toBeNull();
+      }
+      expect(await storage.head("private", "uploads/o")).toBeNull();
+    });
+  });
+
+  it("does not take an uploaded cover: its cover is one of its photos", async () => {
+    const { id } = await makeTitle(complete);
+    const key = newCoverUploadKey(id, "png");
+    await storage.put(
+      "private",
+      key,
+      await makeImage({ width: 20, height: 30 }),
+      "image/png",
+    );
+    expect(await setCover(id, key, db, storage)).toEqual({
+      ok: false,
+      error: "not_found",
+    });
   });
 });

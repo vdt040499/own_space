@@ -2,6 +2,7 @@ import { ChipLink } from "@/components/chip-link";
 import { TitleGrid } from "@/components/title-grid";
 import { listTitlesInput } from "@/lib/catalog-schemas";
 import { routes } from "@/lib/routes";
+import { firstParam } from "@/lib/search-params";
 import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
 import {
@@ -10,17 +11,14 @@ import {
   listTitles,
 } from "@/server/catalog/queries";
 
-const first = (value: string | string[] | undefined) =>
-  Array.isArray(value) ? value[0] : value;
-
 export default async function VideosPage({
   searchParams,
 }: PageProps<"/videos">) {
   const raw = await searchParams;
   const asked = {
-    category: first(raw.category),
-    tag: first(raw.tag),
-    cursor: first(raw.cursor),
+    category: firstParam(raw.category),
+    tag: firstParam(raw.tag),
+    cursor: firstParam(raw.cursor),
   };
   await requireUser(routes.videosWith(asked));
 

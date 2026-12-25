@@ -1,12 +1,13 @@
 /** All user-facing text. The site is English only. */
 export const messages = {
   siteName: "Own Space",
-  siteDescription: "Comics and videos by Own Space",
+  siteDescription: "Comics, videos and photo albums by Own Space",
   nav: {
     home: "Home",
     browse: "Browse",
     search: "Search",
     videos: "Videos",
+    albums: "Albums",
   },
   home: {
     featured: "Featured",
@@ -15,6 +16,7 @@ export const messages = {
     recentlyViewed: "Recently viewed",
     newComics: "New comics",
     newVideos: "New videos",
+    newAlbums: "New albums",
     seeAll: "See all",
     emptyRow: "Nothing here yet.",
     previousSlide: "Previous title",
@@ -22,8 +24,11 @@ export const messages = {
     showSlide: "Show",
   },
   card: {
-    comic: "Comic",
-    video: "Video",
+    type: {
+      COMIC: "Comic",
+      VIDEO: "Video",
+      ALBUM: "Album",
+    },
     page: "Page",
     fresh: {
       TITLE: "New",
@@ -36,15 +41,16 @@ export const messages = {
     typeAll: "All",
     typeComic: "Comics",
     typeVideo: "Videos",
+    typeAlbum: "Albums",
     genre: "Genre",
     nextPage: "Next page",
     empty: "No titles match these filters.",
   },
   search: {
     title: "Search",
-    label: "Comic or video name",
+    label: "Comic, video or album name",
     submit: "Search",
-    prompt: "Type the name of a comic or video.",
+    prompt: "Type the name of a comic, video or album.",
     noResults: "No titles match your search.",
   },
   titleDetail: {
@@ -81,6 +87,20 @@ export const messages = {
     tags: "Genres",
     similar: "Similar videos",
   },
+  album: {
+    genres: "Genres",
+    photos: "Photos",
+    photo: "Photo",
+    viewer: {
+      previous: "Previous photo",
+      next: "Next photo",
+      close: "Close",
+      zoomIn: "Zoom in",
+      zoomOut: "Zoom out",
+      /** {index} and {total} are filled in by the viewer. */
+      position: "Photo {index} of {total}",
+    },
+  },
   notFound: {
     title: "This page could not be found.",
     back: "Go to the home page",
@@ -88,6 +108,7 @@ export const messages = {
   title: {
     chapter: "Chapter",
     chapterCount: { one: "chapter", many: "chapters" },
+    photoCount: { one: "photo", many: "photos" },
   },
   auth: {
     title: "Log in",
@@ -104,7 +125,7 @@ export const messages = {
     link: "Terms and contact",
     title: "Terms and contact",
     paragraphs: [
-      "Own Space is a private site. The comics and videos here are the owner's work, shared only with invited friends.",
+      "Own Space is a private site. The comics, videos and photos here are the owner's work, shared only with invited friends.",
       "Please do not share the account, download the content or repost it elsewhere.",
       "The site does not collect personal data. Reading and watching progress is kept only in your browser.",
     ],
@@ -130,7 +151,7 @@ export const messages = {
     delete: "Delete",
     deleting: "Deleting",
     confirmDelete: "Delete this item? This cannot be undone.",
-    emptyTitles: "No comics or videos yet.",
+    emptyTitles: "No comics, videos or albums yet.",
     emptyFilter: "No titles match this filter.",
     viewTitle: "View on site",
     filter: {
@@ -138,19 +159,19 @@ export const messages = {
       all: "All",
       comics: "Comics",
       videos: "Videos",
+      albums: "Albums",
       unpublished: "Not published",
     },
     stats: {
       heading: "Overview",
       comics: "Comics",
       videos: "Videos",
+      albums: "Albums",
       published: "Published",
       unpublished: "Not published",
     },
     fields: {
       type: "Type",
-      typeComic: "Comic",
-      typeVideo: "Video",
       name: "Name",
       slug: "Link name (leave empty to create it from the name)",
       description: "Description",
@@ -181,6 +202,7 @@ export const messages = {
       ageRating: "Age rating",
       category: "Category",
       file: "Processed video file",
+      photos: "At least one processed photo",
     },
     cover: {
       title: "Cover",
@@ -271,6 +293,33 @@ export const messages = {
       rejected: "Skipped files of the wrong type or over 30 MB:",
       tooMany: "A chapter can have up to 300 images. Remove some.",
     },
+    photos: {
+      heading: "Photos",
+      choose: "Choose photos",
+      hint: "JPEG, PNG or WebP, up to 30 MB each. You can pick many at once. iPhone HEIC photos must be saved as JPEG first.",
+      uploading: "Uploading",
+      uploadFailed: "did not upload.",
+      retryUploads: "Upload again",
+      dismissUploads: "Skip them",
+      orderHint:
+        "Drag the photos or use the arrow buttons to change their order.",
+      list: "Photos in the album",
+      empty: "No photos yet.",
+      cover: "Cover",
+      useAsCover: "Use as cover",
+      moveEarlier: "Move earlier",
+      moveLater: "Move later",
+      delete: "Delete",
+      confirmDelete: "Delete this photo? This cannot be undone.",
+      retry: "Try again",
+      processing: "Processing",
+      processingNote:
+        "Processing the photos. This page updates by itself, and you can leave it.",
+      failedCount: { one: "photo failed", many: "photos failed" },
+      processingCount: { one: "photo processing", many: "photos processing" },
+      deletedWithAlbum:
+        "will be deleted with this album. This cannot be undone.",
+    },
     processingErrors: {
       missing_upload: "An uploaded file is missing. Upload it again.",
       too_large: "The file is too large (30 MB maximum).",
@@ -292,6 +341,11 @@ export const messages = {
         "Add a rights note and an age rating before publishing.",
       video_publish_requirements:
         "A video needs a category, a rights note, an age rating and a processed file.",
+      album_publish_requirements:
+        "An album needs a rights note, an age rating and at least one processed photo.",
+      last_photo:
+        "A published album needs at least one photo. Unpublish it first.",
+      too_many_photos: "An album can have up to 300 photos.",
       too_many: "Too many items at once.",
       storage: "Storage could not be reached. Try again later.",
       unexpected: "Something went wrong. Please try again.",

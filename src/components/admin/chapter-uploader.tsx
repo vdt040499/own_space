@@ -5,38 +5,20 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
-import { uploadFileInfo } from "@/lib/admin-schemas";
-import {
-  MAX_PAGES_PER_CHAPTER,
-  MAX_UPLOADS_PER_REQUEST,
-  UPLOAD_CONCURRENCY,
-} from "@/lib/image-limits";
-import { moveItem, naturalSortFiles } from "@/lib/page-order";
-import { runQueue, uploadFile } from "@/lib/upload-client";
+import { MAX_PAGES_PER_CHAPTER } from "@/lib/image-limits";
+import { moveItem } from "@/lib/page-order";
+import type { UploadTicket } from "@/lib/upload-client";
 import { messages } from "@/messages/en";
 import { Panel } from "./panel";
+import { useImageUploads } from "./use-image-uploads";
 import { ERROR_CLASS, FILE_INPUT_CLASS } from "@/components/form-styles";
 
-type RequestUploads = (input: unknown) => Promise<
-  ActionResult<{
-    uploads: { key: string; url: string; headers: Record<string, string> }[];
-  }>
->;
+type RequestUploads = (
+  input: unknown,
+) => Promise<ActionResult<{ uploads: UploadTicket[] }>>;
 type StartProcessing = (input: unknown) => Promise<ActionResult<null>>;
 
-type Item = { id: string; file: File } & (
-  | { status: "queued" | "failed" }
-  | { status: "uploading"; percent: number }
-  | { status: "uploaded"; key: string }
-);
-
 const text = messages.admin.uploader;
-
-const fileInfo = (file: File) => ({
-  name: file.name,
-  size: file.size,
-  type: file.type,
-});
 
 /** A preview of a picked file. The object URL lives as long as the effect. */
 function Thumbnail({ file }: { file: File }) {
@@ -68,66 +50,12 @@ export function ChapterUploader({
   startProcessing: StartProcessing;
 }) {
   const router = useRouter();
-  const [items, setItems] = useState<Item[]>([]);
-  const [rejected, setRejected] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { items, setItems, rejected, error, setError, busy, pick, retry } =
+    useImageUploads({
+      sign: (files) => requestUploads({ chapterId, files }),
+    });
   const [starting, setStarting] = useState(false);
   const dragged = useRef<number | null>(null);
-
-  const patch = (id: string, next: Item) =>
-    setItems((current) => current.map((i) => (i.id === id ? next : i)));
-
-  /**
-   * Signs and uploads one batch at a time, so a signed URL is never older than
-   * the batch it belongs to. A retry signs again for the same reason.
-   */
-  async function upload(targets: Item[]) {
-    setError(null);
-    for (let at = 0; at < targets.length; at += MAX_UPLOADS_PER_REQUEST) {
-      const batch = targets.slice(at, at + MAX_UPLOADS_PER_REQUEST);
-      const signed = await requestUploads({
-        chapterId,
-        files: batch.map(({ file }) => fileInfo(file)),
-      }).catch(() => null);
-      if (!signed?.ok) {
-        setError(messages.admin.errors[signed?.error ?? "unexpected"]);
-        batch.forEach(({ id, file }) =>
-          patch(id, { id, file, status: "failed" }),
-        );
-        continue;
-      }
-      const tasks = batch.map(({ id, file }, index) => async () => {
-        const { key, url, headers } = signed.data.uploads[index]!;
-        patch(id, { id, file, status: "uploading", percent: 0 });
-        await uploadFile(url, headers, file, (percent) =>
-          patch(id, { id, file, status: "uploading", percent }),
-        );
-        patch(id, { id, file, status: "uploaded", key });
-      });
-      const { failed } = await runQueue(tasks, UPLOAD_CONCURRENCY);
-      for (const index of failed) {
-        const { id, file } = batch[index]!;
-        patch(id, { id, file, status: "failed" });
-      }
-    }
-  }
-
-  function onPick(files: File[]) {
-    const accepted: File[] = [];
-    const refused: string[] = [];
-    for (const file of naturalSortFiles(files)) {
-      if (uploadFileInfo.safeParse(fileInfo(file)).success) accepted.push(file);
-      else refused.push(file.name);
-    }
-    setRejected(refused);
-    const added: Item[] = accepted.map((file) => ({
-      id: crypto.randomUUID(),
-      file,
-      status: "queued",
-    }));
-    setItems((current) => [...current, ...added]);
-    void upload(added);
-  }
 
   async function onProcess() {
     const keys = items.flatMap((i) => (i.status === "uploaded" ? [i.key] : []));
@@ -146,9 +74,6 @@ export function ChapterUploader({
   const move = (from: number, to: number) =>
     setItems((current) => moveItem(current, from, to));
 
-  const busy = items.some(
-    (i) => i.status === "queued" || i.status === "uploading",
-  );
   const tooMany = items.length > MAX_PAGES_PER_CHAPTER;
   const ready =
     items.length > 0 && !tooMany && items.every((i) => i.status === "uploaded");
@@ -168,7 +93,7 @@ export function ChapterUploader({
           onChange={(event) => {
             const files = Array.from(event.target.files ?? []);
             event.target.value = "";
-            if (files.length > 0) onPick(files);
+            if (files.length > 0) pick(files);
           }}
         />
       </label>
@@ -223,14 +148,7 @@ export function ChapterUploader({
                   type="button"
                   variant="outline"
                   size="lg"
-                  onClick={() => {
-                    patch(item.id, {
-                      id: item.id,
-                      file: item.file,
-                      status: "queued",
-                    });
-                    void upload([item]);
-                  }}
+                  onClick={() => retry([item])}
                 >
                   {text.retry}
                 </Button>

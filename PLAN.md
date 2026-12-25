@@ -4,12 +4,13 @@ Full design: `docs/superpowers/specs/2026-12-22-comic-video-site-design.md` (app
 
 ## 1. Scope
 
-A private site for the owner's own comics and videos, read by a few friends.
+A private site for the owner's own comics, videos and photo albums, read by a few friends.
 
 **Version 1 includes**
 - Reader side (behind login): home, browse, search, comic details, chapter reader, video details, video playback
 - Access: one `ADMIN` account (owner) and one shared `READER` account for friends
 - Admin: manage titles, upload chapters and videos, publish and unpublish
+- Photo albums (added on 2026-12-25, Phase 8)
 - Reading and watching progress saved in the browser
 
 **Not in version 1:** public access and SEO, member accounts, favorites, server-side history, view counts and "Popular" lists, comments, payments, user uploads, mobile apps, recommendations, report form, ISP speed tests.
@@ -40,6 +41,9 @@ Browser ──> Next.js (pages, server actions, route handlers) ──> PostgreS
 
 Processing runs in the background in the Node process and is safe to run again. Chapters stuck in `PROCESSING` after a restart are marked `FAILED` and show a "Retry" button in admin.
 
+**Photo upload (albums)**
+Like comics, but there is no "Process" button: each photo is its own background job as soon as it is uploaded, so one bad file does not hold up the others. A photo becomes a large and a small WebP file, without its metadata.
+
 **Video upload**
 1. The server creates a video in Bunny Stream and returns a signed resumable upload.
 2. The browser uploads directly to Bunny.
@@ -51,12 +55,13 @@ Processing runs in the background in the Node process and is safe to run again. 
 | Table | Main fields |
 |---|---|
 | `User` | email (unique), passwordHash, displayName, role (`ADMIN`, `READER`) |
-| `Title` | type (`COMIC`, `VIDEO`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, publishedAt |
+| `Title` | type (`COMIC`, `VIDEO`, `ALBUM`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, publishedAt |
 | `Genre`, `TitleGenre` | name, slug, many-to-many link |
 | `Chapter` | titleId, number (decimal), name, status, error, publishedAt; unique (titleId, number) |
 | `Page` | chapterId, position, imageKey, width, height; unique (chapterId, position) |
 | `Category` | name, slug; one per video title (`Title.categoryId`) |
 | `Video` | titleId (unique), bunnyVideoId, durationSec, status, error; the one file of a video title |
+| `Photo` | titleId, position, status, error, sourceKey, imageKey, thumbKey, width, height; the photos of an album |
 
 **Status:** `DRAFT` → `PROCESSING` → `READY` → `PUBLISHED`, or `FAILED` with an error message.
 
@@ -72,7 +77,7 @@ Mood: a dark cinema with bright cover art. The covers bring the color and the in
 
 - Dark background, one bright accent color, clear text contrast (WCAG AA)
 - One display font and one body font. Both must support Vietnamese accents: test with "Truyện Đặc Sắc Hữu Nghị".
-- Home: a banner with up to 5 titles, then rows for "Recently viewed" (from browser history), "New comics" and "New videos"
+- Home: a banner with up to 5 titles, then rows for "Recently viewed" (from browser history), "New comics", "New videos" and "New albums"
 - Covers use a fixed 2:3 ratio. Video thumbnails use 16:9. A list with both uses 16:9 frames for all (see `docs/superpowers/specs/2026-12-25-ui-refresh-design.md`).
 - Motion is short and has a purpose. Respect `prefers-reduced-motion`.
 - Reader: controls hide while reading and return with one tap
@@ -181,6 +186,22 @@ Design: `docs/superpowers/specs/2026-12-25-ui-refresh-design.md`.
 - [x] New admin layout, library, title and chapter pages
 
 **Done when:** unit, database and e2e tests pass, and every page looks right at 360, 768 and 1280 px.
+
+### Phase 8: Photo albums
+Design: `docs/superpowers/specs/2026-12-25-photo-albums-design.md`.
+
+- [x] `ALBUM` titles, the `Photo` table and an additive migration
+- [x] Upload, background conversion, retry and recovery of photos
+- [x] Admin: photo grid with order, cover, delete, and the publishing rule
+- [x] Albums page, album page with justified rows, and the full-screen viewer
+- [x] Albums on home, in Browse, Search and "Recently viewed"
+- [x] Sample albums, and unit, database and e2e tests
+
+**Done when (verified 2026-12-25):** all tests pass, and the album pages look right at 360, 768 and 1280 px.
+
+Notes:
+- Checked with the `local` storage driver and drawn sample photos. Still to do: an upload of real phone photos to real B2, and swipe and pinch zoom on the owner's phone.
+- The next deployment needs `prisma migrate deploy` (see `docs/deploy.md`). The migration only adds things.
 
 ## 6. Environment variables
 

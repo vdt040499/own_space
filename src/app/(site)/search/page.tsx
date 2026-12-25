@@ -4,23 +4,21 @@ import { TitleGrid } from "@/components/title-grid";
 import { SEARCH_MAX_LENGTH, searchInput } from "@/lib/catalog-schemas";
 import { hasSearchableText, normalizeSearchQuery } from "@/lib/search-query";
 import { routes } from "@/lib/routes";
+import { firstParam } from "@/lib/search-params";
 import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
 import { searchTitles } from "@/server/catalog/queries";
-
-const first = (value: string | string[] | undefined) =>
-  Array.isArray(value) ? value[0] : value;
 
 export default async function SearchPage({
   searchParams,
 }: PageProps<"/search">) {
   const raw = await searchParams;
   // An over-long query is cut to the limit instead of failing the page.
-  const q = normalizeSearchQuery(first(raw.q) ?? "").slice(
+  const q = normalizeSearchQuery(firstParam(raw.q) ?? "").slice(
     0,
     SEARCH_MAX_LENGTH,
   );
-  const cursor = first(raw.cursor);
+  const cursor = firstParam(raw.cursor);
   await requireUser(routes.searchWith(q, cursor));
 
   const parsed = searchInput.safeParse({ q, cursor });

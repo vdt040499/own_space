@@ -1,9 +1,10 @@
-import { BookOpen, Play } from "lucide-react";
 import Link from "next/link";
 import { CARD_ART_CLASS, CARD_BOX_CLASS } from "@/components/card-styles";
 import { FrameArt } from "@/components/frame-art";
 import { FreshBadge } from "@/components/fresh-badge";
+import { TYPE_ICONS } from "@/components/type-icons";
 import { cardMeta, type CardTitle } from "@/lib/card-title";
+import { countLabel } from "@/lib/count-label";
 import { formatDuration } from "@/lib/format-duration";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -13,20 +14,26 @@ import { messages } from "@/messages/en";
 const ON_ART_CLASS =
   "absolute bottom-2 flex items-center gap-1 rounded-sm bg-black/80 px-1.5 py-0.5 text-[11px] leading-4 font-medium text-white tabular-nums";
 
+/** How long a video is, or how many photos an album has. */
+function sizeLabel({ durationSec, photoCount }: CardTitle): string | null {
+  if (durationSec) return formatDuration(durationSec);
+  return photoCount ? countLabel(photoCount, messages.title.photoCount) : null;
+}
+
 type FrameCardProps = {
   title: CardTitle;
   /** Overrides the link target (e.g. the page where reading stopped). */
   href?: string;
   /** Replaces the usual line under the name. */
   meta?: string;
-  /** Says whether it is a comic or a video; for rows that hold both. */
+  /** Says what it is; for rows that hold more than one type. */
   showType?: boolean;
   /** How much of the chapter is read, 1 to 100; null when not known. */
   percent?: number | null;
   className?: string;
 };
 
-/** A comic or a video as a 16:9 frame with its name below. */
+/** Any title as a 16:9 frame with its name below. */
 export function FrameCard({
   title,
   href,
@@ -35,12 +42,11 @@ export function FrameCard({
   percent = null,
   className,
 }: FrameCardProps) {
-  const isVideo = title.type === "VIDEO";
-  const TypeIcon = isVideo ? Play : BookOpen;
+  const TypeIcon = TYPE_ICONS[title.type];
   const genre = title.genres[0];
-  // A video's length is on its picture, so the line below does not repeat it.
-  const line =
-    meta ?? (isVideo ? null : cardMeta(title, messages.title.chapter));
+  const size = sizeLabel(title);
+  // What is on the picture is not repeated in the line below.
+  const line = meta ?? (size ? null : cardMeta(title, messages.title.chapter));
 
   return (
     <Link
@@ -57,13 +63,11 @@ export function FrameCard({
         {showType ? (
           <span className={cn(ON_ART_CLASS, "left-2")}>
             <TypeIcon className="size-3" aria-hidden="true" />
-            {isVideo ? messages.card.video : messages.card.comic}
+            {messages.card.type[title.type]}
           </span>
         ) : null}
-        {isVideo && title.durationSec ? (
-          <span className={cn(ON_ART_CLASS, "right-2")}>
-            {formatDuration(title.durationSec)}
-          </span>
+        {size ? (
+          <span className={cn(ON_ART_CLASS, "right-2")}>{size}</span>
         ) : null}
         {percent !== null ? (
           <progress

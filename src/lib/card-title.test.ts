@@ -8,10 +8,12 @@ describe("toCardTitle", () => {
       name: "A",
       type: "COMIC",
       coverKey: null,
+      previewKeys: [],
       ageRating: "ALL",
       genres: ["Fantasy"],
       latestNumber: null,
       durationSec: null,
+      photoCount: null,
       fresh: null,
     });
     expect(card).toEqual({
@@ -19,9 +21,11 @@ describe("toCardTitle", () => {
       name: "A",
       type: "COMIC",
       coverKey: null,
+      previewKeys: [],
       genres: ["Fantasy"],
       latestNumber: null,
       durationSec: null,
+      photoCount: null,
       fresh: null,
     });
   });
@@ -42,6 +46,8 @@ describe("listShape", () => {
     [["COMIC", "COMIC"], "poster"],
     [["VIDEO", "VIDEO"], "frame"],
     [["COMIC", "VIDEO", "COMIC"], "frame"],
+    [["ALBUM"], "frame"],
+    [["COMIC", "ALBUM"], "frame"],
   ] as const)("%j is a list of %ss", (types, shape) => {
     expect(listShape(types.map((type) => ({ type })))).toBe(shape);
   });

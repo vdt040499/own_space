@@ -9,12 +9,14 @@ const EMPTY = {
   ageRating: null,
   categoryId: null,
   video: null,
+  photos: [],
 };
 const FULL = {
   rightsNote: "Original work by the owner",
   ageRating: "ALL",
   categoryId: "c1",
   video: { status: "READY", bunnyVideoId: "b1" },
+  photos: [{ status: "FAILED" }, { status: "READY" }],
 };
 
 describe("publishChecklist", () => {
@@ -34,7 +36,18 @@ describe("publishChecklist", () => {
     ]);
   });
 
+  it("asks an album for one processed photo", () => {
+    expect(missing({ type: "ALBUM", ...EMPTY })).toEqual([
+      "rightsNote",
+      "ageRating",
+      "photos",
+    ]);
+    const photos = [{ status: "PROCESSING" }, { status: "FAILED" }];
+    expect(missing({ type: "ALBUM", ...FULL, photos })).toEqual(["photos"]);
+  });
+
   it("has nothing left for a complete title", () => {
+    expect(missing({ type: "ALBUM", ...FULL })).toEqual([]);
     expect(missing({ type: "VIDEO", ...FULL })).toEqual([]);
     expect(missing({ type: "COMIC", ...FULL })).toEqual([]);
   });

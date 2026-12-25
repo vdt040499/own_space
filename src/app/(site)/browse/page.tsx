@@ -2,28 +2,26 @@ import { ChipLink } from "@/components/chip-link";
 import { TitleGrid } from "@/components/title-grid";
 import { listTitlesInput } from "@/lib/catalog-schemas";
 import { routes } from "@/lib/routes";
+import { firstParam } from "@/lib/search-params";
 import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
 import { listGenres, listTitles } from "@/server/catalog/queries";
-
-const first = (value: string | string[] | undefined) =>
-  Array.isArray(value) ? value[0] : value;
 
 export default async function BrowsePage({
   searchParams,
 }: PageProps<"/browse">) {
   const raw = await searchParams;
   const parsed = listTitlesInput.safeParse({
-    type: first(raw.type),
-    genre: first(raw.genre),
-    cursor: first(raw.cursor),
+    type: firstParam(raw.type),
+    genre: firstParam(raw.genre),
+    cursor: firstParam(raw.cursor),
   });
   // Bad filter values are dropped rather than shown as an error.
   const filters = parsed.success ? parsed.data : listTitlesInput.parse({});
   const { type, genre } = filters;
 
   await requireUser(
-    routes.browseWith({ type, genre, cursor: first(raw.cursor) }),
+    routes.browseWith({ type, genre, cursor: firstParam(raw.cursor) }),
   );
   const [page, genres] = await Promise.all([listTitles(filters), listGenres()]);
 
@@ -31,6 +29,7 @@ export default async function BrowsePage({
     { value: undefined, label: messages.browse.typeAll },
     { value: "COMIC", label: messages.browse.typeComic },
     { value: "VIDEO", label: messages.browse.typeVideo },
+    { value: "ALBUM", label: messages.browse.typeAlbum },
   ] as const;
 
   return (

@@ -110,7 +110,7 @@ export function PosterMosaic({ items }: { items: CardTitle[] }) {
   );
 }
 
-/** Videos: one line of 16:9 frames. */
+/** Videos or albums: one line of 16:9 frames. */
 export function FrameTrack({ items }: { items: CardTitle[] }) {
   return (
     <ScrollTrack className={ROW_TRACK_CLASS}>

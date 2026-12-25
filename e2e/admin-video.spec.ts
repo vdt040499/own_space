@@ -31,7 +31,7 @@ async function createVideo(page: Page, base: string, info: TestInfo) {
   ).toBeVisible();
 
   await page.goto("/admin/titles/new");
-  await page.getByLabel(admin.fields.typeVideo).check();
+  await page.getByLabel(messages.card.type.VIDEO, { exact: true }).check();
   await page.getByLabel(admin.fields.name, { exact: true }).fill(name);
   await page.getByLabel(admin.fields.category).selectOption({ label: name });
   await page.getByLabel(admin.fields.ageRating).selectOption("ALL");

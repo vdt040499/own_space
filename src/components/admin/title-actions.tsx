@@ -18,11 +18,14 @@ export function TitleActions({
   published,
   publishAction,
   deleteAction,
+  confirmDelete = messages.admin.confirmDelete,
 }: {
   id: string;
   published: boolean;
   publishAction: Action;
   deleteAction: Action;
+  /** The question before deleting; says what goes with the title. */
+  confirmDelete?: string;
 }) {
   const [publishState, publishForm, publishing] = useActionState<
     State,
@@ -54,8 +57,7 @@ export function TitleActions({
         <form
           action={deleteForm}
           onSubmit={(event) => {
-            if (!window.confirm(messages.admin.confirmDelete))
-              event.preventDefault();
+            if (!window.confirm(confirmDelete)) event.preventDefault();
           }}
         >
           <input type="hidden" name="id" value={id} />

@@ -1,9 +1,11 @@
-import sharp, { type Sharp } from "sharp";
+import sharp, { type ResizeOptions, type Sharp } from "sharp";
 import {
   COVER_MAX_WIDTH,
   MAX_INPUT_PIXELS,
   MAX_PAGE_HEIGHT,
   PAGE_MAX_WIDTH,
+  PHOTO_MAX_EDGE,
+  PHOTO_THUMB_EDGE,
   WEBP_QUALITY,
 } from "@/lib/image-limits";
 import { detectImageType, DETECT_BYTES } from "./detect-type";
@@ -11,7 +13,7 @@ import { detectImageType, DETECT_BYTES } from "./detect-type";
 export type ImageErrorCode =
   "invalid_type" | "decode_failed" | "too_many_pixels";
 
-/** Thrown for any input the server will not turn into a page or cover. */
+/** Thrown for any input the server will not convert. */
 export class ImageError extends Error {
   readonly code: ImageErrorCode;
 
@@ -31,8 +33,11 @@ export interface ConvertedImage {
 /** sharp reports its pixel guard with this wording. */
 const PIXEL_LIMIT_MESSAGE = /pixel limit/i;
 
-/** Opens an input with the safety limits every conversion shares. */
-function open(input: Buffer): Sharp {
+/**
+ * Opens an input with the safety limits every conversion shares, upright and
+ * scaled down to `size` (never up).
+ */
+function open(input: Buffer, size: ResizeOptions): Sharp {
   if (!detectImageType(input.subarray(0, DETECT_BYTES))) {
     throw new ImageError("invalid_type");
   }
@@ -42,7 +47,7 @@ function open(input: Buffer): Sharp {
     sequentialRead: true,
   })
     .rotate() // apply EXIF orientation; metadata is dropped on output
-    .resize({ width: PAGE_MAX_WIDTH, withoutEnlargement: true });
+    .resize({ ...size, withoutEnlargement: true });
 }
 
 function wrap(error: unknown): ImageError {
@@ -75,7 +80,7 @@ export async function convertPage(
   input: Buffer,
 ): Promise<{ slices: ConvertedImage[] }> {
   try {
-    const pipeline = open(input);
+    const pipeline = open(input, { width: PAGE_MAX_WIDTH });
     const { data: raw, info } = await pipeline
       .raw()
       .toBuffer({ resolveWithObject: true });
@@ -109,11 +114,52 @@ export async function convertPage(
  */
 export async function convertCover(input: Buffer): Promise<ConvertedImage> {
   try {
-    const { data, info } = await open(input)
-      .resize({ width: COVER_MAX_WIDTH, withoutEnlargement: true })
+    const { data, info } = await open(input, { width: COVER_MAX_WIDTH })
       .webp({ quality: WEBP_QUALITY })
       .toBuffer({ resolveWithObject: true });
     return { data, width: info.width, height: info.height };
+  } catch (error) {
+    throw wrap(error);
+  }
+}
+
+/** The whole picture inside a square of this many pixels. */
+const longEdge = (edge: number): ResizeOptions => ({
+  width: edge,
+  height: edge,
+  fit: "inside",
+});
+
+/**
+ * Converts an album photo to two WebP files, both uncropped: a large one for
+ * the full-screen viewer and a small one for grids and cards. Metadata such as
+ * the GPS position is removed. The original is decoded once.
+ *
+ * @throws {ImageError} `invalid_type`, `decode_failed` or `too_many_pixels`.
+ */
+export async function convertPhoto(
+  input: Buffer,
+): Promise<{ large: ConvertedImage; thumb: ConvertedImage }> {
+  try {
+    const { data: pixels, info } = await open(input, longEdge(PHOTO_MAX_EDGE))
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const { width, height, channels } = info;
+    const encode = async (edge: number): Promise<ConvertedImage> => {
+      const out = await sharp(pixels, { raw: { width, height, channels } })
+        .resize({ ...longEdge(edge), withoutEnlargement: true })
+        .webp({ quality: WEBP_QUALITY })
+        .toBuffer({ resolveWithObject: true });
+      return {
+        data: out.data,
+        width: out.info.width,
+        height: out.info.height,
+      };
+    };
+    return {
+      large: await encode(PHOTO_MAX_EDGE),
+      thumb: await encode(PHOTO_THUMB_EDGE),
+    };
   } catch (error) {
     throw wrap(error);
   }

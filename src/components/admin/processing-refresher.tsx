@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 const REFRESH_MS = 2000;
 
-/** Re-reads the page from the server while a chapter is processing. */
+/** Re-reads the page from the server while something is processing. */
 export function ProcessingRefresher() {
   const router = useRouter();
   useEffect(() => {

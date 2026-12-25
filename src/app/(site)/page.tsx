@@ -15,9 +15,10 @@ const HOME_ROW_SIZE = 15;
 export default async function HomePage() {
   await requireUser(routes.home);
 
-  const [comics, videos] = await Promise.all([
+  const [comics, videos, albums] = await Promise.all([
     listNewest("COMIC", HOME_ROW_SIZE),
     listNewest("VIDEO", HOME_ROW_SIZE),
+    listNewest("ALBUM", HOME_ROW_SIZE),
   ]);
   const featured = pickFeatured(comics.filter(hasContent), videos);
 
@@ -62,6 +63,15 @@ export default async function HomePage() {
             items={withoutFeatured(videos, featured).map(toCardTitle)}
           />
         </HomeRow>
+        {albums.length > 0 ? (
+          <HomeRow
+            id="albums"
+            heading={messages.home.newAlbums}
+            seeAllHref={routes.albums}
+          >
+            <FrameTrack items={albums.map(toCardTitle)} />
+          </HomeRow>
+        ) : null}
       </div>
     </>
   );
