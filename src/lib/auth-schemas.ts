@@ -27,3 +27,7 @@ export const userUpsertInput = z.object({
   password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
 });
 export type UserUpsertInput = z.infer<typeof userUpsertInput>;
+
+/** "Add a friend" on the People page. The server makes the password. */
+export const personInput = userUpsertInput.pick({ name: true, email: true });
+export type PersonInput = z.infer<typeof personInput>;

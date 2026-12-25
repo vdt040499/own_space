@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginInput, userUpsertInput } from "./auth-schemas";
+import { loginInput, personInput, userUpsertInput } from "./auth-schemas";
 
 describe("loginInput", () => {
   it("trims and lower-cases the email", () => {
@@ -42,5 +42,24 @@ describe("userUpsertInput", () => {
     expect(userUpsertInput.safeParse({ ...valid, role: "OWNER" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("personInput", () => {
+  it("trims the name and lower-cases the email", () => {
+    expect(
+      personInput.parse({ name: " Minh ", email: " Minh@Example.com " }),
+    ).toEqual({ name: "Minh", email: "minh@example.com" });
+  });
+
+  it("drops a role or password sent along with it", () => {
+    expect(
+      personInput.parse({
+        name: "Minh",
+        email: "minh@example.com",
+        role: "ADMIN",
+        password: "chosen by someone else",
+      }),
+    ).toEqual({ name: "Minh", email: "minh@example.com" });
   });
 });

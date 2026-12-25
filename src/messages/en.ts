@@ -338,6 +338,7 @@ export const messages = {
       not_found: "This item was not found. It may have been deleted.",
       conflict:
         "Another item has the same name or link name, or this item still has content in it.",
+      email_taken: "This email already has an account.",
       wrong_status: "This is not possible in the current status.",
       publish_requirements:
         "Add a rights note and an age rating before publishing.",
