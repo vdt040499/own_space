@@ -357,6 +357,18 @@ export const messages = {
       moveEarlier: "Move earlier",
       moveLater: "Move later",
       delete: "Delete",
+      open: "Open",
+      review: {
+        actions: "Photo actions",
+        move: "Move to album",
+        choose: "Move to which album?",
+        noOtherAlbum: "There is no other album yet.",
+        full: "Full",
+        cancel: "Cancel",
+        confirmPublished:
+          "This album is published, so readers will see the photo right away. Move it?",
+        moved: "Moved to",
+      },
       confirmDelete: "Delete this photo? This cannot be undone.",
       retry: "Try again",
       processing: "Processing",

@@ -3,6 +3,7 @@ import {
   coverProcessInput,
   coverUploadInput,
   genreInput,
+  movePhotoInput,
   publishInput,
   titleInput,
 } from "./admin-schemas";
@@ -116,5 +117,19 @@ describe("cover inputs", () => {
     expect(
       coverProcessInput.safeParse({ titleId: "t1", key: "" }).success,
     ).toBe(false);
+  });
+});
+
+describe("movePhotoInput", () => {
+  it("needs a photo and an album", () => {
+    const input = { id: "p1", titleId: "a1" };
+    expect(movePhotoInput.parse(input)).toEqual(input);
+    for (const bad of [
+      { id: "p1" },
+      { ...input, titleId: "" },
+      { ...input, id: 1 },
+    ]) {
+      expect(movePhotoInput.safeParse(bad).success).toBe(false);
+    }
   });
 });

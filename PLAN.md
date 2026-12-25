@@ -233,6 +233,22 @@ Notes:
 - After changing the logo or the theme colours, run `pnpm icons` and commit the files it draws.
 - Still to do by the owner after deploying: add the site to the home screen of a real phone and look at the icon.
 
+### Phase 10: Photo review
+Design: `docs/superpowers/specs/2026-12-26-photo-review-design.md`.
+Plan: `docs/superpowers/plans/2026-12-26-phase-10-photo-review.md`.
+
+- [x] Move a photo to another album on the server
+- [x] Look through an album's photos full screen on its edit page
+- [x] Move, cover and delete from the full-screen view
+- [x] Database, unit and e2e tests
+
+**Done when (verified 2026-12-26 in the test browser, not on the live site):** all tests pass, and the full-screen view looks right at 360, 768 and 1280 px.
+
+Notes:
+- 577 unit tests, 267 database tests and the e2e suite pass (303 tests over three widths, 17 for admin content). One logout test at 360 px needed its retry.
+- Checked with the `local` storage driver and drawn photos. Still to do by the owner after deploying: open an album on a real phone, swipe and zoom in the full-screen view, and move one photo.
+- No migration and no new environment variable, so the next deployment needs nothing extra for this phase.
+
 ## 6. Environment variables
 
 ```bash

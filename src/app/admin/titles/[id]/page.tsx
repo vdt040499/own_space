@@ -20,6 +20,7 @@ import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
 import { listCategories } from "@/server/admin/categories";
 import { listGenres } from "@/server/admin/genres";
+import { listOtherAlbums } from "@/server/admin/photos";
 import { getAdminTitle } from "@/server/admin/titles";
 import { requireAdmin } from "@/server/auth/require";
 import { db } from "@/server/db/client";
@@ -42,6 +43,8 @@ export default async function AdminTitlePage({
     listCategories(db),
   ]);
   if (!title) notFound();
+  const otherAlbums =
+    title.type === "ALBUM" ? await listOtherAlbums(title.id, db) : [];
   const published = title.status === "PUBLISHED";
 
   return (
@@ -150,8 +153,10 @@ export default async function AdminTitlePage({
           {title.type === "ALBUM" ? (
             <PhotosSection
               titleId={title.id}
+              albumName={title.name}
               coverKey={cardArt(title).coverKey}
               photos={title.photos}
+              albums={otherAlbums}
             />
           ) : null}
 

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import {
   addPhotosInput,
   idInput,
+  movePhotoInput,
   photoUploadRequest,
   reorderPhotosInput,
 } from "@/lib/admin-schemas";
@@ -12,6 +13,7 @@ import { adminAction } from "@/server/admin/action";
 import {
   addPhotos,
   deletePhoto,
+  movePhoto,
   reorderPhotos,
   requestPhotoUploads,
   retryPhoto,
@@ -66,3 +68,12 @@ export const reorderPhotosAction = adminAction(
     return result;
   },
 );
+
+export const movePhotoAction = adminAction(movePhotoInput, async (input) => {
+  const result = await movePhoto(input, db);
+  if (result.ok) {
+    refreshAlbum(result.data.fromId);
+    refreshAlbum(input.titleId);
+  }
+  return result;
+});

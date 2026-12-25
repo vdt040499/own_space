@@ -152,3 +152,10 @@ export const reorderPhotosInput = z.object({
   ids: distinctStrings(MAX_PHOTOS_PER_ALBUM),
 });
 export type ReorderPhotosInput = z.output<typeof reorderPhotosInput>;
+
+export const movePhotoInput = z.object({
+  id: z.string().min(1),
+  /** The album the photo goes to. */
+  titleId: z.string().min(1),
+});
+export type MovePhotoInput = z.output<typeof movePhotoInput>;
