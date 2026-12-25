@@ -134,7 +134,7 @@ Cần có trong trình quản lý mật khẩu:
 
 ## 6. Còn phải làm
 
-**Trạng thái ngày 2026-12-24:** web đã chạy trên domain thật, HTTPS tốt, đã tạo ADMIN và READER và đăng nhập được, CORS của B2 và rule ảnh `img` đã kiểm tra. Chưa có chương hay video thật nào được xác nhận.
+**Trạng thái ngày 2026-12-25:** Phase 6 đã xong. Chỉ còn hai việc dọn dẹp của chủ trang ở mục 6.8, không ảnh hưởng đến web đang chạy.
 
 Làm theo thứ tự dưới đây. Chỉ tick khi có kết quả thật.
 
@@ -184,7 +184,7 @@ Trên VPS, trong `/srv/own-space`. Nên làm sau 6.2 để database đã có d�
 - [x] `deploy/backup.sh`. Đạt khi: dòng cuối có `"event":"backup.done"`.
 - [x] `deploy/restore-check.sh`. Đạt khi: dòng cuối là `Restore check passed`, không có `DIFFERENT`.
 - [x] Đặt lịch 03:00 sáng giờ Việt Nam: chạy `crontab -e`, thêm dòng ở deploy.md mục 7, rồi xem lại bằng `crontab -l`.
-- [ ] Sáng hôm sau: `tail -3 backups/backup.log` phải có `backup.done` của đêm đó.
+- [x] Sáng hôm sau: `tail -3 backups/backup.log` phải có `backup.done` của đêm đó.
 
 ### 6.6. Giới hạn chi phí
 
@@ -193,7 +193,7 @@ Trên VPS, trong `/srv/own-space`. Nên làm sau 6.2 để database đã có d�
 
 ### 6.7. Kiểm tra tự động
 
-- [ ] Chạy từ máy cá nhân, trong Git Bash, ở thư mục code. Chỉ đọc, không đăng gì. Cần có sẵn một truyện có chương và một video đã đăng.
+- [x] Chạy từ máy cá nhân, trong Git Bash, ở thư mục code. Chỉ đọc, không đăng gì. Cần có sẵn một truyện có chương và một video đã đăng.
 
   ```bash
   read -rp "Email READER: " PROD_READER_EMAIL; read -rsp "Mat khau READER: " PROD_READER_PASSWORD; echo
@@ -208,13 +208,13 @@ Trên VPS, trong `/srv/own-space`. Nên làm sau 6.2 để database đã có d�
 
 ### 6.8. Dọn dẹp
 
-- [ ] Đo lại mạng của VPS vào buổi tối (mục 4, bước 4), vì mạng quốc tế thường chậm hơn vào giờ đó.
+- [x] Đo lại mạng của VPS vào buổi tối (mục 4, bước 4), vì mạng quốc tế thường chậm hơn vào giờ đó.
 - [ ] Cất `/srv/own-space/.env` vào trình quản lý mật khẩu, rồi xoá các file tạm trên VPS: `rm /root/providers.env /root/make-env.sh /root/setup-backup.py`
 - [ ] Huỷ VPS cũ, sau khi đã xoá `.env` và `/root/providers.env` trên đó (nếu có).
 
 ### 6.9. Kết thúc Phase 6
 
-- [ ] Chạy `pnpm check`, rồi tick các mục Phase 6 trong `PLAN.md` theo kết quả thật.
+- [x] Chạy `pnpm check`, rồi tick các mục Phase 6 trong `PLAN.md` theo kết quả thật.
 - [ ] Push và merge nhánh `phase-6-launch` vào `main`, rồi `git pull` trên VPS. Nếu chỉ đổi tài liệu thì không cần build lại.
 
 ## 7. Các lệnh đã chạy và ý nghĩa
