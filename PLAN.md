@@ -21,7 +21,7 @@ A private site for the owner's own comics, videos and photo albums, read by a fe
 - [x] Everything requires login; the site is not indexed by search engines.
 - [x] The site language is English only (owner's decision on 2026-12-25; it was Vietnamese before).
 - [x] One Next.js app, no separate API or job queue.
-- [ ] Hosting: one VPS with Docker. Provider and domain not chosen yet.
+- [x] Hosting: one VPS with Docker (Vultr, Singapore).
 
 ## 2. Architecture
 
@@ -169,14 +169,14 @@ Checked with the `local` video driver in tests, and on 2026-12-23 from the brows
 - Still to do after deploying (Phase 6): a webhook arriving, the player refused on a real other domain, viewing on the owner's phone, then removing `localhost` from Allowed domains.
 
 ### Phase 6: Launch
-**Status 2026-12-24:** the site is live on its domain. The remaining checks, in order, are in `docs/deploy-notes.md` section 6 (in Vietnamese). Start there in a new session. The boxes below stay open until those checks pass.
+**Status 2026-12-25:** done. The site is live on its domain and the checks in `docs/deploy-notes.md` section 6 (in Vietnamese) passed. Two housekeeping items for the owner stay open there (6.8); neither affects the running site.
 
-- [ ] Production Dockerfile and a deployment guide
-- [ ] Security headers, rate limits and structured logs
-- [ ] Database backup, plus one tested restore
-- [ ] Playwright tests: log in, read a chapter, search, publish a chapter
-- [ ] One short page for terms and contact
-- [ ] Usage caps or alerts for B2 and Bunny, where available
+- [x] Production Dockerfile and a deployment guide
+- [x] Security headers, rate limits and structured logs
+- [x] Database backup, plus one tested restore
+- [x] Playwright tests: log in, read a chapter, search, publish a chapter
+- [x] One short page for terms and contact
+- [x] Usage caps or alerts for B2 and Bunny, where available
 
 **Done when:** all tests pass, the restore works, and the owner has read a chapter and watched a video on their own phone at acceptable speed.
 
