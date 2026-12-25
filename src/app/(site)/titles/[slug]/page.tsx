@@ -9,6 +9,7 @@ import { TitleCover } from "@/components/title-cover";
 import { VideoDetails } from "@/components/video-details";
 import { Badge } from "@/components/ui/badge";
 import { countLabel } from "@/lib/count-label";
+import { progressAccount } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
@@ -18,7 +19,7 @@ export default async function TitlePage({
   params,
 }: PageProps<"/titles/[slug]">) {
   const { slug } = await params;
-  await requireUser(routes.title(slug));
+  const account = progressAccount(await requireUser(routes.title(slug)));
 
   const title = await getTitleBySlug(slug).catch((error: unknown) => {
     // An invalid slug in the URL is just "not found", not a server error.
@@ -27,9 +28,16 @@ export default async function TitlePage({
   });
   if (!title) notFound();
   if (title.type === "VIDEO") {
-    return <VideoDetails title={title} similar={await similarVideos(title)} />;
+    return (
+      <VideoDetails
+        account={account}
+        title={title}
+        similar={await similarVideos(title)}
+      />
+    );
   }
-  if (title.type === "ALBUM") return <AlbumDetails title={title} />;
+  if (title.type === "ALBUM")
+    return <AlbumDetails account={account} title={title} />;
 
   return (
     <article>
@@ -69,6 +77,7 @@ export default async function TitlePage({
             ) : null}
             <div className="mt-6">
               <ResumeButton
+                account={account}
                 slug={title.slug}
                 chapterNumbers={title.chapters.map((c) => c.number)}
               />

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ZodError } from "zod";
 import { Reader } from "@/components/reader/reader";
+import { progressAccount } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
 import { requireUser } from "@/server/auth/require";
 import { getChapter, getTitleBySlug } from "@/server/catalog/queries";
@@ -25,11 +26,11 @@ export default async function ChapterPage({
   params,
 }: PageProps<"/titles/[slug]/chapters/[number]">) {
   const { slug, number } = await params;
-  await requireUser(
+  const user = await requireUser(
     `${routes.title(slug)}/chapters/${encodeURIComponent(number)}`,
   );
 
   const loaded = await loadChapter(slug, number);
   if (!loaded) notFound();
-  return <Reader {...loaded} />;
+  return <Reader account={progressAccount(user)} {...loaded} />;
 }
