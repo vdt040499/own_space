@@ -37,6 +37,10 @@ export const genreInput = z.object({
 export const renameGenreInput = genreInput.extend({ id: z.string().min(1) });
 export type GenreInput = z.output<typeof genreInput>;
 
+/** A name for one of the owner's apps, such as "MacBook". */
+export const deviceInput = genreInput;
+export type DeviceInput = z.output<typeof deviceInput>;
+
 export const AGE_RATINGS = ["ALL", "AGE_13", "AGE_16", "AGE_18"] as const;
 
 export const titleInput = z.object({

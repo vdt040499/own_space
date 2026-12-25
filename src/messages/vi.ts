@@ -108,6 +108,7 @@ export const messages = {
     titles: "Truyện và video",
     genres: "Thể loại",
     categories: "Danh mục",
+    devices: "Kết nối app",
     backToSite: "Về trang đọc",
     newTitle: "Thêm truyện hoặc video",
     editTitle: "Sửa thông tin",
@@ -176,6 +177,24 @@ export const messages = {
       rename: "Đổi tên",
       inUse: "video đang dùng",
       empty: "Chưa có danh mục nào.",
+    },
+    devicesPage: {
+      title: "Kết nối app",
+      intro:
+        "Mỗi mã cho phép một app của bạn gửi bản nháp lên đây. App không đăng, sửa hay xóa được gì.",
+      name: "Tên máy, ví dụ: MacBook",
+      add: "Tạo mã",
+      code: "Mã kết nối",
+      codeHint:
+        "Dán mã này vào app. Mã chỉ hiện một lần; mất thì thu hồi rồi tạo mã mới.",
+      copy: "Sao chép",
+      created: "Tạo lúc",
+      lastUsed: "dùng gần nhất",
+      neverUsed: "chưa dùng",
+      revoke: "Thu hồi",
+      confirmRevoke:
+        "Thu hồi mã này? App sẽ không gửi bản nháp được nữa. Bản nháp đã gửi vẫn còn.",
+      empty: "Chưa có app nào được kết nối.",
     },
     chapters: {
       heading: "Chương",

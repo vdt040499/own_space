@@ -2,7 +2,12 @@ import { expect, test } from "@playwright/test";
 import { messages } from "../src/messages/vi";
 import { ADMIN_STATE, LOGGED_OUT_STATE } from "./support/accounts";
 
-const ADMIN_PATHS = ["/admin", "/admin/genres", "/admin/titles/new"];
+const ADMIN_PATHS = [
+  "/admin",
+  "/admin/genres",
+  "/admin/devices",
+  "/admin/titles/new",
+];
 
 test.describe("a READER", () => {
   for (const path of ADMIN_PATHS) {

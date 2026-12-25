@@ -27,6 +27,7 @@ export const routes = {
     home: ADMIN_BASE,
     genres: `${ADMIN_BASE}/genres`,
     categories: `${ADMIN_BASE}/categories`,
+    devices: `${ADMIN_BASE}/devices`,
     newTitle: `${ADMIN_BASE}/titles/new`,
     title: (id: string): string =>
       `${ADMIN_BASE}/titles/${encodeURIComponent(id)}`,
