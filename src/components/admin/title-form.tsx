@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AGE_RATINGS } from "@/lib/admin-schemas";
 import type { ActionResult } from "@/lib/action-result";
+import { TITLE_TYPES, type TitleTypeValue } from "@/lib/title-type";
 import { messages } from "@/messages/en";
 import { ActionError, fieldErrorText } from "./action-message";
 import {
@@ -23,7 +24,7 @@ type Action = (
 
 export type TitleFormValues = {
   id?: string;
-  type: "COMIC" | "VIDEO";
+  type: TitleTypeValue;
   name: string;
   slug: string;
   description: string;
@@ -73,12 +74,12 @@ export function TitleForm({
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
 
       {values.id ? (
-        // A comic never turns into a video, or the other way round.
+        // A title never changes its type.
         <input type="hidden" name="type" value={values.type} />
       ) : (
-        <fieldset className="flex gap-2 text-sm">
+        <fieldset className="flex flex-wrap gap-2 text-sm">
           <legend className="mb-1.5">{messages.admin.fields.type}</legend>
-          {(["COMIC", "VIDEO"] as const).map((option) => (
+          {TITLE_TYPES.map((option) => (
             <label key={option} className={PILL_CLASS}>
               <input
                 type="radio"
@@ -88,9 +89,7 @@ export function TitleForm({
                 className={CHECK_CLASS}
                 onChange={() => setType(option)}
               />
-              {option === "COMIC"
-                ? messages.admin.fields.typeComic
-                : messages.admin.fields.typeVideo}
+              {messages.card.type[option]}
             </label>
           ))}
         </fieldset>

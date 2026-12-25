@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CoverUpload } from "@/components/admin/cover-upload";
 import { PageHeading } from "@/components/admin/page-heading";
 import { Panel } from "@/components/admin/panel";
+import { PhotosSection } from "@/components/admin/photos-section";
 import { PublishChecklist } from "@/components/admin/publish-checklist";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { TitleActions } from "@/components/admin/title-actions";
@@ -11,6 +12,8 @@ import { TitleForm } from "@/components/admin/title-form";
 import { VideoSection } from "@/components/admin/video-section";
 import { EmptyState } from "@/components/empty-state";
 import { buttonVariants } from "@/components/ui/button";
+import { cardArt } from "@/lib/album-art";
+import { countLabel } from "@/lib/count-label";
 import { imageUrl } from "@/lib/image-url";
 import { publishChecklist } from "@/lib/publish-checklist";
 import { routes } from "@/lib/routes";
@@ -78,15 +81,23 @@ export default async function AdminTitlePage({
               published={published}
               publishAction={setTitlePublishedAction}
               deleteAction={deleteTitleAction}
+              confirmDelete={
+                title.photos.length > 0
+                  ? `${countLabel(title.photos.length, messages.title.photoCount)} ${messages.admin.photos.deletedWithAlbum}`
+                  : undefined
+              }
             />
           </Panel>
-          <CoverUpload
-            titleId={title.id}
-            coverUrl={title.coverKey ? imageUrl(title.coverKey) : null}
-            wide={title.type === "VIDEO"}
-            requestUpload={requestCoverUploadAction}
-            processCover={processCoverAction}
-          />
+          {/* An album's cover is one of its photos. */}
+          {title.type === "ALBUM" ? null : (
+            <CoverUpload
+              titleId={title.id}
+              coverUrl={title.coverKey ? imageUrl(title.coverKey) : null}
+              wide={title.type === "VIDEO"}
+              requestUpload={requestCoverUploadAction}
+              processCover={processCoverAction}
+            />
+          )}
         </aside>
 
         <div className="flex min-w-0 flex-col gap-6">
@@ -133,6 +144,14 @@ export default async function AdminTitlePage({
               titleName={title.name}
               published={published}
               video={title.video}
+            />
+          ) : null}
+
+          {title.type === "ALBUM" ? (
+            <PhotosSection
+              titleId={title.id}
+              coverKey={cardArt(title).coverKey}
+              photos={title.photos}
             />
           ) : null}
 
