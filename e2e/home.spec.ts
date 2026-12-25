@@ -54,47 +54,58 @@ test("chapter number never splits from its label", async ({ page }) => {
 });
 
 test("vietnamese text uses the loaded body font", async ({ page }) => {
+  // The interface is English, so the browser fetches the Vietnamese letters only
+  // when a title needs them. Ask for them the way such a title would.
   const result = await page.evaluate(async () => {
-    await document.fonts.ready;
+    const sample = "Truyện Đặc Sắc Hữu Nghị";
     const family = getComputedStyle(document.body).fontFamily.split(",")[0]!;
+    const font = `16px ${family}`;
+    const plain = await document.fonts.load(font, "a");
+    const faces = await document.fonts.load(font, sample);
     return {
       family,
-      loaded: document.fonts.check(`16px ${family}`, "Truyện Đặc Sắc Hữu Nghị"),
+      extraFaces: faces.length - plain.length,
+      loaded: document.fonts.check(font, sample),
     };
   });
   expect(result.family).toMatch(/Vietnam/i);
+  // More files than plain letters need: the Vietnamese subset exists.
+  expect(result.extraFaces).toBeGreaterThan(0);
   expect(result.loaded).toBe(true);
 });
 
 test("keyboard focus is visible and scrolls into view", async ({ page }) => {
   const TARGET_CARD = 6;
   let cardsFocused = 0;
+  const cutOff: number[] = [];
   // Tabbing before the rows arrive would walk a page with no cards.
   await expect(
     page.locator('[aria-labelledby="row-new"] [data-card]').first(),
   ).toBeVisible();
   for (let i = 0; i < 40 && cardsFocused < TARGET_CARD; i++) {
     await page.keyboard.press("Tab");
-    const inNewRow = await page.evaluate(
-      () =>
-        !!document.activeElement?.closest('[aria-labelledby="row-new"]') &&
-        document.activeElement.hasAttribute("data-card"),
-    );
-    if (inNewRow) cardsFocused++;
+    const state = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (
+        !el?.closest('[aria-labelledby="row-new"]') ||
+        !el.hasAttribute("data-card")
+      ) {
+        return null;
+      }
+      const track = el.closest("ul")!.getBoundingClientRect();
+      const card = el.getBoundingClientRect();
+      return {
+        outline: getComputedStyle(el).outlineStyle,
+        inside: card.left >= track.left - 1 && card.right <= track.right + 1,
+      };
+    });
+    if (!state) continue;
+    cardsFocused++;
+    expect(state.outline).not.toBe("none");
+    if (!state.inside) cutOff.push(cardsFocused);
   }
   expect(cardsFocused).toBe(TARGET_CARD);
-
-  const state = await page.evaluate(() => {
-    const el = document.activeElement as HTMLElement;
-    const track = el.closest("ul")!.getBoundingClientRect();
-    const card = el.getBoundingClientRect();
-    return {
-      outline: getComputedStyle(el).outlineStyle,
-      inside: card.left >= track.left - 1 && card.right <= track.right + 1,
-    };
-  });
-  expect(state.outline).not.toBe("none");
-  expect(state.inside).toBe(true);
+  expect(cutOff).toEqual([]);
 });
 
 test("the banner moves with its buttons, and hidden slides are inert", async ({
@@ -219,7 +230,11 @@ test.describe("recently viewed", () => {
   }) => {
     const bad = await page.request.get("/api/recent-titles?slug=NOT%20OK");
     expect(bad.status()).toBe(400);
-    const visitor = await playwright.request.newContext({ baseURL });
+    // Without this the new context takes over the READER session.
+    const visitor = await playwright.request.newContext({
+      baseURL,
+      storageState: { cookies: [], origins: [] },
+    });
     const out = await visitor.get("/api/recent-titles?slug=wind-knight", {
       maxRedirects: 0,
     });

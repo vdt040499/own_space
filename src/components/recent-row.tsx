@@ -8,6 +8,7 @@ import {
   ROW_TRACK_CLASS,
 } from "@/components/home-row";
 import { FrameCardSkeleton } from "@/components/card-skeletons";
+import { ScrollTrack } from "@/components/scroll-track";
 import type { CardTitle } from "@/lib/card-title";
 import { RECENT_MAX } from "@/lib/catalog-schemas";
 import {
@@ -94,7 +95,7 @@ export function RecentRow() {
 
   return (
     <HomeRow id="recent" heading={messages.home.recentlyViewed}>
-      <ul className={ROW_TRACK_CLASS}>
+      <ScrollTrack className={ROW_TRACK_CLASS}>
         {items.map(({ slug, entry, card }) => (
           <li
             key={slug}
@@ -115,7 +116,7 @@ export function RecentRow() {
             )}
           </li>
         ))}
-      </ul>
+      </ScrollTrack>
     </HomeRow>
   );
 }

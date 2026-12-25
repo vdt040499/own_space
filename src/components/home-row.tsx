@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { FrameCard } from "@/components/frame-card";
 import { PosterCard } from "@/components/poster-card";
+import { ScrollTrack } from "@/components/scroll-track";
 import type { CardTitle } from "@/lib/card-title";
 import { largePosters } from "@/lib/mosaic";
 import { cn } from "@/lib/utils";
@@ -77,7 +78,7 @@ export function PosterMosaic({ items }: { items: CardTitle[] }) {
   const large = largePosters(items.length);
   if (large.size === 0) {
     return (
-      <ul className={ROW_TRACK_CLASS}>
+      <ScrollTrack className={ROW_TRACK_CLASS}>
         {items.map((item) => (
           <li
             key={item.slug}
@@ -86,11 +87,11 @@ export function PosterMosaic({ items }: { items: CardTitle[] }) {
             <PosterCard title={item} />
           </li>
         ))}
-      </ul>
+      </ScrollTrack>
     );
   }
   return (
-    <ul className={MOSAIC_TRACK_CLASS}>
+    <ScrollTrack className={MOSAIC_TRACK_CLASS}>
       {items.map((item, index) => (
         <li
           key={item.slug}
@@ -105,14 +106,14 @@ export function PosterMosaic({ items }: { items: CardTitle[] }) {
           />
         </li>
       ))}
-    </ul>
+    </ScrollTrack>
   );
 }
 
 /** Videos: one line of 16:9 frames. */
 export function FrameTrack({ items }: { items: CardTitle[] }) {
   return (
-    <ul className={ROW_TRACK_CLASS}>
+    <ScrollTrack className={ROW_TRACK_CLASS}>
       {items.map((item) => (
         <li
           key={item.slug}
@@ -121,6 +122,6 @@ export function FrameTrack({ items }: { items: CardTitle[] }) {
           <FrameCard title={item} />
         </li>
       ))}
-    </ul>
+    </ScrollTrack>
   );
 }
