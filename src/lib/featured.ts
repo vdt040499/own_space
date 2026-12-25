@@ -1,7 +1,16 @@
+import type { TitleSummary } from "./catalog-schemas";
+
 /** How many titles the home banner rotates through. */
 export const FEATURED_MAX = 5;
 /** A home row keeps its featured titles when fewer than this would be left. */
 export const ROW_MIN_WITHOUT_FEATURED = 6;
+
+/** A comic without a published chapter has nothing to read yet. */
+export function hasContent(
+  title: Pick<TitleSummary, "type" | "latestNumber">,
+): boolean {
+  return title.type === "VIDEO" || title.latestNumber !== null;
+}
 
 /**
  * Picks the banner titles from two newest-first lists, taking turns so comics

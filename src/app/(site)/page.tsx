@@ -3,7 +3,7 @@ import { FeaturedSlide } from "@/components/featured-slide";
 import { FrameTrack, HomeRow, PosterMosaic } from "@/components/home-row";
 import { RecentRow } from "@/components/recent-row";
 import { toCardTitle } from "@/lib/card-title";
-import { pickFeatured, withoutFeatured } from "@/lib/featured";
+import { hasContent, pickFeatured, withoutFeatured } from "@/lib/featured";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
@@ -19,7 +19,7 @@ export default async function HomePage() {
     listNewest("COMIC", HOME_ROW_SIZE),
     listNewest("VIDEO", HOME_ROW_SIZE),
   ]);
-  const featured = pickFeatured(comics, videos);
+  const featured = pickFeatured(comics.filter(hasContent), videos);
 
   return (
     <>

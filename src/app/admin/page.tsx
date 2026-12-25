@@ -158,14 +158,14 @@ export default async function AdminHomePage({
                   href={routes.admin.title(title.id)}
                   className="flex items-center gap-3 p-3 -outline-offset-2 hover:bg-muted sm:gap-4"
                 >
-                  <span className="relative block aspect-video w-24 shrink-0 overflow-hidden rounded-sm bg-muted sm:w-28">
+                  <span className="relative block aspect-video w-18 shrink-0 overflow-hidden rounded-sm bg-muted sm:w-28">
                     <FrameArt title={title} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 font-medium sm:line-clamp-1">
                       {title.name}
                     </span>
-                    <span className="mt-0.5 block text-sm text-muted-foreground">
+                    <span className="mt-0.5 block text-xs text-muted-foreground sm:text-sm">
                       {describe(title)}
                     </span>
                   </span>

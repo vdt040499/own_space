@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { pickFeatured, withoutFeatured } from "./featured";
+import { hasContent, pickFeatured, withoutFeatured } from "./featured";
 
 const titles = (prefix: string, count: number) =>
   Array.from({ length: count }, (_, i) => ({ slug: `${prefix}${i + 1}` }));
 const slugs = (items: { slug: string }[]) => items.map((i) => i.slug);
+
+describe("hasContent", () => {
+  it("needs a published chapter for a comic, and nothing more for a video", () => {
+    expect(hasContent({ type: "COMIC", latestNumber: null })).toBe(false);
+    expect(hasContent({ type: "COMIC", latestNumber: 0 })).toBe(true);
+    expect(hasContent({ type: "VIDEO", latestNumber: null })).toBe(true);
+  });
+});
 
 describe("pickFeatured", () => {
   it("takes turns between comics and videos", () => {

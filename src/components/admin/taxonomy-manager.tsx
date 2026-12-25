@@ -86,8 +86,11 @@ function TaxonomyItem({
   );
   return (
     <li className="flex flex-col gap-2 p-4 md:px-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <form action={renameForm} className="flex flex-1 gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <form
+          action={renameForm}
+          className="col-span-2 flex gap-2 sm:col-span-1"
+        >
           <input type="hidden" name="id" value={row.id} />
           <input
             name="name"
@@ -107,6 +110,10 @@ function TaxonomyItem({
             {labels.rename}
           </Button>
         </form>
+        {/* Beside Delete on a phone, under the name on a wider screen. */}
+        <p className="text-xs text-muted-foreground sm:order-last sm:col-span-2">
+          {row.slug} · {countLabel(row.titleCount, labels.inUse)}
+        </p>
         <form
           action={deleteForm}
           onSubmit={(event) => {
@@ -126,9 +133,6 @@ function TaxonomyItem({
           </Button>
         </form>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {row.slug} · {countLabel(row.titleCount, labels.inUse)}
-      </p>
       <ActionError state={renameState} />
       <ActionError state={deleteState} />
     </li>

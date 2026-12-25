@@ -76,7 +76,10 @@ export function PosterCard({
               </span>
             ) : null}
             {genre && size !== "small" ? (
-              <span className="truncate">· {genre}</span>
+              <span className="truncate">
+                {meta ? "· " : null}
+                {genre}
+              </span>
             ) : null}
           </p>
         </div>

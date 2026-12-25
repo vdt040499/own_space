@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
+import { LOGGED_OUT_STATE } from "./support/accounts";
 
 const MOBILE_NAV_MAX_WIDTH = 767;
 const LONG_TITLE =
@@ -233,7 +234,7 @@ test.describe("recently viewed", () => {
     // Without this the new context takes over the READER session.
     const visitor = await playwright.request.newContext({
       baseURL,
-      storageState: { cookies: [], origins: [] },
+      storageState: LOGGED_OUT_STATE,
     });
     const out = await visitor.get("/api/recent-titles?slug=wind-knight", {
       maxRedirects: 0,
