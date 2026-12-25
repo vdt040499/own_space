@@ -149,8 +149,9 @@ export function PhotoManager({
                 isCover ? "border-primary" : "border-border",
               )}
             >
-              <div className="relative flex aspect-[4/3] items-center justify-center p-1">
+              <div className="relative flex aspect-[4/3] items-center justify-center">
                 {thumbUrl ? (
+                  // Out of the flow, or a portrait photo would stretch the box.
                   // Already a small file on the CDN; see TitleCover.
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -159,7 +160,7 @@ export function PhotoManager({
                     loading="lazy"
                     decoding="async"
                     draggable={false}
-                    className="size-full object-contain"
+                    className="absolute inset-0 size-full object-contain p-1"
                   />
                 ) : photo.error ? (
                   <div className="flex max-h-full flex-col items-center gap-1 overflow-y-auto px-2 pt-6 pb-1 text-center">
