@@ -223,6 +223,16 @@ Notes:
 - Still to do by the owner after deploying: add a friend from a real phone, continue on a second device, then follow "Moving friends to their own accounts" in `docs/deploy.md`.
 - The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds things.
 
+### After phase 9: Logo and favicon
+Design: `docs/superpowers/specs/2026-12-25-logo-design.md`.
+
+- [x] Logo in the header, on the login page and in the admin menu
+- [x] Browser tab icon, and home screen icons for iPhone and Android
+
+Notes:
+- After changing the logo or the theme colours, run `pnpm icons` and commit the files it draws.
+- Still to do by the owner after deploying: add the site to the home screen of a real phone and look at the icon.
+
 ## 6. Environment variables
 
 ```bash
