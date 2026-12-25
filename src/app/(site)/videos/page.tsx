@@ -98,7 +98,7 @@ export default async function VideosPage({
                 })
               : null
           }
-          emptyMessage={messages.browse.empty}
+          emptyMessage={messages.watch.empty}
         />
       </div>
     </div>
