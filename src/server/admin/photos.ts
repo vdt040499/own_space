@@ -8,6 +8,7 @@ import type {
 } from "@/lib/admin-schemas";
 import { MAX_PHOTOS_PER_ALBUM } from "@/lib/image-limits";
 import type { UploadTicket } from "@/lib/upload-client";
+import { toAlbumPhoto } from "@/server/catalog/queries";
 import { readyPhotos } from "@/server/catalog/visibility";
 import { mapLimit } from "@/server/jobs/map-limit";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
@@ -135,6 +136,68 @@ export async function addPhotos(
   }
 }
 
+/**
+ * Gives an album all its photos at once, for the import API. Only an album
+ * without photos takes them, or one in which some failed: then they replace
+ * what is there. `wrong_status` means that it has its photos already, also when
+ * the same keys come in twice.
+ */
+export async function fillAlbum(
+  { titleId, keys }: AddPhotosInput,
+  { db, storage, enqueue }: PhotoDeps & { storage: StorageService },
+): Promise<ActionResult<null>> {
+  if (
+    keys.length < 1 ||
+    keys.length > MAX_PHOTOS_PER_ALBUM ||
+    new Set(keys).size !== keys.length ||
+    !keys.every((key) => isPhotoUploadKeyFor(titleId, key))
+  ) {
+    return { ok: false, error: "invalid", fieldErrors: { keys: "invalid" } };
+  }
+  const result = await db.$transaction(async (tx) => {
+    await lockTitle(tx, titleId);
+    const album = await tx.title.findUnique({
+      where: { id: titleId, type: "ALBUM" },
+      select: { ownerOnly: true, photos: true },
+    });
+    if (!album) return "not_found" as const;
+    const old = album.photos;
+    if (
+      !takesPhotos(old) ||
+      old.some(({ sourceKey }) => sourceKey && keys.includes(sourceKey))
+    ) {
+      return "wrong_status" as const;
+    }
+    await tx.photo.deleteMany({ where: { titleId } });
+    // The chosen cover was one of them.
+    await tx.title.update({
+      where: { id: titleId },
+      data: { coverKey: null },
+    });
+    const added = await tx.photo.createManyAndReturn({
+      data: keys.map((sourceKey, index) => ({
+        titleId,
+        sourceKey,
+        position: index + 1,
+      })),
+      select: { id: true, position: true },
+    });
+    return { added, files: old.flatMap((photo) => photoFiles(album, photo)) };
+  });
+  if (typeof result === "string") return { ok: false, error: result };
+  result.added
+    .sort((a, b) => a.position - b.position)
+    .forEach((photo) => enqueue(photo.id));
+  await deletePhotoFiles(storage, result.files);
+  return { ok: true, data: null };
+}
+
+/** Whether `fillAlbum` may still fill an album with these photos. */
+export const takesPhotos = (photos: readonly { status: string }[]): boolean =>
+  photos.length === 0 ||
+  (photos.some(({ status }) => status === "FAILED") &&
+    photos.every(({ status }) => status !== "PROCESSING"));
+
 /** Converts a FAILED photo again from the original it kept. */
 export async function retryPhoto(
   { id }: { id: string },
@@ -259,6 +322,15 @@ export async function reorderPhotos(
       WHERE p."id" = o."id" AND p."titleId" = ${titleId}`;
     return { ok: true, data: null };
   });
+}
+
+/** An album in any status with its processed photos, for the ADMIN. */
+export async function getAlbumPreview(titleId: string, db: PrismaClient) {
+  const album = await db.title.findUnique({
+    where: { id: titleId, type: "ALBUM" },
+    select: { name: true, ownerOnly: true, photos: readyPhotos },
+  });
+  return album && { ...album, photos: album.photos.flatMap(toAlbumPhoto) };
 }
 
 /** Albums with photos that failed or are still being processed. */

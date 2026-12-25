@@ -46,7 +46,7 @@ async function connect(
   return { api, plain };
 }
 
-const draft = (type: "COMIC" | "VIDEO", name: string) => ({
+const draft = (type: "ALBUM" | "VIDEO", name: string) => ({
   importId: randomUUID(),
   type,
   name,
@@ -77,7 +77,7 @@ test("an album stays with the owner until the mark is taken off", async ({
   const slug = `e2e-sent-album-${testInfo.retry}`;
   const { api, plain } = await connect(page, playwright, "E2E album");
 
-  const { id } = await post(api, "titles", draft("COMIC", name));
+  const { id } = await post(api, "titles", draft("ALBUM", name));
   const photo = readFileSync(`${FIXTURES_DIR}/1.png`);
   const { uploads } = await post(api, `titles/${id}/upload`, {
     files: [1, 2].map((n) => ({
@@ -103,10 +103,21 @@ test("an album stays with the owner until the mark is taken off", async ({
     exact: true,
   });
   await expect(publish).toHaveCount(0);
-  await page.getByRole("link", { name: `${messages.title.chapter} 1` }).click();
-  await page.getByRole("link", { name: admin.chapters.preview }).click();
-  const image = page.getByTestId("reader-page").first().locator("img");
-  await expect(image).toHaveAttribute("src", /^\/admin\/images\/comics\//);
+  const thumb = page.getByTestId("photo-tile").first().locator("img");
+  await expect(thumb).toHaveAttribute("src", /^\/admin\/images\/albums\//);
+  await page.getByRole("link", { name: admin.photos.preview }).click();
+  const list = page.getByRole("list", { name: messages.album.photos });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await page
+    .getByRole("link", { name: `${messages.album.photo} 1`, exact: true })
+    .click();
+  const image = page.getByRole("img", {
+    name: `${name}, ${messages.album.photo} 1`,
+  });
+  await expect(image).toHaveAttribute(
+    "src",
+    /^\/admin\/images\/albums\/.+\/large\.webp$/,
+  );
   await expect
     .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
@@ -133,17 +144,19 @@ test("an album stays with the owner until the mark is taken off", async ({
   await expect(
     page.getByRole("button", { name: admin.unpublish }),
   ).toBeVisible();
-  await page.getByRole("link", { name: `${messages.title.chapter} 1` }).click();
-  await page.getByRole("button", { name: admin.publish, exact: true }).click();
-  await expect(shown(page, admin.status.PUBLISHED)).toBeVisible();
 
-  await readerPage.goto(`/titles/${slug}/chapters/1`);
-  const pages = readerPage.getByTestId("reader-page");
-  await expect(pages).toHaveCount(2);
-  await expect(pages.first().locator("img")).toHaveAttribute(
+  await readerPage.goto(`/titles/${slug}`);
+  const photos = readerPage
+    .getByRole("list", { name: messages.album.photos })
+    .locator("img");
+  await expect(photos).toHaveCount(2);
+  await expect(photos.first()).toHaveAttribute(
     "src",
-    /\/dev-storage\/public\/comics\//,
+    /\/dev-storage\/public\/albums\//,
   );
+  expect(
+    (await reader.request.get(`/admin/titles/${id}/preview`)).status(),
+  ).toBe(403);
 
   // From here on it is out of the app's reach.
   expect((await api.get(`/api/import/titles/${id}`)).status()).toBe(404);

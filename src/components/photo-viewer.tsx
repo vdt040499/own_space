@@ -7,7 +7,7 @@ import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import type { AlbumPhoto } from "@/lib/catalog-schemas";
-import { imageUrl } from "@/lib/image-url";
+import { titleImageUrl } from "@/lib/image-url";
 import { messages } from "@/messages/en";
 
 const text = messages.album.viewer;
@@ -38,12 +38,14 @@ const noButton = () => null;
 export function PhotoViewer({
   albumName,
   photos,
+  ownerOnly,
   index,
   onShow,
   onClose,
 }: {
   albumName: string;
   photos: readonly AlbumPhoto[];
+  ownerOnly: boolean;
   /** The open photo, from 0, or `null` when closed. */
   index: number | null;
   onShow: (index: number) => void;
@@ -53,12 +55,12 @@ export function PhotoViewer({
   const slides = useMemo(
     () =>
       photos.map(({ imageKey, width, height }, i) => ({
-        src: imageUrl(imageKey),
+        src: titleImageUrl({ ownerOnly }, imageKey),
         alt: `${albumName}, ${messages.album.photo} ${i + 1}`,
         width,
         height,
       })),
-    [albumName, photos],
+    [albumName, photos, ownerOnly],
   );
   const single = photos.length === 1;
 

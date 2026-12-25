@@ -4,7 +4,7 @@ import {
   titleInput,
   uploadFileInfo,
 } from "./admin-schemas";
-import { MAX_PAGES_PER_CHAPTER, MAX_UPLOADS_PER_REQUEST } from "./image-limits";
+import { MAX_PHOTOS_PER_ALBUM, MAX_UPLOADS_PER_REQUEST } from "./image-limits";
 import { z } from "./zod";
 
 const KEY_MAX_LENGTH = 1024;
@@ -26,11 +26,7 @@ export const draftInput = titleInput
   .extend({
     /** Made up by the app. Sending the same one again finds the first draft. */
     importId: z.uuid(),
-    /**
-     * Photos come as a comic with one chapter. Not ALBUM: taking
-     * the owner-only mark off does not move an album's photos.
-     */
-    type: z.enum(["COMIC", "VIDEO"]),
+    type: z.enum(["VIDEO", "ALBUM"]),
     ageRating: z.enum(AGE_RATINGS),
     rightsNote: z.string().trim().min(1).max(RIGHTS_NOTE_MAX_LENGTH),
   });
@@ -46,7 +42,7 @@ export type DraftUploadInput = z.output<typeof draftUploadInput>;
 export const draftFinishInput = z.object({
   keys: z
     .array(z.string().min(1).max(KEY_MAX_LENGTH))
-    .max(MAX_PAGES_PER_CHAPTER)
+    .max(MAX_PHOTOS_PER_ALBUM)
     .default([]),
 });
 export type DraftFinishInput = z.output<typeof draftFinishInput>;

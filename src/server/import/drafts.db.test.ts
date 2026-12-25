@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftInput } from "@/lib/import-schemas";
 import { createTitle } from "@/server/admin/titles";
 import { db } from "@/server/db/client";
-import { processChapter } from "@/server/jobs/chapter-processor";
+import { processPhoto } from "@/server/jobs/photo-processor";
 import { log } from "@/server/log";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import type { StorageService } from "@/server/storage/types";
@@ -58,7 +58,7 @@ const input = (extra: object = {}) =>
     ...extra,
   });
 const album = (extra: object = {}) =>
-  input({ type: "COMIC", categorySlug: undefined, ...extra });
+  input({ type: "ALBUM", categorySlug: undefined, ...extra });
 
 async function send(draft: ReturnType<typeof input>): Promise<string> {
   const result = await createDraft(draft, db);
@@ -68,7 +68,11 @@ async function send(draft: ReturnType<typeof input>): Promise<string> {
 const titleRow = (id: string) =>
   db.title.findUniqueOrThrow({
     where: { id },
-    include: { video: true, chapters: true, genres: true },
+    include: {
+      video: true,
+      genres: true,
+      photos: { orderBy: { position: "asc" } },
+    },
   });
 
 const PHOTO = { name: "a.jpg", size: 1000, type: "image/jpeg" as const };
@@ -86,16 +90,19 @@ describe("createDraft", () => {
       ageRating: "AGE_18",
       rightsNote: "@someone: with permission",
       video: { status: "DRAFT", bunnyVideoId: null },
-      chapters: [],
+      photos: [],
     });
     expect(row.genres).toHaveLength(1);
   });
 
-  it("makes an album with its one empty chapter", async () => {
+  it("makes an empty album that only the owner sees", async () => {
     const row = await titleRow(await send(album()));
-    expect(row).toMatchObject({ type: "COMIC", ownerOnly: true, video: null });
-    expect(row.chapters).toHaveLength(1);
-    expect(Number(row.chapters[0]!.number)).toBe(1);
+    expect(row).toMatchObject({
+      type: "ALBUM",
+      ownerOnly: true,
+      video: null,
+      photos: [],
+    });
   });
 
   it("finds the first draft when the same one is sent again", async () => {
@@ -219,9 +226,10 @@ describe("a video draft", () => {
 });
 
 describe("an album draft", () => {
-  /** Uploads one photo the way the app does. Returns the keys. */
-  async function upload(id: string): Promise<string[]> {
-    const result = await requestDraftUpload({ id, files: [PHOTO] }, deps());
+  /** Uploads photos the way the app does. Returns the keys. */
+  async function upload(id: string, count = 1): Promise<string[]> {
+    const files = Array.from({ length: count }, () => PHOTO);
+    const result = await requestDraftUpload({ id, files }, deps());
     if (!result.ok || !("uploads" in result.data)) throw new Error("no upload");
     const bytes = await makeImage({ width: 50, height: 50, format: "jpeg" });
     const keys = result.data.uploads.map((one) => one.key);
@@ -230,72 +238,115 @@ describe("an album draft", () => {
     }
     return keys;
   }
+  const convertAll = async (id: string) => {
+    for (const photo of (await titleRow(id)).photos) {
+      await processPhoto(photo.id, { db, storage });
+    }
+  };
 
-  it("goes from waiting to ready, with private pages", async () => {
+  it("goes from waiting to ready, with private photos in order", async () => {
     const id = await send(album());
-    const keys = await upload(id);
+    expect(await draftState(id, deps())).toEqual({
+      ok: true,
+      data: { state: "waiting" },
+    });
+    const keys = await upload(id, 3);
     expect(await finishDraft({ id, keys }, deps())).toMatchObject({
       data: { state: "processing" },
     });
-    const { chapters } = await titleRow(id);
-    expect(enqueue).toHaveBeenCalledExactlyOnceWith(chapters[0]!.id);
+    const { photos } = await titleRow(id);
+    expect(photos.map((photo) => photo.sourceKey)).toEqual(keys);
+    expect(enqueue.mock.calls).toEqual(photos.map((photo) => [photo.id]));
 
-    // The answer got lost and the app asks again: no second job.
-    expect(await finishDraft({ id, keys }, deps())).toMatchObject({
-      data: { state: "processing" },
-    });
-    expect(enqueue).toHaveBeenCalledTimes(1);
-
-    await processChapter(chapters[0]!.id, { db, storage });
+    await convertAll(id);
     expect(await draftState(id, deps())).toEqual({
       ok: true,
       data: { state: "ready" },
     });
-    const page = await db.page.findFirstOrThrow();
-    expect(await storage.head("private", page.imageKey)).not.toBeNull();
-    expect(await storage.head("public", page.imageKey)).toBeNull();
+    for (const { imageKey, thumbKey } of (await titleRow(id)).photos) {
+      for (const key of [imageKey!, thumbKey!]) {
+        expect(await storage.head("private", key)).not.toBeNull();
+        expect(await storage.head("public", key)).toBeNull();
+      }
+    }
   });
 
-  it("cannot be replaced once it is ready", async () => {
+  it("takes its photos once, however often the app asks", async () => {
     const id = await send(album());
-    const keys = await upload(id);
-    await db.chapter.updateMany({ data: { status: "READY" } });
-    expect(
-      await requestDraftUpload({ id, files: [PHOTO] }, deps()),
-    ).toMatchObject({ error: "wrong_status" });
+    const keys = await upload(id, 2);
+    await Promise.all([
+      finishDraft({ id, keys }, deps()),
+      finishDraft({ id, keys }, deps()),
+    ]);
+    expect((await titleRow(id)).photos).toHaveLength(2);
+    expect(enqueue).toHaveBeenCalledTimes(2);
+    await convertAll(id);
     expect(await finishDraft({ id, keys }, deps())).toMatchObject({
       data: { state: "ready" },
     });
-    expect(enqueue).not.toHaveBeenCalled();
+    expect((await titleRow(id)).photos).toHaveLength(2);
+    expect(enqueue).toHaveBeenCalledTimes(2);
+    expect(
+      await requestDraftUpload({ id, files: [PHOTO] }, deps()),
+    ).toMatchObject({ error: "wrong_status" });
   });
 
-  it("refuses keys of another album, and no keys at all", async () => {
+  it("names the photo that failed, and takes all of them again", async () => {
+    const id = await send(album());
+    const keys = await upload(id, 3);
+    await storage.put("private", keys[1]!, Buffer.from("text"), "image/jpeg");
+    await finishDraft({ id, keys }, deps());
+    await convertAll(id);
+    expect(await draftState(id, deps())).toMatchObject({
+      ok: true,
+      data: { state: "failed", page: 2 },
+    });
+    const old = (await titleRow(id)).photos;
+    await db.title.update({
+      where: { id },
+      data: { coverKey: old[0]!.thumbKey },
+    });
+
+    // The same keys are an old question, not a new set of photos.
+    await finishDraft({ id, keys }, deps());
+    expect((await titleRow(id)).photos.map((p) => p.id)).toEqual(
+      old.map((p) => p.id),
+    );
+
+    const fresh = await upload(id, 2);
+    expect(await finishDraft({ id, keys: fresh }, deps())).toMatchObject({
+      data: { state: "processing" },
+    });
+    const row = await titleRow(id);
+    expect(row.photos.map((photo) => photo.sourceKey)).toEqual(fresh);
+    expect(row.coverKey).toBeNull();
+    expect(await storage.head("private", old[0]!.imageKey!)).toBeNull();
+    expect(await storage.head("private", keys[1]!)).toBeNull();
+    await convertAll(id);
+    expect(await draftState(id, deps())).toMatchObject({
+      data: { state: "ready" },
+    });
+  });
+
+  it("refuses keys of another album, the same key twice, and none", async () => {
     const id = await send(album());
     const other = await send(album({ name: "Other" }));
-    const keys = await upload(other);
-    for (const wrong of [keys, []]) {
+    const [key] = await upload(id);
+    for (const wrong of [await upload(other), [key!, key!], []]) {
       expect(await finishDraft({ id, keys: wrong }, deps())).toMatchObject({
         error: "invalid",
       });
     }
     expect(enqueue).not.toHaveBeenCalled();
-  });
-
-  it("names the photo that failed", async () => {
-    const id = await send(album());
-    await db.chapter.updateMany({
-      data: { status: "FAILED", error: '{"code":"decode_failed","page":2}' },
-    });
-    expect(await draftState(id, deps())).toEqual({
-      ok: true,
-      data: { state: "failed", reason: "decode_failed", page: 2 },
+    expect(await requestDraftUpload({ id, files: [] }, deps())).toMatchObject({
+      error: "invalid",
     });
   });
 });
 
 describe("what an app cannot reach", () => {
   const own = {
-    type: "COMIC" as const,
+    type: "ALBUM" as const,
     name: "By hand",
     description: "",
     genreSlugs: [],
@@ -305,12 +356,12 @@ describe("what an app cannot reach", () => {
     ["a title made on the website", {}],
     ["a draft whose mark is gone", { importId: "x", ownerOnly: false }],
     ["an owner-only title nobody sent", { ownerOnly: true }],
+    ["a comic", { importId: "x", ownerOnly: true, type: "COMIC" as const }],
   ])("%s", async (_name, data) => {
     const created = await createTitle(own, db);
     if (!created.ok) throw new Error("setup failed");
     const { id } = created.data;
     await db.title.update({ where: { id }, data });
-    await db.chapter.create({ data: { titleId: id, number: 1 } });
     const missing = { ok: false, error: "not_found" };
     expect(await draftState(id, deps())).toEqual(missing);
     expect(await requestDraftUpload({ id, files: [PHOTO] }, deps())).toEqual(
@@ -324,7 +375,7 @@ describe("draftInput", () => {
   it.each([
     ["no rights note", { rightsNote: "  " }],
     ["no age rating", { ageRating: undefined }],
-    ["an unknown type", { type: "ALBUM" }],
+    ["a comic", { type: "COMIC" }],
     ["a made-up import id", { importId: "1" }],
   ])("refuses %s", (_name, extra) => {
     expect(() => input(extra)).toThrow();

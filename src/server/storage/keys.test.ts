@@ -28,7 +28,9 @@ describe("storage keys", () => {
     expect(isImageKey(pageKey("t", "c", "run", 1))).toBe(true);
     expect(isImageKey(coverKey("t", "run"))).toBe(true);
     expect(isImageKey(autoCoverKey("t", "run"))).toBe(true);
+    expect(isImageKey(photoKeys("t", "p", "run").thumbKey)).toBe(true);
     expect(isImageKey(newUploadKey("c", "webp"))).toBe(false);
+    expect(isImageKey(newPhotoUploadKey("t", "webp"))).toBe(false);
     expect(isImageKey(newCoverUploadKey("t", "webp"))).toBe(false);
     expect(isImageKey("covers/../uploads/x.webp")).toBe(false);
     expect(isImageKey("seed/a/1.webp")).toBe(false);

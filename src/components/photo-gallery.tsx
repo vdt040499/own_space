@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useOpenPhoto } from "@/components/use-open-photo";
 import type { AlbumPhoto } from "@/lib/catalog-schemas";
-import { imageUrl } from "@/lib/image-url";
+import { titleImageUrl } from "@/lib/image-url";
 import { photoHash } from "@/lib/photo-hash";
 import { photoRatioClass } from "@/lib/photo-ratio";
 import { cn } from "@/lib/utils";
@@ -39,9 +39,12 @@ const PHOTO_CLASS =
 export function PhotoGallery({
   albumName,
   photos,
+  ownerOnly = false,
 }: {
   albumName: string;
   photos: readonly AlbumPhoto[];
+  /** Only the ADMIN sees the album, and its images are private. */
+  ownerOnly?: boolean;
 }) {
   const { index, open, show, close } = useOpenPhoto(photos.length);
 
@@ -73,7 +76,7 @@ export function PhotoGallery({
               {/* Already sized for this grid; see TitleCover. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={imageUrl(thumbKey)}
+                src={titleImageUrl({ ownerOnly }, thumbKey)}
                 alt=""
                 width={width}
                 height={height}
@@ -88,6 +91,7 @@ export function PhotoGallery({
       <PhotoViewer
         albumName={albumName}
         photos={photos}
+        ownerOnly={ownerOnly}
         index={index}
         onShow={show}
         onClose={close}

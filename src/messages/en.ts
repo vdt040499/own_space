@@ -369,6 +369,8 @@ export const messages = {
     },
     photos: {
       heading: "Photos",
+      preview: "Preview",
+      backToAlbum: "Back to the album",
       choose: "Choose photos",
       hint: "JPEG, PNG or WebP, up to 30 MB each. You can pick many at once. iPhone HEIC photos must be saved as JPEG first.",
       uploading: "Uploading",

@@ -179,20 +179,16 @@ function validKeys(chapterId: string, keys: string[]): boolean {
  * checked before anything changes. The status flips in one conditional update,
  * so pressing the button twice starts one job; the second call gets
  * `wrong_status`. The real file checks happen later, in the background.
- *
- * @param from - Statuses it may start from. Without READY, pages that are
- *   already there cannot be replaced.
  */
 export async function startProcessing(
   input: ProcessInput,
   deps: ProcessingDeps,
-  from: readonly (typeof STARTABLE)[number][] = STARTABLE,
 ): Promise<ActionResult<null>> {
   if (!validKeys(input.chapterId, input.keys)) {
     return { ok: false, error: "invalid", fieldErrors: { keys: "invalid" } };
   }
   const started = await deps.db.chapter.updateMany({
-    where: { id: input.chapterId, status: { in: [...from] } },
+    where: { id: input.chapterId, status: { in: [...STARTABLE] } },
     data: { status: "PROCESSING", error: null, sourceKeys: input.keys },
   });
   if (started.count === 0) {

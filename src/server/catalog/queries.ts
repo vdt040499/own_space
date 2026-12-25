@@ -182,7 +182,7 @@ export async function listNewest(
  * A READY photo as readers get it. The database guarantees its files and size;
  * this only tells TypeScript, and leaves out a photo that broke the rule.
  */
-function toAlbumPhoto(photo: {
+export function toAlbumPhoto(photo: {
   id: string;
   imageKey: string | null;
   thumbKey: string | null;

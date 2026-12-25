@@ -11,12 +11,13 @@ import {
   coverKey,
   isAutoCoverKey,
   pageKey,
+  photoKeys,
 } from "@/server/storage/keys";
 import { StorageError, type StorageService } from "@/server/storage/types";
 import { lockTitle } from "./lock-title";
 
 const COPY_CONCURRENCY = 6;
-/** One update per page, at most 300 per chapter. */
+/** One update per page or photo, at most 300 per chapter or album. */
 const SAVE_TIMEOUT_MS = 60_000;
 const IMAGE_CONTENT_TYPE = "image/webp";
 
@@ -27,7 +28,6 @@ function readTitle(id: string, db: Prisma.TransactionClient) {
   return db.title.findUnique({
     where: { id },
     select: {
-      type: true,
       ownerOnly: true,
       coverKey: true,
       video: { select: { status: true } },
@@ -38,31 +38,48 @@ function readTitle(id: string, db: Prisma.TransactionClient) {
           pages: { select: { id: true, position: true, imageKey: true } },
         },
       },
+      photos: {
+        select: { id: true, status: true, imageKey: true, thumbKey: true },
+      },
     },
   });
 }
 type TitleImages = NonNullable<Awaited<ReturnType<typeof readTitle>>>;
 
-/**
- * A title whose images nothing else is about to write. An album's photos are
- * not moved here, so an album keeps the mark; the import API makes none.
- */
+/** A title whose images nothing else is about to write. */
 const canRelease = (title: TitleImages) =>
   title.ownerOnly &&
-  title.type !== "ALBUM" &&
   title.video?.status !== "PROCESSING" &&
-  title.chapters.every((chapter) => chapter.status !== "PROCESSING");
+  title.chapters.every((chapter) => chapter.status !== "PROCESSING") &&
+  title.photos.every((photo) => photo.status !== "PROCESSING");
 
 /** Where every image is and where it goes. Two runs never share a new key. */
 function planMoves(titleId: string, title: TitleImages) {
   const runId = randomUUID();
-  const cover = title.coverKey && {
-    from: title.coverKey,
-    to: (isAutoCoverKey(title.coverKey) ? autoCoverKey : coverKey)(
-      titleId,
-      runId,
-    ),
-  };
+  // A failed photo has no files yet; its original stays private.
+  const photos = title.photos.flatMap(({ id, imageKey, thumbKey }) =>
+    imageKey && thumbKey
+      ? [
+          {
+            id,
+            from: { imageKey, thumbKey },
+            to: photoKeys(titleId, id, runId),
+          },
+        ]
+      : [],
+  );
+  const chosen = photos.find(({ from }) => from.thumbKey === title.coverKey);
+  // The cover of an album is one of its photos, which is moved anyway.
+  const cover =
+    title.coverKey && !chosen
+      ? {
+          from: title.coverKey,
+          to: (isAutoCoverKey(title.coverKey) ? autoCoverKey : coverKey)(
+            titleId,
+            runId,
+          ),
+        }
+      : null;
   const pages = title.chapters.flatMap((chapter) =>
     chapter.pages.map((page) => ({
       id: page.id,
@@ -70,7 +87,20 @@ function planMoves(titleId: string, title: TitleImages) {
       to: pageKey(titleId, chapter.id, runId, page.position),
     })),
   );
-  return { cover, pages };
+  const files = [
+    ...(cover ? [cover] : []),
+    ...pages,
+    ...photos.flatMap(({ from, to }) => [
+      { from: from.imageKey, to: to.imageKey },
+      { from: from.thumbKey, to: to.thumbKey },
+    ]),
+  ];
+  return {
+    pages,
+    photos,
+    files,
+    newCover: chosen?.to.thumbKey ?? cover?.to ?? null,
+  };
 }
 
 /** The images a title has now, to see whether one changed meanwhile. */
@@ -78,6 +108,7 @@ const imageKeys = (title: TitleImages) =>
   [
     title.coverKey ?? "",
     ...title.chapters.flatMap((c) => c.pages.map((p) => p.imageKey)),
+    ...title.photos.flatMap((p) => [p.imageKey ?? "", p.thumbKey ?? ""]),
   ]
     .sort()
     .join("\n");
@@ -99,8 +130,7 @@ export async function releaseTitle(
   if (!title) return { ok: false, error: "not_found" };
   if (!canRelease(title)) return { ok: false, error: "wrong_status" };
 
-  const { cover, pages } = planMoves(id, title);
-  const moves = [...(cover ? [cover] : []), ...pages];
+  const { files: moves, pages, photos, newCover } = planMoves(id, title);
   const remove = (bucket: typeof PUBLIC, keys: string[]) =>
     mapLimit(keys, COPY_CONCURRENCY, (key) =>
       deleteQuietly(storage, bucket, key),
@@ -125,9 +155,12 @@ export async function releaseTitle(
             data: { imageKey: page.to },
           });
         }
+        for (const photo of photos) {
+          await tx.photo.update({ where: { id: photo.id }, data: photo.to });
+        }
         await tx.title.update({
           where: { id },
-          data: { ownerOnly: false, coverKey: cover ? cover.to : null },
+          data: { ownerOnly: false, coverKey: newCover },
         });
         return true;
       },

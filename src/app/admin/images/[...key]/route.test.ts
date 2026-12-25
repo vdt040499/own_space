@@ -24,7 +24,11 @@ beforeEach(() => {
 });
 
 describe("GET /admin/images", () => {
-  it.each(["covers/t/run.webp", "comics/t/c/run/1.webp"])(
+  it.each([
+    "covers/t/run.webp",
+    "comics/t/c/run/1.webp",
+    "albums/t/p/run/large.webp",
+  ])(
     "serves %s from the private bucket and keeps it out of caches",
     async (key) => {
       const response = await ask(key);
@@ -45,6 +49,7 @@ describe("GET /admin/images", () => {
   it.each([
     "uploads/c/11111111-1111-1111-1111-111111111111.png",
     "uploads/covers/t/11111111-1111-1111-1111-111111111111.png",
+    "uploads/albums/t/11111111-1111-1111-1111-111111111111.webp",
     "covers/../uploads/x.png",
     "covers",
     "other/x.webp",

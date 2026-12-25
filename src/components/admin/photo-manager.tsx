@@ -28,7 +28,7 @@ type Action = (input: unknown) => Promise<ActionResult<unknown>>;
 
 export type ManagedPhoto = {
   id: string;
-  /** Public URL of the small file, once processed. */
+  /** Address of the small file, once processed. */
   thumbUrl: string | null;
   isCover: boolean;
   /** Set when processing failed. */

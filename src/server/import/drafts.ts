@@ -9,16 +9,17 @@ import type {
 import { parseProcessingError } from "@/lib/processing-error";
 import { slugify } from "@/lib/slug";
 import { parseVideoError } from "@/lib/video-error";
-import {
-  requestPageUploads,
-  startProcessing,
-  type ProcessingDeps,
-} from "@/server/admin/chapters";
+import { MAX_UPLOADS_PER_REQUEST } from "@/lib/image-limits";
+import type { UploadTicket } from "@/lib/upload-client";
+import { fillAlbum, takesPhotos, type PhotoDeps } from "@/server/admin/photos";
 import { createTitle } from "@/server/admin/titles";
 import { prepareVideoUpload } from "@/server/admin/videos";
+import { readyPhotos } from "@/server/catalog/visibility";
 import type { CoverDeps } from "@/server/jobs/video-cover";
 import { syncVideo } from "@/server/jobs/video-sync";
 import { log } from "@/server/log";
+import { newPhotoUploadKey } from "@/server/storage/keys";
+import { signUploads } from "@/server/storage/sign-uploads";
 import { VideoError, type SignedVideoUpload } from "@/server/video/types";
 
 /**
@@ -27,12 +28,8 @@ import { VideoError, type SignedVideoUpload } from "@/server/video/types";
  * or delete a title.
  */
 
-export type ImportDeps = CoverDeps & ProcessingDeps;
+export type ImportDeps = CoverDeps & PhotoDeps;
 
-/** Photos become the pages of a comic's only chapter. */
-const ALBUM_CHAPTER = 1;
-/** Statuses in which a draft still takes a file. A finished one is not replaced. */
-const OPEN = ["DRAFT", "FAILED"] as const;
 const SUFFIX_LENGTH = 8;
 const SLUG_LENGTH = 100;
 
@@ -40,6 +37,7 @@ const SLUG_LENGTH = 100;
 const reachable = {
   importId: { not: null },
   ownerOnly: true,
+  type: { in: ["VIDEO", "ALBUM"] },
 } satisfies Prisma.TitleWhereInput;
 
 export type DraftState = {
@@ -51,10 +49,7 @@ export type DraftState = {
 };
 
 export type DraftUpload =
-  | ({ videoId: string } & SignedVideoUpload)
-  | {
-      uploads: { key: string; url: string; headers: Record<string, string> }[];
-    };
+  ({ videoId: string } & SignedVideoUpload) | { uploads: UploadTicket[] };
 
 const NOT_FOUND = { ok: false, error: "not_found" } as const;
 const WRONG_STATUS = { ok: false, error: "wrong_status" } as const;
@@ -65,9 +60,9 @@ function findDraft(id: string, db: PrismaClient) {
     select: {
       type: true,
       video: { select: { status: true, error: true } },
-      chapters: {
-        where: { number: ALBUM_CHAPTER },
-        select: { id: true, status: true, error: true },
+      photos: {
+        orderBy: readyPhotos.orderBy,
+        select: { status: true, error: true },
       },
     },
   });
@@ -106,9 +101,6 @@ export async function createDraft(
     const made = await createTitle({ ...input, slug }, db, {
       ownerOnly: true,
       importId,
-      ...(input.type === "COMIC"
-        ? { chapters: { create: { number: ALBUM_CHAPTER } } }
-        : {}),
     });
     if (made.ok) return { ok: true, data: { id: made.data.id, created: true } };
     if (made.error !== "conflict") return made;
@@ -119,6 +111,42 @@ export async function createDraft(
   return { ok: false, error: "conflict" };
 }
 
+type Draft = NonNullable<Awaited<ReturnType<typeof findDraft>>>;
+
+const failed = (
+  code: string | null | undefined,
+  page?: number,
+): DraftState => ({
+  state: "failed",
+  reason: code ?? "unknown",
+  ...(page === undefined ? {} : { page }),
+});
+
+function videoState(video: Draft["video"]): DraftState {
+  switch (video?.status) {
+    case "PROCESSING":
+      return { state: "processing" };
+    case "FAILED":
+      return failed(parseVideoError(video.error));
+    case "READY":
+      return { state: "ready" };
+    default:
+      return { state: "waiting" };
+  }
+}
+
+/** An album is as far as its slowest photo; one that failed is named. */
+function albumState(photos: Draft["photos"]): DraftState {
+  if (photos.length === 0) return { state: "waiting" };
+  if (photos.some((photo) => photo.status === "PROCESSING")) {
+    return { state: "processing" };
+  }
+  const index = photos.findIndex((photo) => photo.status === "FAILED");
+  return index < 0
+    ? { state: "ready" }
+    : failed(parseProcessingError(photos[index]!.error)?.code, index + 1);
+}
+
 /** How far a draft is. A video that is not finished is looked up first. */
 export async function draftState(
   id: string,
@@ -126,8 +154,7 @@ export async function draftState(
 ): Promise<ActionResult<DraftState>> {
   const { db } = deps;
   let draft = await findDraft(id, db);
-  if (!draft) return NOT_FOUND;
-  if (draft.type === "VIDEO") {
+  if (draft?.type === "VIDEO") {
     try {
       await syncVideo(id, deps);
     } catch (error) {
@@ -136,31 +163,14 @@ export async function draftState(
     }
     draft = await findDraft(id, db);
   }
-  const file = draft?.video ?? draft?.chapters[0];
-  if (!draft || !file) return NOT_FOUND;
-
-  switch (file.status) {
-    case "DRAFT":
-      return { ok: true, data: { state: "waiting" } };
-    case "PROCESSING":
-      return { ok: true, data: { state: "processing" } };
-    case "FAILED": {
-      const { code, page } =
-        draft.type === "VIDEO"
-          ? { code: parseVideoError(file.error), page: undefined }
-          : { page: undefined, ...parseProcessingError(file.error) };
-      return {
-        ok: true,
-        data: {
-          state: "failed",
-          reason: code ?? "unknown",
-          ...(page === undefined ? {} : { page }),
-        },
-      };
-    }
-    default:
-      return { ok: true, data: { state: "ready" } };
-  }
+  if (!draft) return NOT_FOUND;
+  return {
+    ok: true,
+    data:
+      draft.type === "VIDEO"
+        ? videoState(draft.video)
+        : albumState(draft.photos),
+  };
 }
 
 /** Signed addresses to which the app sends the file, or the next few photos. */
@@ -173,10 +183,16 @@ export async function requestDraftUpload(
   if (draft.type === "VIDEO") {
     return prepareVideoUpload(id, db, video, storage, { replace: false });
   }
-  const chapter = draft.chapters[0];
-  if (!chapter) return NOT_FOUND;
-  if (!OPEN.some((status) => status === chapter.status)) return WRONG_STATUS;
-  return requestPageUploads({ chapterId: chapter.id, files }, db, storage);
+  if (files.length < 1 || files.length > MAX_UPLOADS_PER_REQUEST) {
+    return { ok: false, error: "invalid", fieldErrors: { files: "invalid" } };
+  }
+  if (!takesPhotos(draft.photos)) return WRONG_STATUS;
+  const uploads = await signUploads(
+    files,
+    (ext) => newPhotoUploadKey(id, ext),
+    storage,
+  );
+  return { ok: true, data: { uploads } };
 }
 
 /**
@@ -189,15 +205,9 @@ export async function finishDraft(
 ): Promise<ActionResult<DraftState>> {
   const draft = await findDraft(id, deps.db);
   if (!draft) return NOT_FOUND;
-  if (draft.type === "COMIC") {
-    const chapter = draft.chapters[0];
-    if (!chapter) return NOT_FOUND;
-    const started = await startProcessing(
-      { chapterId: chapter.id, keys },
-      deps,
-      OPEN,
-    );
-    if (!started.ok && started.error !== "wrong_status") return started;
+  if (draft.type === "ALBUM") {
+    const filled = await fillAlbum({ titleId: id, keys }, deps);
+    if (!filled.ok && filled.error !== "wrong_status") return filled;
   }
   return draftState(id, deps);
 }

@@ -3,7 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
-import { autoCoverKey, isAutoCoverKey, pageKey } from "@/server/storage/keys";
+import {
+  autoCoverKey,
+  isAutoCoverKey,
+  pageKey,
+  photoKeys,
+} from "@/server/storage/keys";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import { StorageError, type StorageService } from "@/server/storage/types";
 import { cleanDatabase } from "../../../test/clean-database";
@@ -162,15 +167,70 @@ describe("releaseTitle", () => {
     });
   });
 
-  it("is refused for an album, whose photos it would leave behind", async () => {
+  /** An owner-only photo album; the second photo is its cover. */
+  async function makePhotos() {
     const { id } = await db.title.create({
-      data: { type: "ALBUM", name: "A", slug: "a", ownerOnly: true },
+      data: { type: "ALBUM", name: "P", slug: "p", ownerOnly: true },
     });
-    expect(await releaseTitle(id, db, storage)).toEqual({
-      ok: false,
-      error: "wrong_status",
+    for (const position of [1, 2]) {
+      const photo = await db.photo.create({ data: { titleId: id, position } });
+      const keys = photoKeys(id, photo.id, "old");
+      for (const key of Object.values(keys)) {
+        await storage.put("private", key, Buffer.from(key), "image/webp");
+      }
+      await db.photo.update({
+        where: { id: photo.id },
+        data: { ...keys, width: 1, height: 1, status: "READY" },
+      });
+      await db.title.update({
+        where: { id },
+        data: { coverKey: keys.thumbKey },
+      });
+    }
+    return id;
+  }
+  const photosOf = (titleId: string) =>
+    db.photo.findMany({ where: { titleId }, orderBy: { position: "asc" } });
+
+  it("moves an album's photos and keeps the chosen cover", async () => {
+    const id = await makePhotos();
+    const before = await photosOf(id);
+    expect(await releaseTitle(id, db, storage)).toMatchObject({ ok: true });
+    const after = await photosOf(id);
+    for (const [index, photo] of after.entries()) {
+      for (const name of ["imageKey", "thumbKey"] as const) {
+        const body = await storage.get("public", photo[name]!, 200);
+        expect(String(body)).toBe(before[index]![name]);
+      }
+    }
+    expect(await titleRow(id)).toMatchObject({
+      ownerOnly: false,
+      coverKey: after[1]!.thumbKey,
     });
-    expect((await titleRow(id)).ownerOnly).toBe(true);
+    expect(await files("public")).toHaveLength(4);
+    expect(await files("private")).toEqual([]);
+  });
+
+  it("is refused while a photo is processed, or when one is added", async () => {
+    const id = await makePhotos();
+    const { id: late } = await db.photo.create({
+      data: { titleId: id, position: 3 },
+    });
+    const refused = { ok: false, error: "wrong_status" };
+    expect(await releaseTitle(id, db, storage)).toEqual(refused);
+    await db.photo.delete({ where: { id: late } });
+    let adding: Promise<unknown> | undefined;
+    const slow: StorageService = {
+      ...storage,
+      put: async (...args) => {
+        adding ??= db.photo.create({ data: { titleId: id, position: 3 } });
+        await adding;
+        return storage.put(...args);
+      },
+    };
+    expect(await releaseTitle(id, db, slow)).toEqual(refused);
+    expect(await files("public")).toEqual([]);
+    expect(await files("private")).toHaveLength(4);
   });
 
   it("gives up when an image changes while the others are copied", async () => {

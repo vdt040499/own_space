@@ -63,6 +63,8 @@ export const routes = {
     preview: (id: string): string =>
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}/preview`,
     /** An image of an owner-only title. */
+    albumPreview: (id: string): string =>
+      `${ADMIN_BASE}/titles/${encodeURIComponent(id)}/preview`,
     image: (key: string): string =>
       `${ADMIN_BASE}/images/${key.split("/").map(encodeURIComponent).join("/")}`,
   },

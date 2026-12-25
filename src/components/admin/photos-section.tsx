@@ -1,3 +1,5 @@
+import { Eye } from "lucide-react";
+import Link from "next/link";
 import {
   addPhotosAction,
   deletePhotoAction,
@@ -6,8 +8,10 @@ import {
   retryPhotoAction,
   setCoverPhotoAction,
 } from "@/app/admin/albums/actions";
-import { imageUrl } from "@/lib/image-url";
+import { titleImageUrl } from "@/lib/image-url";
 import { parseProcessingError } from "@/lib/processing-error";
+import { routes } from "@/lib/routes";
+import { buttonVariants } from "@/components/ui/button";
 import { messages } from "@/messages/en";
 import { Panel } from "./panel";
 import { PhotoManager } from "./photo-manager";
@@ -25,17 +29,33 @@ type StoredPhoto = {
 /** An album's photos: upload, order, cover and what went wrong. */
 export function PhotosSection({
   titleId,
+  ownerOnly,
   coverKey,
   photos,
 }: {
   titleId: string;
+  ownerOnly: boolean;
   /** The cover shown to readers: the chosen photo's, or the first one's. */
   coverKey: string | null;
   photos: StoredPhoto[];
 }) {
   const processing = photos.some((photo) => photo.status === "PROCESSING");
   return (
-    <Panel id="photos" heading={messages.admin.photos.heading}>
+    <Panel
+      id="photos"
+      heading={messages.admin.photos.heading}
+      action={
+        photos.some((photo) => photo.status === "READY") ? (
+          <Link
+            href={routes.admin.albumPreview(titleId)}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
+            <Eye aria-hidden="true" />
+            {messages.admin.photos.preview}
+          </Link>
+        ) : null
+      }
+    >
       <PhotoUploader
         titleId={titleId}
         requestUploads={requestPhotoUploadsAction}
@@ -53,7 +73,10 @@ export function PhotosSection({
         titleId={titleId}
         photos={photos.map(({ id, status, error, sourceKey, thumbKey }) => ({
           id,
-          thumbUrl: status === "READY" && thumbKey ? imageUrl(thumbKey) : null,
+          thumbUrl:
+            status === "READY" && thumbKey
+              ? titleImageUrl({ ownerOnly }, thumbKey)
+              : null,
           isCover: thumbKey !== null && thumbKey === coverKey,
           error:
             status === "FAILED"

@@ -100,7 +100,6 @@ export async function createTitle(
   extra: {
     ownerOnly?: boolean;
     importId?: string;
-    chapters?: { create: { number: number } };
   } = {},
 ): Promise<ActionResult<{ id: string; slug: string }>> {
   const slug = input.slug ?? slugify(input.name);

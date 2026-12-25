@@ -88,6 +88,33 @@ describe("processPhoto", () => {
     expect(await storage.head("private", imageKey!)).not.toBeNull();
     expect(await storage.head("private", thumbKey!)).not.toBeNull();
 
+    // The mark comes off while another photo is being converted.
+    const { id: late } = await db.photo.create({
+      data: { titleId: album.id, position: 2, sourceKey: "uploads/late.jpg" },
+    });
+    await storage.put(
+      "private",
+      "uploads/late.jpg",
+      await makeImage({ width: 30, height: 20, format: "jpeg" }),
+      "image/jpeg",
+    );
+    const slow: StorageService = {
+      ...storage,
+      put: async (...args) => {
+        await storage.put(...args);
+        await db.title.update({
+          where: { id: album.id },
+          data: { ownerOnly: false },
+        });
+      },
+    };
+    await processPhoto(late, { db, storage: slow });
+    expect(await read(late)).toMatchObject({ status: "FAILED" });
+    await db.title.update({
+      where: { id: album.id },
+      data: { ownerOnly: true },
+    });
+
     await deletePhoto({ id }, db, storage);
     expect(await storage.head("private", imageKey!)).toBeNull();
     expect(await storage.head("private", thumbKey!)).toBeNull();

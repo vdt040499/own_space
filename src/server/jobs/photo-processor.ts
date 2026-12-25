@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { encodeProcessingError } from "@/lib/processing-error";
+import { lockTitle } from "@/server/admin/lock-title";
 import { convertPhoto } from "@/server/images/convert";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
 import { imageBucket } from "@/server/storage/image-bucket";
@@ -42,6 +43,7 @@ export async function processPhoto(
   });
   if (!photo || photo.status !== "PROCESSING") return;
 
+  const { ownerOnly } = photo.title;
   const bucket = imageBucket(photo.title);
   const keys = photoKeys(photo.titleId, photoId, randomUUID());
   const put = (key: string, data: Buffer) =>
@@ -53,16 +55,20 @@ export async function processPhoto(
     );
     await put(keys.imageKey, large.data);
     await put(keys.thumbKey, thumb.data);
-    const saved = await db.photo.updateMany({
-      where: { id: photoId, status: "PROCESSING" },
-      data: {
-        ...keys,
-        width: large.width,
-        height: large.height,
-        status: "READY",
-        error: null,
-        sourceKey: null,
-      },
+    const saved = await db.$transaction(async (tx) => {
+      // If the mark came off meanwhile, the files are in the wrong bucket.
+      await lockTitle(tx, photo.titleId);
+      return tx.photo.updateMany({
+        where: { id: photoId, status: "PROCESSING", title: { ownerOnly } },
+        data: {
+          ...keys,
+          width: large.width,
+          height: large.height,
+          status: "READY",
+          error: null,
+          sourceKey: null,
+        },
+      });
     });
     if (saved.count === 0) throw new ProcessingFailure("unknown");
     await deleteQuietly(storage, "private", photo.sourceKey);

@@ -97,9 +97,9 @@ export function isAutoCoverKey(key: string): boolean {
   return key.split("/").at(-1)!.startsWith(AUTO_COVER_PREFIX);
 }
 
-/** True for a converted cover or page, never for an uploaded original. */
+/** True for a converted cover, page or photo, never for an uploaded original. */
 export function isImageKey(key: string): boolean {
-  return isSafeKey(key) && /^(covers|comics)\/.+\.webp$/.test(key);
+  return isSafeKey(key) && /^(covers|comics|albums)\/.+\.webp$/.test(key);
 }
 
 /**
