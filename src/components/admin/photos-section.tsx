@@ -1,11 +1,13 @@
 import {
   addPhotosAction,
   deletePhotoAction,
+  movePhotoAction,
   reorderPhotosAction,
   requestPhotoUploadsAction,
   retryPhotoAction,
   setCoverPhotoAction,
 } from "@/app/admin/albums/actions";
+import type { AlbumChoice } from "@/lib/photo-review";
 import { parseProcessingError } from "@/lib/processing-error";
 import { messages } from "@/messages/en";
 import { Panel } from "./panel";
@@ -30,12 +32,15 @@ export function PhotosSection({
   albumName,
   coverKey,
   photos,
+  albums,
 }: {
   titleId: string;
   albumName: string;
   /** The cover shown to readers: the chosen photo's, or the first one's. */
   coverKey: string | null;
   photos: StoredPhoto[];
+  /** The other albums, where a photo can go. */
+  albums: AlbumChoice[];
 }) {
   const processing = photos.some((photo) => photo.status === "PROCESSING");
   return (
@@ -74,9 +79,11 @@ export function PhotosSection({
             canRetry: sourceKey !== null,
           };
         })}
+        albums={albums}
         reorderAction={reorderPhotosAction}
         coverAction={setCoverPhotoAction}
         deleteAction={deletePhotoAction}
+        moveAction={movePhotoAction}
         retryAction={retryPhotoAction}
       />
     </Panel>

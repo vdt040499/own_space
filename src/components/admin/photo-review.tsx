@@ -1,11 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Star, Trash2, type LucideIcon } from "lucide-react";
-import { useMemo, type ReactNode, type SyntheticEvent } from "react";
+import { FolderInput, Star, Trash2, type LucideIcon } from "lucide-react";
+import { useMemo, useRef, type ReactNode, type SyntheticEvent } from "react";
 import type { AlbumPhoto } from "@/lib/catalog-schemas";
+import type { AlbumChoice } from "@/lib/photo-review";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/en";
+import { AlbumPicker } from "./album-picker";
 import type { ManagedPhoto } from "./photo-manager";
 
 const PhotoViewer = dynamic(
@@ -49,9 +51,11 @@ export function PhotoReview({
   albumName,
   photos,
   openTile,
+  albums,
   message,
   onShow,
   onClose,
+  onMove,
   onCover,
   onDelete,
 }: {
@@ -60,13 +64,17 @@ export function PhotoReview({
   photos: readonly ManagedPhoto[];
   /** The open tile, from 0, or `null`. */
   openTile: number | null;
+  /** Where a photo can go, best guess first. */
+  albums: readonly AlbumChoice[];
   /** Shown above the buttons. */
   message: ReactNode;
   onShow: (tile: number) => void;
   onClose: () => void;
+  onMove: (tile: number, album: AlbumChoice) => void;
   onCover: (tile: number) => void;
   onDelete: (tile: number) => void;
 }) {
+  const picker = useRef<HTMLDialogElement>(null);
   // The page refreshes while photos are processed. The viewer starts again
   // with every new array, so it gets a new one only when the files change.
   const content = JSON.stringify(photos.flatMap(({ file }) => file ?? []));
@@ -102,6 +110,11 @@ export function PhotoReview({
               className="mx-auto flex max-w-md"
             >
               <BarButton
+                Icon={FolderInput}
+                label={text.review.move}
+                onClick={() => picker.current?.showModal()}
+              />
+              <BarButton
                 Icon={Star}
                 iconClass={isCover ? "fill-primary text-primary" : undefined}
                 label={text.useAsCover}
@@ -114,6 +127,11 @@ export function PhotoReview({
                 onClick={() => onDelete(tile)}
               />
             </div>
+            <AlbumPicker
+              ref={picker}
+              albums={albums}
+              onPick={(album) => onMove(tile, album)}
+            />
           </div>
         )
       }

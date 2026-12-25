@@ -78,17 +78,22 @@ export function PhotoManager({
   titleId,
   albumName,
   photos,
+  albums,
   reorderAction,
   coverAction,
   deleteAction,
+  moveAction,
   retryAction,
 }: {
   titleId: string;
   albumName: string;
   photos: ManagedPhoto[];
+  /** The other albums. */
+  albums: AlbumChoice[];
   reorderAction: Action;
   coverAction: Action;
   deleteAction: Action;
+  moveAction: Action;
   retryAction: Action;
 }) {
   // Photos that were moved or deleted, until the server's list agrees. That
@@ -99,9 +104,7 @@ export function PhotoManager({
     setGone([]);
   }
   const present =
-    gone.length === 0
-      ? photos
-      : photos.filter(({ id }) => !gone.includes(id));
+    gone.length === 0 ? photos : photos.filter(({ id }) => !gone.includes(id));
   const [shown, setShown] = useOptimistic(present);
   const [error, setError] = useState<string | null>(null);
   const [moved, setMoved] = useState<AlbumChoice | null>(null);
@@ -170,6 +173,21 @@ export function PhotoManager({
   function remove(tile: number): void {
     if (!window.confirm(text.confirmDelete)) return;
     takeOut(tile, deleteAction, { id: shown[tile]!.id });
+  }
+
+  /** The album chosen last comes first: wrong photos often share one album. */
+  const [lastAlbumId, setLastAlbumId] = useState<string | null>(null);
+  const choices = [
+    ...albums.filter(({ id }) => id === lastAlbumId),
+    ...albums.filter(({ id }) => id !== lastAlbumId),
+  ];
+
+  function moveToAlbum(tile: number, album: AlbumChoice): void {
+    const input = { id: shown[tile]!.id, titleId: album.id };
+    takeOut(tile, moveAction, input, () => {
+      setLastAlbumId(album.id);
+      setMoved(album);
+    });
   }
 
   const message = <PhotoMessage error={error} moved={moved} />;
@@ -322,9 +340,11 @@ export function PhotoManager({
         albumName={albumName}
         photos={shown}
         openTile={openTile}
+        albums={choices}
         message={message}
         onShow={show}
         onClose={close}
+        onMove={moveToAlbum}
         onCover={chooseCover}
         onDelete={remove}
       />
