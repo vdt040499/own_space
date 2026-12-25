@@ -42,7 +42,8 @@ export function AdminNav() {
                     : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
                 )}
               >
-                <Icon className="size-4" aria-hidden="true" />
+                {/* Without icons, People still fits on a phone. */}
+                <Icon className="hidden size-4 sm:block" aria-hidden="true" />
                 {label}
               </Link>
             </li>
