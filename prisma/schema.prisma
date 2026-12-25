@@ -35,13 +35,18 @@ enum AgeRating {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
+  id           String     @id @default(cuid())
+  email        String     @unique
   passwordHash String
   displayName  String
   role         Role
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime   @default(now())
+  /// Set while the owner has blocked this account: no login, no open session.
+  blockedAt    DateTime?
+  /// Several people use this login, so its progress never leaves the browser.
+  shared       Boolean    @default(false)
   sessions     Session[]
+  progress     Progress[]
 }
 
 model Session {
@@ -79,6 +84,7 @@ model Title {
   chapters Chapter[]
   video    Video?
   photos   Photo[]
+  progress Progress[]
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -189,4 +195,22 @@ model Photo {
   title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
 
   @@index([titleId, position])
+}
+
+/// Where one user stopped in one title. The browser keeps a copy.
+model Progress {
+  userId        String
+  titleId       String
+  /// 1 for a video or an album, like the page.
+  chapterNumber Decimal  @db.Decimal(7, 2)
+  page          Int
+  pageCount     Int?
+  viewedAt      DateTime
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, titleId])
+  @@index([userId, viewedAt])
+  @@index([titleId])
 }

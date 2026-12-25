@@ -6,7 +6,9 @@ import { hashPassword } from "./password";
 
 /**
  * Creates a user, or updates the one with the same email. Updating changes the
- * password and logs the user out everywhere.
+ * password, unblocks the user and logs them out everywhere. It never changes
+ * `shared`: a new password for a shared login must not start copying its
+ * progress to the server.
  *
  * @throws {ZodError} when the input is invalid (e.g. password under 12 chars).
  */
@@ -27,7 +29,7 @@ export async function upsertUser(
 
   await db.user.update({
     where: { id: existing.id },
-    data: { passwordHash, displayName: name, role },
+    data: { passwordHash, displayName: name, role, blockedAt: null },
   });
   await db.session.deleteMany({ where: { userId: existing.id } });
   return { id: existing.id, created: false };
