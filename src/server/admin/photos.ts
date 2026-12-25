@@ -3,10 +3,12 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
 import type {
   AddPhotosInput,
+  MovePhotoInput,
   PhotoUploadRequest,
   ReorderPhotosInput,
 } from "@/lib/admin-schemas";
 import { MAX_PHOTOS_PER_ALBUM } from "@/lib/image-limits";
+import type { AlbumChoice } from "@/lib/photo-review";
 import type { UploadTicket } from "@/lib/upload-client";
 import { readyPhotos } from "@/server/catalog/visibility";
 import { mapLimit } from "@/server/jobs/map-limit";
@@ -63,6 +65,41 @@ async function countPhotos(
   return album?._count.photos ?? null;
 }
 
+/** The position behind the album's last photo. Lock the album first. */
+async function nextPosition(
+  titleId: string,
+  tx: Prisma.TransactionClient,
+): Promise<number> {
+  const last = await tx.photo.aggregate({
+    where: { titleId },
+    _max: { position: true },
+  });
+  return (last._max.position ?? 0) + 1;
+}
+
+type PhotoWithAlbum = Prisma.PhotoGetPayload<{ include: { title: true } }>;
+
+/** True when readers would find a published album empty without this photo. */
+async function isLastForReaders(
+  { title, titleId, status }: PhotoWithAlbum,
+  tx: Prisma.TransactionClient,
+): Promise<boolean> {
+  if (title.status !== "PUBLISHED" || status !== "READY") return false;
+  const ready = await tx.photo.count({
+    where: { titleId, ...readyPhotos.where },
+  });
+  return ready === 1;
+}
+
+/** The album goes back to its first photo if this one was the chosen cover. */
+async function forgetCover(
+  { title, titleId, thumbKey }: PhotoWithAlbum,
+  tx: Prisma.TransactionClient,
+): Promise<void> {
+  if (title.coverKey === null || title.coverKey !== thumbKey) return;
+  await tx.title.update({ where: { id: titleId }, data: { coverKey: null } });
+}
+
 /** Step 1 of a photo upload: signed URLs for the originals. */
 export async function requestPhotoUploads(
   { titleId, files }: PhotoUploadRequest,
@@ -104,11 +141,7 @@ export async function addPhotos(
       if (count + keys.length > MAX_PHOTOS_PER_ALBUM) {
         return "too_many_photos" as const;
       }
-      const last = await tx.photo.aggregate({
-        where: { titleId },
-        _max: { position: true },
-      });
-      const start = (last._max.position ?? 0) + 1;
+      const start = await nextPosition(titleId, tx);
       return tx.photo.createManyAndReturn({
         data: keys.map((sourceKey, index) => ({
           titleId,
@@ -157,7 +190,7 @@ async function withLockedPhoto<T>(
   id: string,
   db: PrismaClient,
   change: (
-    photo: Prisma.PhotoGetPayload<{ include: { title: true } }>,
+    photo: PhotoWithAlbum,
     tx: Prisma.TransactionClient,
   ) => Promise<ActionResult<T>>,
 ): Promise<ActionResult<T>> {
@@ -185,20 +218,11 @@ export async function deletePhoto(
   storage: StorageService,
 ): Promise<ActionResult<{ titleId: string }>> {
   const result = await withLockedPhoto(id, db, async (photo, tx) => {
-    const { title, titleId } = photo;
-    if (title.status === "PUBLISHED" && photo.status === "READY") {
-      const ready = await tx.photo.count({
-        where: { titleId, ...readyPhotos.where },
-      });
-      if (ready === 1) return { ok: false, error: "last_photo" };
+    if (await isLastForReaders(photo, tx)) {
+      return { ok: false, error: "last_photo" };
     }
     await tx.photo.delete({ where: { id } });
-    if (title.coverKey !== null && title.coverKey === photo.thumbKey) {
-      await tx.title.update({
-        where: { id: titleId },
-        data: { coverKey: null },
-      });
-    }
+    await forgetCover(photo, tx);
     return { ok: true, data: photo };
   });
   if (!result.ok) return result;
@@ -219,6 +243,79 @@ export async function setCoverPhoto(
     });
     return { ok: true, data: { titleId } };
   });
+}
+
+/**
+ * Moves a processed photo to the end of another album. Its files stay where
+ * they are: they are always found by the keys saved on the photo.
+ */
+export async function movePhoto(
+  { id, titleId: targetId }: MovePhotoInput,
+  db: PrismaClient,
+): Promise<ActionResult<{ fromId: string }>> {
+  return db.$transaction(async (tx) => {
+    const found = await tx.photo.findUnique({
+      where: { id },
+      select: { titleId: true },
+    });
+    if (!found) return { ok: false, error: "not_found" };
+    const fromId = found.titleId;
+    if (fromId === targetId) {
+      return {
+        ok: false,
+        error: "invalid",
+        fieldErrors: { titleId: "invalid" },
+      };
+    }
+    // Always in the same order, or two opposite moves would wait for each other.
+    for (const albumId of [fromId, targetId].sort()) {
+      await lockTitle(tx, albumId);
+    }
+    const photo = await tx.photo.findUnique({
+      where: { id },
+      include: { title: true },
+    });
+    // Deleted or moved while this request waited for the locks.
+    if (photo?.titleId !== fromId) return { ok: false, error: "not_found" };
+    if (photo.status !== "READY") return { ok: false, error: "wrong_status" };
+    const count = await countPhotos(targetId, tx);
+    if (count === null) return { ok: false, error: "not_found" };
+    if (count >= MAX_PHOTOS_PER_ALBUM) {
+      return { ok: false, error: "too_many_photos" };
+    }
+    if (await isLastForReaders(photo, tx)) {
+      return { ok: false, error: "last_photo" };
+    }
+    await tx.photo.update({
+      where: { id },
+      data: { titleId: targetId, position: await nextPosition(targetId, tx) },
+    });
+    await forgetCover(photo, tx);
+    return { ok: true, data: { fromId } };
+  });
+}
+
+/** The albums a photo of this album can go to, newest first. */
+export async function listOtherAlbums(
+  titleId: string,
+  db: PrismaClient,
+): Promise<AlbumChoice[]> {
+  const albums = await db.title.findMany({
+    where: { type: "ALBUM", id: { not: titleId } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      _count: { select: { photos: true } },
+    },
+  });
+  return albums.map(({ id, name, status, _count }) => ({
+    id,
+    name,
+    published: status === "PUBLISHED",
+    photoCount: _count.photos,
+  }));
 }
 
 /**

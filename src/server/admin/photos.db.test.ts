@@ -12,6 +12,8 @@ import {
   addPhotos,
   deletePhoto,
   listAttentionAlbums,
+  listOtherAlbums,
+  movePhoto,
   reorderPhotos,
   requestPhotoUploads,
   retryPhoto,
@@ -392,5 +394,165 @@ describe("listAttentionAlbums", () => {
       status: "PROCESSING",
       count: 2,
     });
+  });
+});
+
+describe("movePhoto", () => {
+  const move = (id: string, titleId: string) => movePhoto({ id, titleId }, db);
+  const coverOf = async (id: string) =>
+    (await db.title.findUniqueOrThrow({ where: { id } })).coverKey;
+
+  /** Album `from` with p1, p2, … and an album `to` with one photo. */
+  async function twoAlbums(count: number, from: object = {}) {
+    const source = await makeAlbum(from);
+    const target = await makeAlbum({ name: "B", slug: "b" });
+    await addReady(source.id, count);
+    await db.photo.create({
+      data: { id: "theirs", titleId: target.id, position: 7 },
+    });
+    return { source, target };
+  }
+
+  it("puts the photo at the end of the other album and keeps its files", async () => {
+    const { source, target } = await twoAlbums(3);
+    expect(await move("p2", target.id)).toEqual({
+      ok: true,
+      data: { fromId: source.id },
+    });
+    expect(await order(source.id)).toEqual(["p1", "p3"]);
+    expect(await order(target.id)).toEqual(["theirs", "p2"]);
+    expect(
+      await db.photo.findUniqueOrThrow({ where: { id: "p2" } }),
+    ).toMatchObject({
+      position: 8,
+      status: "READY",
+      imageKey: "albums/p2-l",
+      thumbKey: "albums/p2-t",
+    });
+    expect(await storage.head("public", "albums/p2-l")).not.toBeNull();
+  });
+
+  it("forgets the old album's cover when the cover moves, and only then", async () => {
+    const { source, target } = await twoAlbums(3, { coverKey: "albums/p2-t" });
+    await db.title.update({
+      where: { id: target.id },
+      data: { coverKey: "albums/own" },
+    });
+    await move("p1", target.id);
+    expect(await coverOf(source.id)).toBe("albums/p2-t");
+    await move("p2", target.id);
+    expect(await coverOf(source.id)).toBeNull();
+    expect(await coverOf(target.id)).toBe("albums/own");
+  });
+
+  it("keeps the last processed photo of a published album", async () => {
+    const { source, target } = await twoAlbums(2, PUBLISHED);
+    await db.photo.create({
+      data: { id: "new", titleId: source.id, position: 9 },
+    });
+    expect((await move("p1", target.id)).ok).toBe(true);
+    expect(await move("p2", target.id)).toEqual({
+      ok: false,
+      error: "last_photo",
+    });
+    expect(await order(source.id)).toEqual(["p2", "new"]);
+  });
+
+  it("empties an album that is not published", async () => {
+    const { source, target } = await twoAlbums(1);
+    expect((await move("p1", target.id)).ok).toBe(true);
+    expect(await order(source.id)).toEqual([]);
+  });
+
+  it("refuses a missing photo, a missing album and a comic", async () => {
+    const { source, target } = await twoAlbums(1);
+    const comic = await db.title.create({
+      data: { type: "COMIC", name: "C", slug: "c" },
+    });
+    const refused = { ok: false, error: "not_found" };
+    expect(await move("missing", target.id)).toEqual(refused);
+    expect(await move("p1", "missing")).toEqual(refused);
+    expect(await move("p1", comic.id)).toEqual(refused);
+    expect(await order(source.id)).toEqual(["p1"]);
+  });
+
+  it("refuses the photo's own album", async () => {
+    const { source } = await twoAlbums(1);
+    expect(await move("p1", source.id)).toMatchObject({
+      ok: false,
+      error: "invalid",
+    });
+  });
+
+  it("refuses a photo that is not processed", async () => {
+    const { source } = await twoAlbums(1);
+    expect(await move("theirs", source.id)).toEqual({
+      ok: false,
+      error: "wrong_status",
+    });
+  });
+
+  it("fills an album up to the limit and no further", async () => {
+    const { target } = await twoAlbums(2);
+    await db.photo.createMany({
+      data: Array.from({ length: MAX_PHOTOS_PER_ALBUM - 2 }, (_, i) => ({
+        titleId: target.id,
+        position: i + 10,
+      })),
+    });
+    expect((await move("p1", target.id)).ok).toBe(true);
+    expect(await move("p2", target.id)).toEqual({
+      ok: false,
+      error: "too_many_photos",
+    });
+  });
+
+  it("allows moves in both directions at the same time", async () => {
+    const source = await makeAlbum();
+    const target = await makeAlbum({ name: "B", slug: "b" });
+    await addReady(source.id, 6);
+    await db.photo.updateMany({
+      where: { id: { in: ["p4", "p5", "p6"] } },
+      data: { titleId: target.id },
+    });
+    const results = await Promise.all([
+      move("p1", target.id),
+      move("p4", source.id),
+      move("p2", target.id),
+      move("p5", source.id),
+    ]);
+    expect(results.every((result) => result.ok)).toBe(true);
+    expect((await order(source.id)).sort()).toEqual(["p3", "p4", "p5"]);
+    expect((await order(target.id)).sort()).toEqual(["p1", "p2", "p6"]);
+    const positions = await db.photo.findMany({
+      where: { titleId: target.id },
+      select: { position: true },
+    });
+    expect(new Set(positions.map((p) => p.position)).size).toBe(3);
+  });
+});
+
+describe("listOtherAlbums", () => {
+  it("lists the other albums, newest first, with every photo counted", async () => {
+    const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+    const own = await makeAlbum({ createdAt: day(1) });
+    const old = await makeAlbum({
+      name: "Old",
+      slug: "old",
+      createdAt: day(2),
+      ...PUBLISHED,
+    });
+    const recent = await makeAlbum({
+      name: "Recent",
+      slug: "recent",
+      createdAt: day(3),
+    });
+    await db.title.create({ data: { type: "COMIC", name: "C", slug: "c" } });
+    await addReady(old.id, 1);
+    await db.photo.create({ data: { titleId: old.id, position: 2 } });
+    expect(await listOtherAlbums(own.id, db)).toEqual([
+      { id: recent.id, name: "Recent", published: false, photoCount: 0 },
+      { id: old.id, name: "Old", published: true, photoCount: 2 },
+    ]);
   });
 });
