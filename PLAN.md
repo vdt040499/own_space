@@ -175,10 +175,10 @@ Checked with the `local` video driver in tests, and on 2026-12-23 from the brows
 ### Phase 7: UI refresh
 Design: `docs/superpowers/specs/2026-12-25-ui-refresh-design.md`.
 
-- [ ] English text on every page
-- [ ] "Recently viewed" shows real covers, in one frame shape for comics and videos
-- [ ] New home page, cards, browse, title, video and login pages
-- [ ] New admin layout, library, title and chapter pages
+- [x] English text on every page
+- [x] "Recently viewed" shows real covers, in one frame shape for comics and videos
+- [x] New home page, cards, browse, title, video and login pages
+- [x] New admin layout, library, title and chapter pages
 
 **Done when:** unit, database and e2e tests pass, and every page looks right at 360, 768 and 1280 px.
 

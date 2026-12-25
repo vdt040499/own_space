@@ -37,6 +37,8 @@ Plus, GlobalComix, Vimeo, BiliBili), so there is no licence to record.
 - The banner takes turns between the newest comics and videos, up to 5. It never
   moves by itself. Rows leave out what the banner shows, unless fewer than 6
   titles would be left.
+  A comic without a published chapter is never in the banner.
+- **Keyboard:** Tab always brings the whole card into view (`ScrollTrack`).
 - No new dependency. Fonts and colours stay; one green is added for "Published".
 
 ## 4. Recently viewed
