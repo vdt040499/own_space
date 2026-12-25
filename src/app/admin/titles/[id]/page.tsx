@@ -150,6 +150,7 @@ export default async function AdminTitlePage({
           {title.type === "ALBUM" ? (
             <PhotosSection
               titleId={title.id}
+              albumName={title.name}
               coverKey={cardArt(title).coverKey}
               photos={title.photos}
             />

@@ -24,7 +24,7 @@
 
 1. **The viewer resets when `slides` is a new array.** The page refreshes every 2 seconds while photos are processed, so the array must stay the same while its content is the same.
 2. **React events bubble out of our controls into the viewer.** A press would start a swipe and a key in the album list would change the photo. Stop `pointerdown` and `wheel` on the bar; on the album list stop `keydown` too. The bar lets keys through, so the arrow keys and Escape keep working after pressing a button.
-3. **The viewer's CSS is not in a layer**, so it beats Tailwind classes unless they are marked important (`pb-16!`).
+3. **The viewer's CSS is not in a layer**, so it beats Tailwind classes unless they are marked important (`pb-16!`). In `[&_.yarl\_\_slide]` the underscores are escaped, or Tailwind reads them as spaces.
 4. **The viewer sits at z-index 9999.** The album list is a native `<dialog>` opened with `showModal()`: it is always on top, keeps the focus, closes with Escape and gives the focus back.
 5. **An `<a>` and not a `<button>` around the tile's picture:** a button can stop the drag of its tile in Firefox.
 6. **Changing the address during a save makes Next.js drop the page data that comes with the action's answer** (`dispatchAction` in `app-router-instance.js`) and refresh a moment later. Going to the next photo changes the address. The action itself still succeeds, but its optimistic change ends before the new data is there, so a moved photo would come back for a moment. `PhotoManager` therefore remembers the photos that have left (`gone`) until the server's list agrees.
@@ -488,7 +488,7 @@ Run the test again. Expected: PASS.
 
 ```tsx
 /** Height of the controls. The photo ends above them. */
-const CONTROLS_CLASS = "[&_.yarl__slide]:pb-16!";
+const CONTROLS_CLASS = String.raw`[&_.yarl\_\_slide]:pb-16!`;
 ```
 
 Add to the props `controls` with the type and comment below, and replace the `render` prop:

@@ -6,7 +6,6 @@ import {
   retryPhotoAction,
   setCoverPhotoAction,
 } from "@/app/admin/albums/actions";
-import { imageUrl } from "@/lib/image-url";
 import { parseProcessingError } from "@/lib/processing-error";
 import { messages } from "@/messages/en";
 import { Panel } from "./panel";
@@ -19,16 +18,21 @@ type StoredPhoto = {
   status: string;
   error: string | null;
   sourceKey: string | null;
+  imageKey: string | null;
   thumbKey: string | null;
+  width: number | null;
+  height: number | null;
 };
 
 /** An album's photos: upload, order, cover and what went wrong. */
 export function PhotosSection({
   titleId,
+  albumName,
   coverKey,
   photos,
 }: {
   titleId: string;
+  albumName: string;
   /** The cover shown to readers: the chosen photo's, or the first one's. */
   coverKey: string | null;
   photos: StoredPhoto[];
@@ -51,16 +55,25 @@ export function PhotosSection({
       ) : null}
       <PhotoManager
         titleId={titleId}
-        photos={photos.map(({ id, status, error, sourceKey, thumbKey }) => ({
-          id,
-          thumbUrl: status === "READY" && thumbKey ? imageUrl(thumbKey) : null,
-          isCover: thumbKey !== null && thumbKey === coverKey,
-          error:
-            status === "FAILED"
-              ? (parseProcessingError(error)?.code ?? "unknown")
-              : null,
-          canRetry: sourceKey !== null,
-        }))}
+        albumName={albumName}
+        photos={photos.map((photo) => {
+          const { id, status, error, sourceKey } = photo;
+          const { imageKey, thumbKey, width, height } = photo;
+          const ready = status === "READY" && imageKey && thumbKey;
+          return {
+            id,
+            file:
+              ready && width && height
+                ? { id, imageKey, thumbKey, width, height }
+                : null,
+            isCover: thumbKey !== null && thumbKey === coverKey,
+            error:
+              status === "FAILED"
+                ? (parseProcessingError(error)?.code ?? "unknown")
+                : null,
+            canRetry: sourceKey !== null,
+          };
+        })}
         reorderAction={reorderPhotosAction}
         coverAction={setCoverPhotoAction}
         deleteAction={deletePhotoAction}

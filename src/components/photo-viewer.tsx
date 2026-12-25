@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import Lightbox from "yet-another-react-lightbox";
 import Counter from "yet-another-react-lightbox/plugins/counter";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
@@ -32,6 +32,12 @@ const ZOOM = { maxZoomPixelRatio: 2 };
 const noButton = () => null;
 
 /**
+ * Height of the controls. The photo ends above them. Raw, because Tailwind
+ * reads a plain underscore as a space.
+ */
+const CONTROLS_CLASS = String.raw`[&_.yarl\_\_slide]:pb-16!`;
+
+/**
  * One photo at a time over the whole screen, with swipe, arrow keys and zoom.
  * Loaded on demand by the gallery, which decides what is open.
  */
@@ -41,6 +47,7 @@ export function PhotoViewer({
   index,
   onShow,
   onClose,
+  controls,
 }: {
   albumName: string;
   photos: readonly AlbumPhoto[];
@@ -48,6 +55,8 @@ export function PhotoViewer({
   index: number | null;
   onShow: (index: number) => void;
   onClose: () => void;
+  /** Buttons over the bottom edge, 4rem high. Readers have none. */
+  controls?: ReactNode;
 }) {
   // The library restarts when it gets a new array, so keep the same one.
   const slides = useMemo(
@@ -74,9 +83,11 @@ export function PhotoViewer({
       carousel={CAROUSEL}
       controller={CONTROLLER}
       zoom={ZOOM}
-      render={
-        single ? { buttonPrev: noButton, buttonNext: noButton } : undefined
-      }
+      className={controls ? CONTROLS_CLASS : undefined}
+      render={{
+        ...(single ? { buttonPrev: noButton, buttonNext: noButton } : {}),
+        ...(controls ? { controls: () => controls } : {}),
+      }}
     />
   );
 }

@@ -357,6 +357,11 @@ export const messages = {
       moveEarlier: "Move earlier",
       moveLater: "Move later",
       delete: "Delete",
+      open: "Open",
+      review: {
+        actions: "Photo actions",
+        moved: "Moved to",
+      },
       confirmDelete: "Delete this photo? This cannot be undone.",
       retry: "Try again",
       processing: "Processing",
