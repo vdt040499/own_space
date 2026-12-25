@@ -103,7 +103,10 @@ export function CoverUpload({
           }}
         />
       </label>
-      <div role="status" className="text-sm text-muted-foreground">
+      <div
+        role="status"
+        className="text-sm text-muted-foreground empty:sr-only"
+      >
         {phase.name === "uploading"
           ? `${messages.admin.cover.uploading} ${phase.percent}%`
           : null}

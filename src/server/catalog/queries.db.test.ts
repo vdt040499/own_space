@@ -8,7 +8,9 @@ import {
   getTitleBySlug,
   listCategories,
   listGenres,
+  listNewest,
   listTitles,
+  listTitlesBySlugs,
   similarVideos,
   searchTitles,
 } from "./queries";
@@ -112,6 +114,60 @@ describe("listTitles", () => {
     const page = await listTitles({ limit: 50 });
     const wind = page.items.find((t) => t.slug === "wind-knight");
     expect(wind?.latestNumber).toBe(6);
+  });
+});
+
+describe("listTitlesBySlugs", () => {
+  it("returns comics and videos, and leaves out what is not visible", async () => {
+    const items = await listTitlesBySlugs([
+      "behind-the-pages",
+      "unpublished-draft",
+      "wind-knight",
+      "no-such-title",
+    ]);
+    expect(items.map((t) => t.slug).sort()).toEqual([
+      "behind-the-pages",
+      "wind-knight",
+    ]);
+  });
+
+  it.each([
+    ["a bad slug", ["Not A Slug"]],
+    ["no slugs", []],
+    ["too many slugs", Array.from({ length: 13 }, (_, i) => `t-${i}`)],
+  ])("rejects %s with a ZodError", async (_, slugs) => {
+    await expect(listTitlesBySlugs(slugs)).rejects.toBeInstanceOf(ZodError);
+  });
+});
+
+describe("listNewest", () => {
+  it("returns the newest titles of one type with descriptions", async () => {
+    const newest = await listNewest("COMIC", 2);
+    expect(newest.map((t) => t.slug)).toEqual([
+      "the-last-lighthouse-keeper",
+      "lantern-street",
+    ]);
+    expect(newest[0]?.description).not.toBe("");
+  });
+});
+
+describe("the new label", () => {
+  it("marks a new chapter of an old title, and only that title", async () => {
+    const where = { number: 7, title: { slug: "lantern-street" } };
+    const before = await db.chapter.findFirstOrThrow({ where });
+    await db.chapter.update({
+      where: { id: before.id },
+      data: { publishedAt: new Date() },
+    });
+    await db.title.update({
+      where: { slug: "lantern-street" },
+      data: { publishedAt: new Date("2020-01-01") },
+    });
+    const [title] = await listTitlesBySlugs(["lantern-street"]);
+    expect(title?.fresh).toBe("CHAPTER");
+    expect((await getTitleBySlug("lantern-street"))?.fresh).toBe("CHAPTER");
+    // Put the sample dates back for the other tests.
+    await seed(db);
   });
 });
 

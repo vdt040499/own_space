@@ -114,7 +114,10 @@ export function VideoUploader({
           }}
         />
       </label>
-      <div role="status" className="text-sm text-muted-foreground">
+      <div
+        role="status"
+        className="text-sm text-muted-foreground empty:sr-only"
+      >
         {phase.name === "starting" ? text.starting : null}
         {phase.name === "uploading"
           ? `${text.uploading} ${phase.percent}%`

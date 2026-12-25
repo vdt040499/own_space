@@ -34,6 +34,7 @@ export function VideoStatus({
     refreshAction,
     null,
   );
+  if (!processing && !error && !canRefresh && !state) return null;
   return (
     <div className="flex flex-col items-start gap-3">
       {processing ? (

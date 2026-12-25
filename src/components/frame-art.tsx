@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
  */
 export function FrameArt({
   title,
+  posterAt = "center",
   className,
 }: {
   title: {
@@ -17,6 +18,8 @@ export function FrameArt({
     type: "COMIC" | "VIDEO";
     coverKey: string | null;
   };
+  /** "right" leaves room for labels on the left of the frame. */
+  posterAt?: "center" | "right";
   className?: string;
 }) {
   if (title.type === "VIDEO") {
@@ -32,7 +35,12 @@ export function FrameArt({
         decorative
         className="scale-125 opacity-60 blur-lg"
       />
-      <div className="absolute inset-y-[6%] left-1/2 aspect-[2/3] -translate-x-1/2 overflow-hidden rounded-sm shadow-lg ring-1 shadow-black/60 ring-white/15">
+      <div
+        className={cn(
+          "absolute inset-y-[6%] aspect-[2/3] overflow-hidden rounded-sm shadow-lg ring-1 shadow-black/60 ring-white/15",
+          posterAt === "center" ? "left-1/2 -translate-x-1/2" : "right-[6%]",
+        )}
+      >
         <TitleCover title={title} ratio="2:3" decorative />
       </div>
     </div>

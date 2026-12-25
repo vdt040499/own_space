@@ -52,7 +52,7 @@ export function FrameCard({
       )}
     >
       <div className={cn(CARD_BOX_CLASS, "aspect-video")}>
-        <FrameArt title={title} className={CARD_ART_CLASS} />
+        <FrameArt title={title} posterAt="right" className={CARD_ART_CLASS} />
         <FreshBadge fresh={title.fresh} className="absolute top-2 left-2" />
         {showType ? (
           <span className={cn(ON_ART_CLASS, "left-2")}>
@@ -80,7 +80,7 @@ export function FrameCard({
       >
         {title.name}
       </p>
-      <p className="mt-1 flex gap-x-1.5 overflow-hidden text-xs text-muted-foreground">
+      <p className="mt-1 flex gap-x-1 overflow-hidden text-xs text-muted-foreground">
         {line ? (
           <span data-card-meta className="whitespace-nowrap">
             {line}

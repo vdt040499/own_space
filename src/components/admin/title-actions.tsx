@@ -38,7 +38,12 @@ export function TitleActions({
         <form action={publishForm}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="published" value={String(!published)} />
-          <Button type="submit" size="lg" disabled={publishing}>
+          <Button
+            type="submit"
+            variant={published ? "outline" : "default"}
+            size="lg"
+            disabled={publishing}
+          >
             {publishing
               ? messages.admin.publishing
               : published

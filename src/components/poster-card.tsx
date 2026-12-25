@@ -66,7 +66,7 @@ export function PosterCard({
           </p>
           <p
             className={cn(
-              "mt-1 flex gap-x-1.5 overflow-hidden text-white/80",
+              "mt-1 flex gap-x-1 overflow-hidden text-white/80",
               size === "small" ? "text-[11px]" : "text-xs",
             )}
           >

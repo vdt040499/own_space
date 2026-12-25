@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FrameCard } from "@/components/frame-card";
 import { PosterCard } from "@/components/poster-card";
 import type { CardTitle } from "@/lib/card-title";
+import { largePosters } from "@/lib/mosaic";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/en";
 
@@ -19,15 +20,12 @@ const TRACK_BASE =
 /** Shared horizontal track used by rows and their loading skeletons. */
 export const ROW_TRACK_CLASS = `flex gap-4 ${TRACK_BASE}`;
 
-/** Below this a two-line mosaic has holes, so the row is one plain line. */
-const MOSAIC_MIN_ITEMS = 5;
-
 /**
  * Two lines that scroll together. `--cell` is the width of a small poster; the
- * lead poster is exactly as tall as two small ones and the gap between them.
+ * large poster is exactly as tall as two small ones and the gap between them.
  */
 const MOSAIC_TRACK_CLASS = `grid w-full auto-cols-max grid-flow-col grid-rows-2 gap-(--gap) [--cell:6.25rem] [--gap:0.75rem] sm:[--cell:8rem] lg:[--cell:9rem] lg:[--gap:1rem] ${TRACK_BASE}`;
-const MOSAIC_LEAD_CLASS = "row-span-2 w-[calc(var(--cell)*2+var(--gap)*2/3)]";
+const MOSAIC_LARGE_CLASS = "row-span-2 w-[calc(var(--cell)*2+var(--gap)*2/3)]";
 const MOSAIC_CELL_CLASS = "w-(--cell)";
 
 /** A home page section: heading, "See all" link and its content. */
@@ -74,9 +72,10 @@ export function HomeRow({
   );
 }
 
-/** Comics: one lead poster beside two lines of small ones. */
+/** Comics: large posters around two lines of small ones. */
 export function PosterMosaic({ items }: { items: CardTitle[] }) {
-  if (items.length < MOSAIC_MIN_ITEMS) {
+  const large = largePosters(items.length);
+  if (large.size === 0) {
     return (
       <ul className={ROW_TRACK_CLASS}>
         {items.map((item) => (
@@ -97,10 +96,13 @@ export function PosterMosaic({ items }: { items: CardTitle[] }) {
           key={item.slug}
           className={cn(
             "snap-start",
-            index === 0 ? MOSAIC_LEAD_CLASS : MOSAIC_CELL_CLASS,
+            large.has(index) ? MOSAIC_LARGE_CLASS : MOSAIC_CELL_CLASS,
           )}
         >
-          <PosterCard title={item} size={index === 0 ? "large" : "small"} />
+          <PosterCard
+            title={item}
+            size={large.has(index) ? "large" : "small"}
+          />
         </li>
       ))}
     </ul>

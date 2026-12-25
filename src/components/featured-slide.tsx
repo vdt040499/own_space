@@ -50,17 +50,23 @@ export function FeaturedSlide({ title, first }: FeaturedSlideProps) {
           />
         </div>
 
+        {/* On a phone the text lies on the cover, so darken what is behind it. */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 -z-10 h-[27rem] bg-gradient-to-t from-background from-35% via-background/75 via-70% to-transparent md:hidden"
+        />
+
         <div className="min-w-0 max-w-xl">
           <p className="flex items-center gap-2 text-sm font-medium text-foreground">
             <TypeIcon className="size-4 text-primary" aria-hidden="true" />
             {isVideo ? messages.card.video : messages.card.comic}
             <FreshBadge fresh={title.fresh} />
           </p>
-          <Heading className="mt-2 line-clamp-3 font-heading text-4xl leading-[1.05] font-bold text-balance break-words lg:text-6xl">
+          <Heading className="mt-2 line-clamp-3 pb-1.5 font-heading text-4xl leading-[1.05] font-bold text-balance break-words lg:text-6xl">
             {title.name}
           </Heading>
           {meta ? (
-            <p className="mt-3 text-sm text-foreground/80">{meta}</p>
+            <p className="mt-1.5 text-sm text-foreground/80">{meta}</p>
           ) : null}
           <p className="mt-3 line-clamp-2 max-w-prose text-base leading-relaxed text-foreground/85 md:line-clamp-3">
             {title.description}
