@@ -27,7 +27,11 @@ Plus, GlobalComix, Vimeo, BiliBili), so there is no licence to record.
 - **One shape per list.** A list of comics only uses 2:3 posters with the name
   on the cover. A list with any video uses 16:9 frames with the name below.
 - **A comic in a 16:9 frame** stands uncropped in front of its own blurred cover
-  (`FrameArt`). A video's thumbnail fills the frame.
+  (`FrameArt`). A video's thumbnail fills the frame. In a card the poster stands
+  on the right, so the labels on the left never cover it.
+- **Home posters** form a two-line mosaic from 5 comics up. The first poster is
+  large; with an even number the last one is too, so no hole is left
+  (`largePosters`).
 - **"New"** means published in the last 7 days. An older comic with a chapter
   that new says "New chapter".
 - The banner takes turns between the newest comics and videos, up to 5. It never

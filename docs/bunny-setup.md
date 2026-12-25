@@ -2,7 +2,7 @@
 
 Needed for production, and for a live check from a development machine. Without it, `VIDEO_DRIVER=local` pretends to be the provider and keeps its state in `.dev-video/`.
 
-Dashboard names below come from Bunny's documentation, read on 2026-12-22. The live check in section 7 was partly run from a development machine on 2026-12-23: upload with a network cut and a pause, automatic "Sẵn sàng", playback in Chrome and token refusal passed. Steps 5 (phone) and 7 wait for a deployed site.
+Dashboard names below come from Bunny's documentation, read on 2026-12-22. The live check in section 7 was partly run from a development machine on 2026-12-23: upload with a network cut and a pause, automatic "Ready", playback in Chrome and token refusal passed. Steps 5 (phone) and 7 wait for a deployed site.
 
 ## 1. Create a library
 
@@ -53,7 +53,7 @@ The library → **API** → "Webhook URL":
 https://<your domain>/api/bunny-webhook
 ```
 
-Bunny cannot reach `localhost`. That is fine: the server also asks Bunny about unfinished videos every 60 seconds (`VIDEO_RECHECK_SECONDS`), and the admin page has "Làm mới trạng thái".
+Bunny cannot reach `localhost`. That is fine: the server also asks Bunny about unfinished videos every 60 seconds (`VIDEO_RECHECK_SECONDS`), and the admin page has "Refresh status".
 
 ## 6. Environment variables
 
@@ -74,10 +74,10 @@ Uses the real service, which Bunny may bill.
 1. Put the values above in `.env`, then run `pnpm dev`.
 2. For this check from your computer, add `localhost` to Allowed domains, with no port. Bunny compares the hostname of the page's Referer, so `localhost:3000` never matches and the player shows 403 (checked on 2026-12-23).
 3. Log in as `ADMIN`, add a video title with a category, and upload a short clip you own.
-4. Halfway through, turn the network off and on again. The upload should continue. Then press "Tạm dừng" and "Tiếp tục": it should continue too. Passed on 2026-12-23 with a 1-hour video: both continued from where they stopped. Use a file of a few hundred MB, since a small file is sent before you can press anything.
+4. Halfway through, turn the network off and on again. The upload should continue. Then press "Pause" and "Resume": it should continue too. Passed on 2026-12-23 with a 1-hour video: both continued from where they stopped. Use a file of a few hundred MB, since a small file is sent before you can press anything.
 
 A paused or broken upload can be continued for 24 hours. After that the same file starts again from the beginning.
-5. Wait for "Sẵn sàng" without pressing anything, publish, and watch it on a phone.
+5. Wait for "Ready" without pressing anything, publish, and watch it on a phone.
 6. Open the player URL with its `token` changed. It must be refused.
 7. After deploying: check that a webhook arrives (the status changes well before 60 seconds), and that the player is refused on a domain not in the list.
 8. Restore the security settings and remove `localhost`.
