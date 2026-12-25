@@ -36,12 +36,13 @@ cd /srv/own-space
 dc() { docker compose -f docker-compose.prod.yml "$@"; }
 ```
 
-**Create an account, or change its password.** The command asks for the password of the site account: you choose it, 12 or more characters, and nothing shows while you type. Running it again with the same email changes the password.
+**Create the owner's account, or change its password.** The command asks for the password of the site account: you choose it, 12 or more characters, and nothing shows while you type. Running it again with the same email changes the password.
 
 ```bash
 dc run --rm tools pnpm user:upsert --role ADMIN --email <email> --name "<name>" --allow-production
-dc run --rm tools pnpm user:upsert --role READER --email <email> --name "<name>" --allow-production
 ```
+
+Friends' accounts need no command: use **Admin > People** on the site to add a friend, make a new password, block or delete.
 
 **Everything else:**
 
@@ -137,14 +138,24 @@ The first HTTPS request can be slow while Caddy gets the certificate.
 
 ## 6. First accounts
 
-There is no default account. Create the owner's and the shared reader's. The password is asked for with a hidden prompt and needs 12 or more characters:
+There is no default account. Create the owner's. The password is asked for with a hidden prompt and needs 12 or more characters:
 
 ```bash
 dc run --rm tools pnpm user:upsert --role ADMIN --email <owner email> --name <name> --allow-production
-dc run --rm tools pnpm user:upsert --role READER --email <reader email> --name <name> --allow-production
 ```
 
-Running it again with the same email changes the password.
+Running it again with the same email changes the password. This is also the way back in if the owner forgets it.
+
+Then log in, open **Admin > People** and add one account per friend. The site makes the password and shows it once; **Copy login details** copies the address, email and password as one message.
+
+### Moving friends to their own accounts
+
+Only for a site that already had one shared `READER` account before personal accounts (Phase 9).
+
+1. Deploy as usual (section 8). Nobody is logged out. The migration marks every `READER` account that exists at that moment as shared: its history stays in each browser and is never copied to the server. So **do not create friends' accounts before this deployment**, or they are marked as shared too.
+2. Add one account per friend on the People page and send each friend their login details privately.
+3. Each friend logs out and logs in with their own account, on every device they use. The history on that device comes along.
+4. When the shared account shows `0 devices` on the People page, or after a date you choose, delete it there.
 
 ## 7. Backups
 
@@ -235,6 +246,8 @@ Do these in order. They need the live site.
    PROD_ADMIN_EMAIL=... PROD_ADMIN_PASSWORD=... \
    pnpm e2e:prod
    ```
+
+   `PROD_READER_*` can be any `READER` account that is not blocked or deleted, for example one you add for this on the People page.
 
    They only read: they log in, open pages and check headers, and upload nothing. They need at least one published comic with a chapter and one published video, which steps 4 and 5 give.
 7. **Backups**: section 7 of this guide, including `deploy/restore-check.sh`.

@@ -15,9 +15,12 @@ const LINK_CLASS = "rounded-md hover:opacity-80";
 
 /** The page of one video: the player, then what it is. */
 export function VideoDetails({
+  account,
   title,
   similar,
 }: {
+  /** From `progressAccount()`. */
+  account: string | null;
   title: TitleDetail;
   similar: TitleSummary[];
 }) {
@@ -31,7 +34,12 @@ export function VideoDetails({
               src={getVideoService().embedUrl(title.videoId)}
               title={title.name}
             />
-            <SaveViewed type="VIDEO" slug={title.slug} titleName={title.name} />
+            <SaveViewed
+              account={account}
+              type="VIDEO"
+              slug={title.slug}
+              titleName={title.name}
+            />
           </>
         ) : null}
 

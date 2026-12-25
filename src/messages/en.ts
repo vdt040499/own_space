@@ -122,6 +122,20 @@ export const messages = {
     rateLimited: "Too many attempts. Wait 15 minutes, then try again.",
     logout: "Log out",
   },
+  account: {
+    title: "Account",
+    changePassword: "Change password",
+    currentPassword: "Current password",
+    newPassword: "New password",
+    hint: "12 characters or more. Saving logs out your other devices.",
+    save: "Save",
+    saving: "Saving",
+    saved: "Password changed. Your other devices were logged out.",
+    wrongPassword: "The current password is incorrect.",
+    tooShort: "Use 12 characters or more.",
+    shared:
+      "Several friends use this account, so only the owner can change its password.",
+  },
   rateLimited: "Too many requests. Wait a few minutes, then try again.",
   terms: {
     link: "Terms and contact",
@@ -129,7 +143,7 @@ export const messages = {
     paragraphs: [
       "Own Space is a private site. The comics, videos and photos here are the owner's work, shared only with invited friends.",
       "Please do not share the account, download the content or repost it elsewhere.",
-      "The site does not collect personal data. Reading and watching progress is kept only in your browser.",
+      "The site stores your name, your email address and what you opened, so you can continue on another device. The owner's pages show when you were last active, not what you opened.",
     ],
     contact: "Contact:",
   },
@@ -144,6 +158,7 @@ export const messages = {
     titles: "Library",
     genres: "Genres",
     categories: "Categories",
+    people: "People",
     backToSite: "View site",
     newTitle: "Add title",
     editTitle: "Details",
@@ -222,6 +237,36 @@ export const messages = {
       rename: "Rename",
       inUse: { one: "title", many: "titles" },
       empty: "No genres yet.",
+    },
+    peoplePage: {
+      title: "People",
+      addHeading: "Add a friend",
+      name: "Name",
+      email: "Email",
+      emailHint: "Only used to log in. The site never sends email.",
+      add: "Add",
+      detailsFor: "Login details for",
+      password: "Password",
+      shownOnce: "Shown only this once. Send it privately.",
+      copy: "Copy login details",
+      copied: "Copied.",
+      copyFailed: "Could not copy. Select the password and copy it by hand.",
+      listHeading: "Accounts",
+      empty: "No friends yet.",
+      lastActive: "Last active",
+      neverActive: "Not logged in",
+      devices: { one: "device", many: "devices" },
+      shared: "Shared",
+      sharedHint:
+        "Several friends use this account. Give each their own, then delete it.",
+      blocked: "Blocked",
+      newPassword: "New password",
+      confirmNewPassword:
+        "Make a new password? The old one stops working and this person is logged out everywhere.",
+      block: "Block",
+      unblock: "Unblock",
+      confirmDelete:
+        "Delete this account and its history? This cannot be undone.",
     },
     categoriesPage: {
       title: "Video categories",
@@ -338,6 +383,7 @@ export const messages = {
       not_found: "This item was not found. It may have been deleted.",
       conflict:
         "Another item has the same name or link name, or this item still has content in it.",
+      email_taken: "This email already has an account.",
       wrong_status: "This is not possible in the current status.",
       publish_requirements:
         "Add a rights note and an age rating before publishing.",

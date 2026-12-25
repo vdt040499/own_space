@@ -3,6 +3,7 @@ export type AdminErrorCode =
   | "invalid"
   | "not_found"
   | "conflict"
+  | "email_taken"
   | "wrong_status"
   | "publish_requirements"
   | "video_publish_requirements"

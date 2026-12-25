@@ -19,6 +19,13 @@ export function isAdminPath(pathname: string): boolean {
   return pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`);
 }
 
+const API_BASE = "/api";
+
+/** True for the JSON endpoints, which answer with a status, not a redirect. */
+export function isApiPath(pathname: string): boolean {
+  return pathname.startsWith(`${API_BASE}/`);
+}
+
 /** True when a navigation link owns the current path. Home owns only itself. */
 export function isActivePath(href: string, pathname: string): boolean {
   if (href === "/") return pathname === href;
@@ -44,6 +51,7 @@ export const routes = {
     library: (show?: string): string => withQuery(ADMIN_BASE, { show }),
     genres: `${ADMIN_BASE}/genres`,
     categories: `${ADMIN_BASE}/categories`,
+    people: `${ADMIN_BASE}/people`,
     newTitle: `${ADMIN_BASE}/titles/new`,
     title: (id: string): string =>
       `${ADMIN_BASE}/titles/${encodeURIComponent(id)}`,
@@ -59,9 +67,12 @@ export const routes = {
   videos: "/videos",
   albums: "/albums",
   terms: "/terms",
+  account: "/account",
+  /** JSON, POST: copies reading progress between a friend's devices. */
+  progress: `${API_BASE}/progress`,
   /** JSON: the current cards of the given titles. */
   recentTitles: (slugs: readonly string[]): string =>
-    `/api/recent-titles?${new URLSearchParams(
+    `${API_BASE}/recent-titles?${new URLSearchParams(
       slugs.map((slug) => ["slug", slug]),
     )}`,
   title: (slug: string): string => `/titles/${encodeURIComponent(slug)}`,

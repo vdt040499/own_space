@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { FrameCard } from "@/components/frame-card";
 import {
   HomeRow,
@@ -9,6 +15,7 @@ import {
 } from "@/components/home-row";
 import { FrameCardSkeleton } from "@/components/card-skeletons";
 import { ScrollTrack } from "@/components/scroll-track";
+import { useProgressSync } from "@/components/use-progress-sync";
 import type { CardTitle } from "@/lib/card-title";
 import { RECENT_MAX } from "@/lib/catalog-schemas";
 import {
@@ -60,14 +67,20 @@ async function fetchCards(slugs: string[], signal: AbortSignal) {
 }
 
 /**
- * The titles this browser opened last, newest first. The history is
- * in localStorage; names and covers come from the server, so they are current
+ * The titles opened last, newest first. The history is in localStorage, which
+ * a personal account fills up with what other devices saved; names and covers come from the server, so they are current
  * and a title that was unpublished drops out. Hidden when there is nothing.
  */
-export function RecentRow() {
+export function RecentRow({
+  account,
+}: {
+  /** From `progressAccount()`. */
+  account: string | null;
+}) {
+  useProgressSync(account);
   const raw = useSyncExternalStore(
     subscribeProgress,
-    readProgressRaw,
+    useCallback(() => readProgressRaw(account), [account]),
     getServerSnapshot,
   );
   const recent = useMemo(

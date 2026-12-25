@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { forbidden, redirect } from "next/navigation";
+import { forbidden, redirect, unauthorized } from "next/navigation";
 import { routes } from "@/lib/routes";
 import { SESSION_COOKIE } from "./config";
 import { findSessionUser, type SessionUser } from "./session";
@@ -26,6 +26,11 @@ export async function requireUser(nextPath?: string): Promise<SessionUser> {
   if (user) return user;
   const query = nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
   redirect(`${routes.login}${query}`);
+}
+
+/** Like requireUser for a JSON endpoint: answers 401 instead of a redirect. */
+export async function requireApiUser(): Promise<SessionUser> {
+  return (await getSessionUser()) ?? unauthorized();
 }
 
 /** Like requireUser, and anyone who is not an ADMIN gets a 403. */

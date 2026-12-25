@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Reader } from "@/components/reader/reader";
+import { progressAccount } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
 import { getAdminChapter } from "@/server/admin/chapters";
 import { requireAdmin } from "@/server/auth/require";
@@ -10,12 +11,13 @@ export default async function AdminChapterPreviewPage({
   params,
 }: PageProps<"/admin/chapters/[id]/preview">) {
   const { id } = await params;
-  await requireAdmin();
+  const user = await requireAdmin();
   const chapter = await getAdminChapter(id, db);
   if (!chapter || chapter.pages.length === 0) notFound();
 
   return (
     <Reader
+      account={progressAccount(user)}
       mode="preview"
       backHref={routes.admin.chapter(chapter.id)}
       chapterNumbers={[]}

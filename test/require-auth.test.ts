@@ -19,7 +19,7 @@ const PUBLIC_ROUTES = [
   "src/app/dev-video/player/[id]/route.ts",
 ];
 
-const GUARD = /requireUser\(|requireAdmin\(/;
+const GUARD = /requireUser\(|requireAdmin\(|requireApiUser\(/;
 
 const norm = (p: string) => p.replaceAll("\\", "/");
 
@@ -39,7 +39,7 @@ describe("server-side auth guard", () => {
   );
 
   it.each(routes.filter((p) => !PUBLIC_ROUTES.includes(p)))(
-    "%s calls requireUser or requireAdmin",
+    "%s calls requireUser, requireAdmin or requireApiUser",
     (file) => {
       expect(readFileSync(file, "utf8")).toMatch(GUARD);
     },

@@ -4,6 +4,7 @@ import { FrameTrack, HomeRow, PosterMosaic } from "@/components/home-row";
 import { RecentRow } from "@/components/recent-row";
 import { toCardTitle } from "@/lib/card-title";
 import { hasContent, pickFeatured, withoutFeatured } from "@/lib/featured";
+import { progressAccount } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
@@ -13,7 +14,7 @@ import { listNewest } from "@/server/catalog/queries";
 const HOME_ROW_SIZE = 15;
 
 export default async function HomePage() {
-  await requireUser(routes.home);
+  const user = await requireUser(routes.home);
 
   const [comics, videos, albums] = await Promise.all([
     listNewest("COMIC", HOME_ROW_SIZE),
@@ -42,7 +43,7 @@ export default async function HomePage() {
         />
       ) : null}
       <div className="mx-auto max-w-6xl">
-        <RecentRow />
+        <RecentRow account={progressAccount(user)} />
         <HomeRow
           id="new"
           heading={messages.home.newComics}

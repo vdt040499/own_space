@@ -10,6 +10,8 @@ export type SessionUser = {
   email: string;
   name: string;
   role: "ADMIN" | "READER";
+  /** Several people use this login (see `User.shared`). */
+  shared: boolean;
 };
 
 /** The database stores this, never the raw cookie token. */
@@ -33,7 +35,8 @@ export async function createSession(
 
 /**
  * Resolves a cookie token to its user. Unknown, forged and expired tokens
- * all give null; an expired row is removed on the way.
+ * all give null, and so does a blocked user; an expired row is removed on
+ * the way.
  */
 export async function findSessionUser(
   token: string | undefined,
@@ -52,11 +55,13 @@ export async function findSessionUser(
     return null;
   }
   const { user } = session;
+  if (user.blockedAt) return null;
   return {
     id: user.id,
     email: user.email,
     name: user.displayName,
     role: user.role,
+    shared: user.shared,
   };
 }
 

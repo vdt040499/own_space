@@ -10,7 +10,14 @@ import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
 
 /** The page of one album: what it is, then all its photos. */
-export function AlbumDetails({ title }: { title: TitleDetail }) {
+export function AlbumDetails({
+  account,
+  title,
+}: {
+  /** From `progressAccount()`. */
+  account: string | null;
+  title: TitleDetail;
+}) {
   return (
     <article>
       <header className="relative isolate">
@@ -64,7 +71,12 @@ export function AlbumDetails({ title }: { title: TitleDetail }) {
       <div className="mx-auto max-w-6xl px-1 md:px-8">
         <PhotoGallery albumName={title.name} photos={title.photos} />
       </div>
-      <SaveViewed type="ALBUM" slug={title.slug} titleName={title.name} />
+      <SaveViewed
+        account={account}
+        type="ALBUM"
+        slug={title.slug}
+        titleName={title.name}
+      />
     </article>
   );
 }

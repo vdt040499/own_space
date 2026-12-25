@@ -6,6 +6,7 @@ import { db as defaultDb } from "@/server/db/client";
 import { getDummyPasswordHash, verifyPassword } from "./password";
 import {
   emailLoginLimiter,
+  loginKey,
   loginLimiter,
   type LoginLimiter,
 } from "./rate-limit";
@@ -33,8 +34,9 @@ const defaultDeps: LoginDeps = {
 
 /**
  * Core of the login action, kept free of Next APIs so it can be tested.
- * Every failure looks the same to the caller, and an unknown email still pays
- * for one scrypt verification so timing does not reveal which emails exist.
+ * Every failure looks the same to the caller, a blocked user included, and an
+ * unknown email still pays for one scrypt verification so timing does not
+ * reveal which emails exist.
  */
 export async function attemptLogin(
   rawInput: unknown,
@@ -45,7 +47,7 @@ export async function attemptLogin(
   if (!parsed.success) return { ok: false, error: "invalid" };
   const { email, password, next } = parsed.data;
 
-  const key = `${email}|${ip}`;
+  const key = loginKey(email, ip);
   if (deps.limiter.isBlocked(key) || deps.emailLimiter.isBlocked(email)) {
     return { ok: false, error: "rate_limited" };
   }
@@ -54,7 +56,7 @@ export async function attemptLogin(
   const stored = user?.passwordHash ?? (await getDummyPasswordHash());
   const matches = await deps.verify(password, stored);
 
-  if (!user || !matches) {
+  if (!user || !matches || user.blockedAt) {
     deps.limiter.recordFailure(key);
     deps.emailLimiter.recordFailure(email);
     return { ok: false, error: "invalid" };

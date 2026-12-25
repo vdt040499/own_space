@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Folder, Library, Tags } from "lucide-react";
+import { ExternalLink, Folder, Library, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isAdminLibraryPath, isActivePath, routes } from "@/lib/routes";
@@ -15,6 +15,7 @@ const ADMIN_LINKS = [
     label: messages.admin.categories,
     Icon: Folder,
   },
+  { href: routes.admin.people, label: messages.admin.people, Icon: Users },
   { href: routes.home, label: messages.admin.backToSite, Icon: ExternalLink },
 ] as const;
 
@@ -41,7 +42,8 @@ export function AdminNav() {
                     : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
                 )}
               >
-                <Icon className="size-4" aria-hidden="true" />
+                {/* Without icons, People still fits on a phone. */}
+                <Icon className="hidden size-4 sm:block" aria-hidden="true" />
                 {label}
               </Link>
             </li>
