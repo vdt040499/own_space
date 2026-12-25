@@ -7,7 +7,7 @@ vi.mock("@/server/auth/session", () => ({
   findSessionUser: async () => null,
 }));
 
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 
 const ORIGIN = "http://localhost:3000";
 
@@ -28,5 +28,16 @@ describe("proxy rate limit", () => {
 
   it("keeps a separate budget per client IP", async () => {
     expect((await get("198.51.100.2")).status).toBe(307);
+  });
+});
+
+describe("proxy matcher", () => {
+  const covers = (path: string) =>
+    config.matcher.some((pattern) => new RegExp(`^${pattern}$`).test(path));
+
+  it("leaves the import API to its own check, and nothing beside it", () => {
+    expect(covers("/api/import/titles")).toBe(false);
+    expect(covers("/api/importer")).toBe(true);
+    expect(covers("/admin/devices")).toBe(true);
   });
 });

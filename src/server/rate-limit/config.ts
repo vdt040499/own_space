@@ -14,6 +14,10 @@ export const REQUEST_LIMITS = {
   action: { max: 120, windowMs: ONE_MINUTE_MS },
   /** The Bunny webhook. */
   webhook: { max: 120, windowMs: ONE_MINUTE_MS },
+  /** The import API, per sender. */
+  import: { max: 120, windowMs: ONE_MINUTE_MS },
+  /** New drafts through the import API, per device. */
+  importDraft: { max: 60, windowMs: 60 * ONE_MINUTE_MS },
 } as const;
 
 /** Key for requests with no X-Forwarded-For in production. */

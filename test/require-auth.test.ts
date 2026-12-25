@@ -19,6 +19,11 @@ const PUBLIC_ROUTES = [
   "src/app/dev-video/player/[id]/route.ts",
 ];
 
+/** Called by the owner's app, which has a device token and no session. */
+const isImportRoute = (path: string) => path.startsWith("src/app/api/import/");
+/** `importRoute` checks the token, so a route may export nothing else. */
+const IMPORT_EXPORT = /^export const (GET|POST) = importRoute\($/;
+
 const GUARD = /requireUser\(|requireAdmin\(/;
 
 const norm = (p: string) => p.replaceAll("\\", "/");
@@ -38,10 +43,20 @@ describe("server-side auth guard", () => {
     },
   );
 
-  it.each(routes.filter((p) => !PUBLIC_ROUTES.includes(p)))(
-    "%s calls requireUser or requireAdmin",
+  it.each(
+    routes.filter((p) => !PUBLIC_ROUTES.includes(p) && !isImportRoute(p)),
+  )("%s calls requireUser or requireAdmin", (file) => {
+    expect(readFileSync(file, "utf8")).toMatch(GUARD);
+  });
+
+  it.each(routes.filter(isImportRoute))(
+    "%s exports only importRoute(…) constants",
     (file) => {
-      expect(readFileSync(file, "utf8")).toMatch(GUARD);
+      const exported = readFileSync(file, "utf8").match(/^export\b.*$/gm) ?? [];
+      expect(exported.length).toBeGreaterThan(0);
+      for (const line of exported) {
+        expect(line.replace(/\(.+$/, "(")).toMatch(IMPORT_EXPORT);
+      }
     },
   );
 });

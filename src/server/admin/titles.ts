@@ -80,9 +80,15 @@ export function getAdminTitle(id: string, db: PrismaClient) {
   });
 }
 
+/** @param extra - What only the import API sets (see `src/server/import`). */
 export async function createTitle(
   input: TitleInput,
   db: PrismaClient,
+  extra: {
+    ownerOnly?: boolean;
+    importId?: string;
+    chapters?: { create: { number: number } };
+  } = {},
 ): Promise<ActionResult<{ id: string; slug: string }>> {
   const slug = input.slug ?? slugify(input.name);
   if (!slug)
@@ -110,6 +116,7 @@ export async function createTitle(
         genres: { create: genres.ids.map((genreId) => ({ genreId })) },
         // A video title always has its one video row, empty until an upload.
         ...(input.type === "VIDEO" ? { video: { create: {} } } : {}),
+        ...extra,
       },
       select: { id: true, slug: true },
     });

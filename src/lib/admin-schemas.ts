@@ -9,7 +9,8 @@ import { slug } from "./catalog-schemas";
 const NAME_MAX_LENGTH = 200;
 const GENRE_NAME_MAX_LENGTH = 50;
 const DESCRIPTION_MAX_LENGTH = 2000;
-const RIGHTS_NOTE_MAX_LENGTH = 300;
+/** Long enough to name everyone whose work is in a merged video. */
+export const RIGHTS_NOTE_MAX_LENGTH = 2000;
 const FILE_NAME_MAX_LENGTH = 255;
 const KEY_MAX_LENGTH = 1024;
 
