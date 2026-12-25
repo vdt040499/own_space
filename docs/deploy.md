@@ -173,12 +173,17 @@ Only for a site that already had one shared `READER` account before personal acc
 
 Run `deploy/restore-check.sh` again each month, right after a backup.
 
-**To restore for real**, after losing the database: stop the app (`dc stop app`), then restore a dump (from `backups/`, or downloaded from the backup bucket):
+**To restore for real**, after losing data or a failed update: restore a dump (from `backups/`, or downloaded from the backup bucket) into a new database, then swap the names. Restoring over a database with newer tables leaves those behind, and the next update stops at them.
 
 ```bash
-dc exec -T db sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backups/<file>.dump
+dc stop app
+dc exec -T db sh -c 'createdb -U "$POSTGRES_USER" restored'
+dc exec -T db sh -c 'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d restored' < backups/<file>.dump
+dc exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -c "ALTER DATABASE \"$POSTGRES_DB\" RENAME TO before_restore" -c "ALTER DATABASE restored RENAME TO \"$POSTGRES_DB\""'
 dc start app
 ```
+
+Go on only when a command shows no error. Nothing is deleted: the old data stays in the database `before_restore`. To go back to an earlier build as well, set its tag first (section 9).
 
 ## 8. Updating
 
