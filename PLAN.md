@@ -8,12 +8,12 @@ A private site for the owner's own comics, videos and photo albums, read by a fe
 
 **Version 1 includes**
 - Reader side (behind login): home, browse, search, comic details, chapter reader, video details, video playback
-- Access: one `ADMIN` account (owner) and one shared `READER` account for friends
+- Access: one `ADMIN` account (owner) and one `READER` account per friend (Phase 9; one shared account until then)
 - Admin: manage titles, upload chapters and videos, publish and unpublish
 - Photo albums (added on 2026-12-25, Phase 8)
-- Reading and watching progress saved in the browser
+- Reading and watching progress saved in the browser, and copied to the server for personal accounts (Phase 9)
 
-**Not in version 1:** public access and SEO, member accounts, favorites, server-side history, view counts and "Popular" lists, comments, payments, user uploads, mobile apps, recommendations, report form, ISP speed tests.
+**Not in version 1:** public access and SEO, public sign-up, favorites, view counts and "Popular" lists, comments, payments, user uploads, mobile apps, recommendations, report form, ISP speed tests.
 
 **Confirmed decisions**
 - [x] Only the admin uploads content.
@@ -54,7 +54,8 @@ Like comics, but there is no "Process" button: each photo is its own background 
 
 | Table | Main fields |
 |---|---|
-| `User` | email (unique), passwordHash, displayName, role (`ADMIN`, `READER`) |
+| `User` | email (unique), passwordHash, displayName, role (`ADMIN`, `READER`), blockedAt, shared |
+| `Progress` | userId, titleId, chapterNumber, page, pageCount, viewedAt; one row per user and title |
 | `Title` | type (`COMIC`, `VIDEO`, `ALBUM`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, publishedAt |
 | `Genre`, `TitleGenre` | name, slug, many-to-many link |
 | `Chapter` | titleId, number (decimal), name, status, error, publishedAt; unique (titleId, number) |
@@ -203,6 +204,19 @@ Notes:
 - Checked with the `local` storage driver and drawn sample photos. Still to do: an upload of real phone photos to real B2, and swipe and pinch zoom on the owner's phone.
 - The next deployment needs `prisma migrate deploy` (see `docs/deploy.md`). The migration only adds things.
 
+### Phase 9: Personal accounts
+Design: `docs/superpowers/specs/2026-12-25-personal-accounts-design.md`.
+Plan: `docs/superpowers/plans/2026-12-25-phase-9-personal-accounts.md`.
+
+- [ ] Accounts can be blocked, and today's `READER` accounts are marked as shared
+- [ ] Admin People page: add, new password, block, delete
+- [ ] Account page: change the password, log out
+- [ ] Progress table and the route that merges histories
+- [ ] The browser keeps history per account and copies it to the server
+- [ ] Unit, database and e2e tests, and the steps for moving friends over
+
+**Done when:** a friend's account added from a phone reads a chapter on one device and continues on another, blocking it ends access on the next request, and all tests pass.
+
 ## 6. Environment variables
 
 ```bash
@@ -236,5 +250,5 @@ Only `NEXT_PUBLIC_CDN_URL` reaches the browser, and it holds no secret.
 | Video delivery cost grows quickly | Limit the maximum quality, check usage weekly, set alerts |
 | Slow loading on Vietnamese networks | Owner tests on their own phone in Phase 3; keep providers replaceable |
 | Image processing fails halfway | Processing is safe to run again; errors and a Retry button show in admin |
-| Shared `READER` login leaks | Change its password; it can only read, so nothing can be changed or deleted |
+| A friend's login leaks | Block it or make a new password on the People page; a `READER` can only read, so nothing can be changed or deleted |
 | No durable job queue | Stuck chapters are marked `FAILED` on startup and can be retried |

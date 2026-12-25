@@ -52,7 +52,7 @@ Folder names inside `src` may be adjusted in Phase 0. Server-only code must neve
 - Never commit secrets. Keep `.env.example` updated with empty values.
 - B2 and Bunny keys exist only in server-only code. Never expose them through a `NEXT_PUBLIC_` variable.
 - The whole site requires login and sends `noindex`. Every admin page, server action and route handler needs an authentication check and an `ADMIN` role check on the server, not only in the UI.
-- There are two accounts: `ADMIN` (the owner) and one shared `READER`. The first accounts are created by a command, with no default password.
+- There is one `ADMIN` (the owner) and one `READER` account per friend. The `ADMIN` account is created by a command, `READER` accounts on the admin People page. There is no default password: generated ones are random and shown once.
 - Files upload directly from the browser to storage. After an upload, the server checks the real size and file type (not the file extension).
 - Do not trust webhook data. Use it only as a signal, then fetch the real status from the provider's API.
 
