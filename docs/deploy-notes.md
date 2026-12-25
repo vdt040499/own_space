@@ -109,7 +109,7 @@ for h in s3.us-west-004.backblazeb2.com api.backblazeb2.com \
 done; wait
 ```
 
-**Lỗi xuất hiện ngay sau khi cập nhật:** quay về bản trước theo deploy.md mục 9.
+**Lỗi xuất hiện ngay sau khi cập nhật:** quay về bản trước theo mục 7.12.
 
 ## 5. Làm lại trên VPS mới
 
@@ -518,3 +518,90 @@ curl -s "https://dns.google/resolve?name=<domain>&type=NS"
 | `-m 5` (trong script đo mạng) | Bỏ cuộc sau 5 giây |
 
 Các mã hay gặp: `200` được, `307` hoặc `308` chuyển trang, `401` chưa xác thực, `403` bị từ chối, `404` không có, `000` không kết nối được.
+
+### 7.11. Sao lưu, rồi cập nhật web lên bản mới
+
+Làm sau khi code mới đã nằm trong `main` trên GitHub và CI đạt.
+
+**[Mac]** Quên IP của VPS thì xem lại lệnh SSH đã gõ, hoặc xem trang của server trên Vultr:
+
+```bash
+grep -o 'ssh .*root@.*' ~/.zsh_history | sort -u
+ssh root@<VPS IP>
+```
+
+**[VPS]** Xem đang chạy bản nào, sao lưu, thử khôi phục và xem ổ đĩa. Các lệnh này không đổi gì trên web:
+
+```bash
+cd /srv/own-space
+grep '^APP_IMAGE_TAG=' .env
+deploy/backup.sh
+deploy/restore-check.sh
+df -h /
+```
+
+| Lệnh | Đạt khi |
+|---|---|
+| `grep '^APP_IMAGE_TAG=' .env` | In ra mã của bản đang chạy. **Ghi lại mã này**, cần nó để quay về bản cũ |
+| `deploy/backup.sh` | Dòng cuối có `"event":"backup.done"` |
+| `deploy/restore-check.sh` | Dòng cuối là `Restore check passed`, không có `DIFFERENT`. Chạy ngay sau khi sao lưu |
+| `df -h /` | Cột `Avail` còn ít nhất vài GB, vì mỗi lần build giữ lại một image |
+
+**[VPS]** Cập nhật:
+
+```bash
+deploy/update.sh
+```
+
+- Script lấy `main` mới nhất, tự sao lưu nếu database có thay đổi, build, cập nhật database, chuyển sang bản mới rồi kiểm tra `/health`.
+- Web cũ vẫn chạy trong lúc build. Build hoặc cập nhật database bị lỗi thì web cũ vẫn chạy tiếp.
+- Đừng đóng Terminal khi đang chạy.
+- Đạt khi: dòng cuối là `Done: the site runs <mã bản mới>`.
+- Chỉ đổi tài liệu thì script báo `Nothing to update` và không build.
+
+Sau đó mở web: đăng nhập, mở một truyện, một video và trang **Admin**.
+
+### 7.12. Quay về bản cũ
+
+**[VPS]** Dùng khi bản mới chạy nhưng có lỗi. Không cần build lại:
+
+```bash
+cd /srv/own-space
+docker image ls own-space-app
+sed -i 's/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=<mã bản cũ>/' .env
+docker compose -f docker-compose.prod.yml up -d app
+```
+
+| Phần | Nghĩa |
+|---|---|
+| `docker image ls own-space-app` | Liệt kê các bản đã build. Cột `TAG` là mã của từng bản |
+| `sed -i 's/A/B/' file` | Thay A bằng B ngay trong file |
+| `up -d app` | Chạy lại app bằng bản ghi trong `.env` |
+
+Database vẫn ở dạng mới. Nếu lần cập nhật chỉ **thêm** bảng hoặc cột thì thường không sao. Nếu nó xoá hay đổi thứ đang có, hoặc dữ liệu bị hỏng, phải khôi phục thêm database (mục 7.13).
+
+### 7.13. Khôi phục database từ bản sao lưu
+
+**[VPS]** Chỉ dùng khi mất hoặc hỏng dữ liệu. Mọi thứ thêm vào web **sau** bản sao lưu sẽ không còn hiện ra. Nếu cần cả bản web cũ, sửa `APP_IMAGE_TAG` trước (mục 7.12) nhưng chưa chạy `up -d app`, và ở cuối thay `dc start app` bằng `dc up -d app`.
+
+Chạy từng lệnh, chỉ đi tiếp khi lệnh trước không báo lỗi:
+
+```bash
+cd /srv/own-space
+dc() { docker compose -f docker-compose.prod.yml "$@"; }
+ls -lt backups/*.dump | head
+dc stop app
+dc exec -T db sh -c 'createdb -U "$POSTGRES_USER" restored'
+dc exec -T db sh -c 'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d restored' < backups/<file>.dump
+dc exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -c "ALTER DATABASE \"$POSTGRES_DB\" RENAME TO before_restore" -c "ALTER DATABASE restored RENAME TO \"$POSTGRES_DB\""'
+dc start app
+```
+
+| Phần | Nghĩa |
+|---|---|
+| `dc stop app` | Dừng web, để không ai ghi vào database lúc đang đổi |
+| `createdb ... restored` | Tạo một database trống tên `restored` |
+| `pg_restore ... < file` | Đưa bản sao lưu vào database đó. `--exit-on-error`: dừng ngay khi có lỗi |
+| `ALTER DATABASE ... RENAME` | Đổi tên hai database cho nhau. Dữ liệu cũ vẫn còn, tên là `before_restore` |
+
+Không khôi phục đè lên database đang dùng: các bảng mới còn sót lại sẽ làm lần cập nhật sau bị lỗi.
