@@ -86,6 +86,7 @@ export const messages = {
     category: "Category",
     tags: "Genres",
     similar: "Similar videos",
+    empty: "No videos yet.",
   },
   album: {
     genres: "Genres",
