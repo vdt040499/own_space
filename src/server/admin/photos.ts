@@ -1,0 +1,282 @@
+import "server-only";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import type { ActionResult } from "@/lib/action-result";
+import type {
+  AddPhotosInput,
+  PhotoUploadRequest,
+  ReorderPhotosInput,
+} from "@/lib/admin-schemas";
+import { MAX_PHOTOS_PER_ALBUM } from "@/lib/image-limits";
+import type { UploadTicket } from "@/lib/upload-client";
+import { readyPhotos } from "@/server/catalog/visibility";
+import { mapLimit } from "@/server/jobs/map-limit";
+import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { isPhotoUploadKeyFor, newPhotoUploadKey } from "@/server/storage/keys";
+import { signUploads } from "@/server/storage/sign-uploads";
+import type { Bucket, StorageService } from "@/server/storage/types";
+import { isUniqueViolation } from "./genres";
+import { lockTitle } from "./lock-title";
+
+/** Files of one album deleted at the same time. */
+const DELETE_CONCURRENCY = 8;
+
+export interface PhotoDeps {
+  db: PrismaClient;
+  /** Puts a photo on the background queue. */
+  enqueue: (photoId: string) => void;
+}
+
+type StoredFile = { bucket: Bucket; key: string | null };
+
+/** Everything stored for one photo, whatever its status. */
+export function photoFiles(photo: {
+  sourceKey: string | null;
+  imageKey: string | null;
+  thumbKey: string | null;
+}): StoredFile[] {
+  return [
+    { bucket: "private", key: photo.sourceKey },
+    { bucket: "public", key: photo.imageKey },
+    { bucket: "public", key: photo.thumbKey },
+  ];
+}
+
+/** Deletes files best effort, a few at a time. Never rejects. */
+export async function deletePhotoFiles(
+  storage: StorageService,
+  files: StoredFile[],
+): Promise<void> {
+  await mapLimit(files, DELETE_CONCURRENCY, ({ bucket, key }) =>
+    deleteQuietly(storage, bucket, key),
+  );
+}
+
+/** The album's photo count, or `null` when there is no such album. */
+async function countPhotos(
+  titleId: string,
+  db: Prisma.TransactionClient,
+): Promise<number | null> {
+  const album = await db.title.findUnique({
+    where: { id: titleId, type: "ALBUM" },
+    select: { _count: { select: { photos: true } } },
+  });
+  return album?._count.photos ?? null;
+}
+
+/** Step 1 of a photo upload: signed URLs for the originals. */
+export async function requestPhotoUploads(
+  { titleId, files }: PhotoUploadRequest,
+  db: PrismaClient,
+  storage: StorageService,
+): Promise<ActionResult<{ uploads: UploadTicket[] }>> {
+  const count = await countPhotos(titleId, db);
+  if (count === null) return { ok: false, error: "not_found" };
+  if (count + files.length > MAX_PHOTOS_PER_ALBUM) {
+    return { ok: false, error: "too_many_photos" };
+  }
+  const uploads = await signUploads(
+    files,
+    (ext) => newPhotoUploadKey(titleId, ext),
+    storage,
+  );
+  return { ok: true, data: { uploads } };
+}
+
+/**
+ * Step 2: the browser has uploaded these originals. They become photos at the
+ * end of the album, in the given order, and are converted in the background.
+ * The real file checks happen there. Allowed while the album is published:
+ * readers only see a photo once it is READY.
+ */
+export async function addPhotos(
+  { titleId, keys }: AddPhotosInput,
+  { db, enqueue }: PhotoDeps,
+): Promise<ActionResult<null>> {
+  if (!keys.every((key) => isPhotoUploadKeyFor(titleId, key))) {
+    return { ok: false, error: "invalid", fieldErrors: { keys: "invalid" } };
+  }
+  try {
+    const added = await db.$transaction(async (tx) => {
+      // Two batches at once must not get the same positions.
+      await lockTitle(tx, titleId);
+      const count = await countPhotos(titleId, tx);
+      if (count === null) return "not_found" as const;
+      if (count + keys.length > MAX_PHOTOS_PER_ALBUM) {
+        return "too_many_photos" as const;
+      }
+      const last = await tx.photo.aggregate({
+        where: { titleId },
+        _max: { position: true },
+      });
+      const start = (last._max.position ?? 0) + 1;
+      return tx.photo.createManyAndReturn({
+        data: keys.map((sourceKey, index) => ({
+          titleId,
+          sourceKey,
+          position: start + index,
+        })),
+        select: { id: true, position: true },
+      });
+    });
+    if (typeof added === "string") return { ok: false, error: added };
+    added
+      .sort((a, b) => a.position - b.position)
+      .forEach((photo) => enqueue(photo.id));
+    return { ok: true, data: null };
+  } catch (error) {
+    // The same upload was sent twice.
+    if (isUniqueViolation(error)) return { ok: false, error: "conflict" };
+    throw error;
+  }
+}
+
+/** Converts a FAILED photo again from the original it kept. */
+export async function retryPhoto(
+  { id }: { id: string },
+  { db, enqueue }: PhotoDeps,
+): Promise<ActionResult<{ titleId: string }>> {
+  const photo = await db.photo.findUnique({
+    where: { id },
+    select: { titleId: true },
+  });
+  if (!photo) return { ok: false, error: "not_found" };
+  const started = await db.photo.updateMany({
+    where: { id, status: "FAILED", sourceKey: { not: null } },
+    data: { status: "PROCESSING", error: null },
+  });
+  if (started.count === 0) return { ok: false, error: "wrong_status" };
+  enqueue(id);
+  return { ok: true, data: photo };
+}
+
+/**
+ * Runs `change` on a photo while its album is locked, so the cover, the order
+ * and "at least one photo when published" stay true with several requests.
+ */
+async function withLockedPhoto<T>(
+  id: string,
+  db: PrismaClient,
+  change: (
+    photo: Prisma.PhotoGetPayload<{ include: { title: true } }>,
+    tx: Prisma.TransactionClient,
+  ) => Promise<ActionResult<T>>,
+): Promise<ActionResult<T>> {
+  return db.$transaction(async (tx) => {
+    const found = await tx.photo.findUnique({
+      where: { id },
+      select: { titleId: true },
+    });
+    if (found) await lockTitle(tx, found.titleId);
+    const photo = await tx.photo.findUnique({
+      where: { id },
+      include: { title: true },
+    });
+    return photo ? change(photo, tx) : { ok: false, error: "not_found" };
+  });
+}
+
+/**
+ * Deletes a photo in any status and its files. If it was the chosen cover, the
+ * album goes back to its first photo. A published album keeps at least one.
+ */
+export async function deletePhoto(
+  { id }: { id: string },
+  db: PrismaClient,
+  storage: StorageService,
+): Promise<ActionResult<{ titleId: string }>> {
+  const result = await withLockedPhoto(id, db, async (photo, tx) => {
+    const { title, titleId } = photo;
+    if (title.status === "PUBLISHED" && photo.status === "READY") {
+      const ready = await tx.photo.count({
+        where: { titleId, ...readyPhotos.where },
+      });
+      if (ready === 1) return { ok: false, error: "last_photo" };
+    }
+    await tx.photo.delete({ where: { id } });
+    if (title.coverKey !== null && title.coverKey === photo.thumbKey) {
+      await tx.title.update({
+        where: { id: titleId },
+        data: { coverKey: null },
+      });
+    }
+    return { ok: true, data: photo };
+  });
+  if (!result.ok) return result;
+  await deletePhotoFiles(storage, photoFiles(result.data));
+  return { ok: true, data: { titleId: result.data.titleId } };
+}
+
+/** Makes a processed photo the album's cover. */
+export async function setCoverPhoto(
+  { id }: { id: string },
+  db: PrismaClient,
+): Promise<ActionResult<{ titleId: string }>> {
+  return withLockedPhoto(id, db, async ({ titleId, status, thumbKey }, tx) => {
+    if (status !== "READY") return { ok: false, error: "wrong_status" };
+    await tx.title.update({
+      where: { id: titleId },
+      data: { coverKey: thumbKey },
+    });
+    return { ok: true, data: { titleId } };
+  });
+}
+
+/**
+ * Puts the album's photos in the given order. Photos that are not in the list,
+ * such as those added by an upload that finished meanwhile, stay behind the
+ * others in their old order. Ids that are not in this album are ignored.
+ */
+export async function reorderPhotos(
+  { titleId, ids }: ReorderPhotosInput,
+  db: PrismaClient,
+): Promise<ActionResult<null>> {
+  return db.$transaction(async (tx) => {
+    await lockTitle(tx, titleId);
+    const photos = await tx.photo.findMany({
+      where: { titleId },
+      orderBy: readyPhotos.orderBy,
+      select: { id: true },
+    });
+    const existing = new Set(photos.map((photo) => photo.id));
+    // A photo deleted in another tab is no reason to refuse the rest.
+    const wanted = ids.filter((id) => existing.has(id));
+    if (wanted.length === 0) return { ok: false, error: "not_found" };
+    const listed = new Set(wanted);
+    const order = [
+      ...wanted,
+      ...photos.flatMap(({ id }) => (listed.has(id) ? [] : [id])),
+    ];
+    // One statement, however many photos there are.
+    await tx.$executeRaw`
+      UPDATE "Photo" AS p
+      SET "position" = o."position"::int
+      FROM unnest(${order}::text[]) WITH ORDINALITY AS o("id", "position")
+      WHERE p."id" = o."id" AND p."titleId" = ${titleId}`;
+    return { ok: true, data: null };
+  });
+}
+
+/** Albums with photos that failed or are still being processed. */
+export async function listAttentionAlbums(db: PrismaClient) {
+  const waiting = {
+    status: { in: ["FAILED", "PROCESSING"] },
+  } satisfies Prisma.PhotoWhereInput;
+  const albums = await db.title.findMany({
+    where: { photos: { some: waiting } },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      photos: { where: waiting, select: { status: true } },
+    },
+  });
+  return albums.map(({ id, name, photos }) => {
+    const failed = photos.filter((photo) => photo.status === "FAILED").length;
+    return {
+      id,
+      name,
+      status: failed > 0 ? ("FAILED" as const) : ("PROCESSING" as const),
+      count: failed || photos.length,
+    };
+  });
+}

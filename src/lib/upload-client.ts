@@ -1,3 +1,11 @@
+/** Where one file goes: its key, and the signed PUT that stores it. */
+export type UploadTicket = {
+  key: string;
+  url: string;
+  /** Headers the browser must send with the PUT. */
+  headers: Record<string, string>;
+};
+
 /**
  * PUTs a file straight to storage with a signed URL. Uses XMLHttpRequest
  * because `fetch` cannot report upload progress.
