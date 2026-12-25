@@ -1,28 +1,26 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
-import { log } from "@/server/log";
-import { mapLimit } from "@/server/map-limit";
 import {
   encodeProcessingError,
   type ProcessingError,
-  type ProcessingErrorCode,
 } from "@/lib/processing-error";
-import {
-  ImageError,
-  convertPage,
-  type ConvertedImage,
-} from "@/server/images/convert";
 import { lockTitle } from "@/server/admin/lock-title";
+import { convertPage, type ConvertedImage } from "@/server/images/convert";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
 import { imageBucket } from "@/server/storage/image-bucket";
 import { pageKey } from "@/server/storage/keys";
-import { StorageError, type StorageService } from "@/server/storage/types";
+import type { StorageService } from "@/server/storage/types";
+import { mapLimit } from "./map-limit";
+import {
+  CONVERTED_CONTENT_TYPE,
+  ProcessingFailure,
+  readOriginal,
+  toFailure,
+} from "./uploaded-original";
 
 /** Pages of one chapter that are checked and converted at the same time. */
 const PAGE_CONCURRENCY = 2;
-const PAGE_CONTENT_TYPE = "image/webp";
 
 export interface ProcessorDeps {
   db: PrismaClient;
@@ -30,35 +28,6 @@ export interface ProcessorDeps {
   /** Overridable so tests can count or fake conversions. */
   convert?: typeof convertPage;
   newRunId?: () => string;
-}
-
-/** A known reason a chapter cannot be processed, with the page it came from. */
-class ProcessingFailure extends Error {
-  readonly detail: ProcessingError;
-
-  constructor(code: ProcessingErrorCode, page?: number) {
-    super(code);
-    this.name = "ProcessingFailure";
-    this.detail = page === undefined ? { code } : { code, page };
-  }
-}
-
-/** Maps anything thrown while handling one uploaded file to a coded failure. */
-function toFailure(error: unknown, page: number): ProcessingFailure {
-  if (error instanceof ProcessingFailure) return error;
-  if (error instanceof ImageError)
-    return new ProcessingFailure(error.code, page);
-  if (error instanceof StorageError) {
-    const code =
-      error.code === "not_found"
-        ? "missing_upload"
-        : error.code === "too_large"
-          ? "too_large"
-          : "storage";
-    return new ProcessingFailure(code, page);
-  }
-  log.error("chapter.page_failed", { page, error });
-  return new ProcessingFailure("unknown", page);
 }
 
 /**
@@ -103,17 +72,10 @@ export async function processChapter(
       chapter.sourceKeys,
       PAGE_CONCURRENCY,
       async (key, index) => {
-        const page = index + 1;
         try {
-          const head = await storage.head("private", key);
-          if (!head) throw new ProcessingFailure("missing_upload", page);
-          if (head.size > MAX_UPLOAD_BYTES) {
-            throw new ProcessingFailure("too_large", page);
-          }
-          const original = await storage.get("private", key, MAX_UPLOAD_BYTES);
-          return (await convert(original)).slices;
+          return (await convert(await readOriginal(storage, key))).slices;
         } catch (error) {
-          throw toFailure(error, page);
+          throw toFailure(error, index + 1);
         }
       },
     );
@@ -127,12 +89,8 @@ export async function processChapter(
     }));
     await mapLimit(slices, PAGE_CONCURRENCY, async (slice, index) => {
       const key = pages[index]!.imageKey;
-      try {
-        await storage.put(bucket, key, slice.data, PAGE_CONTENT_TYPE);
-        written.push(key);
-      } catch (error) {
-        throw toFailure(error, 0);
-      }
+      await storage.put(bucket, key, slice.data, CONVERTED_CONTENT_TYPE);
+      written.push(key);
     });
 
     const previousKeys = await db.$transaction(async (tx) => {
@@ -164,11 +122,7 @@ export async function processChapter(
       ...previousKeys.map((key) => deleteQuietly(storage, bucket, key)),
     ]);
   } catch (error) {
-    const failure = toFailure(error, 0);
-    const detail: ProcessingError =
-      failure.detail.page === 0
-        ? { code: failure.detail.code }
-        : failure.detail;
+    const detail: ProcessingError = toFailure(error).detail;
     await db.chapter.updateMany({
       where: { id: chapterId, status: "PROCESSING" },
       data: { status: "FAILED", error: encodeProcessingError(detail) },
@@ -177,52 +131,4 @@ export async function processChapter(
       written.map((key) => deleteQuietly(storage, bucket, key)),
     );
   }
-}
-
-export interface ChapterQueue {
-  /**
-   * Adds a chapter. Ignored if it is already waiting. A running chapter is
-   * added again: its job may be past the status change and only deleting files.
-   */
-  enqueue(chapterId: string): void;
-  /** Resolves when nothing is waiting or running. For tests. */
-  waitForIdle(): Promise<void>;
-}
-
-/**
- * A FIFO that runs one chapter at a time inside this Node process (no job
- * queue service: the site has one admin). A job that throws is logged and the
- * queue goes on; the chapter's own status already says FAILED.
- */
-export function createChapterQueue(
-  run: (chapterId: string) => Promise<void>,
-): ChapterQueue {
-  const waiting: string[] = [];
-  const queued = new Set<string>();
-  let draining: Promise<void> | null = null;
-
-  async function drain(): Promise<void> {
-    await Promise.resolve();
-    for (let id = waiting.shift(); id !== undefined; id = waiting.shift()) {
-      queued.delete(id);
-      try {
-        await run(id);
-      } catch (error) {
-        log.error("chapter.process_threw", { chapterId: id, error });
-      }
-    }
-    draining = null;
-  }
-
-  return {
-    enqueue(chapterId) {
-      if (queued.has(chapterId)) return;
-      queued.add(chapterId);
-      waiting.push(chapterId);
-      draining ??= drain();
-    },
-    async waitForIdle() {
-      while (draining) await draining;
-    },
-  };
 }

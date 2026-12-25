@@ -162,6 +162,17 @@ describe("releaseTitle", () => {
     });
   });
 
+  it("is refused for an album, whose photos it would leave behind", async () => {
+    const { id } = await db.title.create({
+      data: { type: "ALBUM", name: "A", slug: "a", ownerOnly: true },
+    });
+    expect(await releaseTitle(id, db, storage)).toEqual({
+      ok: false,
+      error: "wrong_status",
+    });
+    expect((await titleRow(id)).ownerOnly).toBe(true);
+  });
+
   it("gives up when an image changes while the others are copied", async () => {
     const id = await makeAlbum();
     const changing: StorageService = {

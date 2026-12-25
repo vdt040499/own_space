@@ -18,7 +18,6 @@ export const nothing = z.object({});
  */
 export const draftInput = titleInput
   .pick({
-    type: true,
     name: true,
     description: true,
     genreSlugs: true,
@@ -27,6 +26,11 @@ export const draftInput = titleInput
   .extend({
     /** Made up by the app. Sending the same one again finds the first draft. */
     importId: z.uuid(),
+    /**
+     * Photos come as a comic with one chapter. Not ALBUM: taking
+     * the owner-only mark off does not move an album's photos.
+     */
+    type: z.enum(["COMIC", "VIDEO"]),
     ageRating: z.enum(AGE_RATINGS),
     rightsNote: z.string().trim().min(1).max(RIGHTS_NOTE_MAX_LENGTH),
   });

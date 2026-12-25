@@ -11,7 +11,7 @@ import { createLocalDriver } from "@/server/storage/local-driver";
 import type { StorageService } from "@/server/storage/types";
 import { cleanDatabase } from "../../../test/clean-database";
 import { makeImage, pngDeclaring } from "../../../test/fixtures/images";
-import { createChapterQueue, processChapter } from "./chapter-processor";
+import { processChapter } from "./chapter-processor";
 import { failInterruptedChapters } from "./recover";
 
 let root: string;
@@ -338,57 +338,6 @@ describe("processChapter", () => {
     await expect(
       processChapter("missing", processorDeps()),
     ).resolves.toBeUndefined();
-  });
-});
-
-describe("createChapterQueue", () => {
-  it("runs a chapter queued twice only once, and one chapter at a time", async () => {
-    let running = 0;
-    let maxRunning = 0;
-    const ran: string[] = [];
-    const run = vi.fn(async (id: string) => {
-      running += 1;
-      maxRunning = Math.max(maxRunning, running);
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      ran.push(id);
-      running -= 1;
-    });
-    const queue = createChapterQueue(run);
-    queue.enqueue("a");
-    queue.enqueue("a");
-    queue.enqueue("b");
-    await queue.waitForIdle();
-    expect(ran).toEqual(["a", "b"]);
-    expect(maxRunning).toBe(1);
-  });
-
-  it("runs again a chapter queued while its job is still finishing", async () => {
-    const ran: string[] = [];
-    let release = () => {};
-    const queue = createChapterQueue(async (id) => {
-      ran.push(id);
-      if (ran.length === 1) await new Promise<void>((done) => (release = done));
-    });
-    queue.enqueue("a");
-    await vi.waitFor(() => expect(ran).toHaveLength(1));
-    // The job has set its status and is deleting files; the admin retries.
-    queue.enqueue("a");
-    release();
-    await queue.waitForIdle();
-    expect(ran).toEqual(["a", "a"]);
-  });
-
-  it("keeps going after a job throws", async () => {
-    const ran: string[] = [];
-    const queue = createChapterQueue(async (id) => {
-      if (id === "bad") throw new Error("boom");
-      ran.push(id);
-    });
-    vi.spyOn(log, "error").mockImplementation(() => {});
-    queue.enqueue("bad");
-    queue.enqueue("good");
-    await queue.waitForIdle();
-    expect(ran).toEqual(["good"]);
   });
 });
 

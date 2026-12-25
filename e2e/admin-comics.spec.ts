@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 import {
   ADMIN_STATE,
   FIXTURES_DIR,

@@ -1,5 +1,5 @@
 import { ZodError } from "zod";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
 import { seed } from "../../../prisma/seed-core";
 import { cleanDatabase } from "../../../test/clean-database";
@@ -8,7 +8,9 @@ import {
   getTitleBySlug,
   listCategories,
   listGenres,
+  listNewest,
   listTitles,
+  listTitlesBySlugs,
   similarVideos,
   searchTitles,
 } from "./queries";
@@ -112,6 +114,60 @@ describe("listTitles", () => {
     const page = await listTitles({ limit: 50 });
     const wind = page.items.find((t) => t.slug === "wind-knight");
     expect(wind?.latestNumber).toBe(6);
+  });
+});
+
+describe("listTitlesBySlugs", () => {
+  it("returns comics and videos, and leaves out what is not visible", async () => {
+    const items = await listTitlesBySlugs([
+      "behind-the-pages",
+      "unpublished-draft",
+      "wind-knight",
+      "no-such-title",
+    ]);
+    expect(items.map((t) => t.slug).sort()).toEqual([
+      "behind-the-pages",
+      "wind-knight",
+    ]);
+  });
+
+  it.each([
+    ["a bad slug", ["Not A Slug"]],
+    ["no slugs", []],
+    ["too many slugs", Array.from({ length: 13 }, (_, i) => `t-${i}`)],
+  ])("rejects %s with a ZodError", async (_, slugs) => {
+    await expect(listTitlesBySlugs(slugs)).rejects.toBeInstanceOf(ZodError);
+  });
+});
+
+describe("listNewest", () => {
+  it("returns the newest titles of one type with descriptions", async () => {
+    const newest = await listNewest("COMIC", 2);
+    expect(newest.map((t) => t.slug)).toEqual([
+      "the-last-lighthouse-keeper",
+      "lantern-street",
+    ]);
+    expect(newest[0]?.description).not.toBe("");
+  });
+});
+
+describe("the new label", () => {
+  it("marks a new chapter of an old title, and only that title", async () => {
+    const where = { number: 7, title: { slug: "lantern-street" } };
+    const before = await db.chapter.findFirstOrThrow({ where });
+    await db.chapter.update({
+      where: { id: before.id },
+      data: { publishedAt: new Date() },
+    });
+    await db.title.update({
+      where: { slug: "lantern-street" },
+      data: { publishedAt: new Date("2020-01-01") },
+    });
+    const [title] = await listTitlesBySlugs(["lantern-street"]);
+    expect(title?.fresh).toBe("CHAPTER");
+    expect((await getTitleBySlug("lantern-street"))?.fresh).toBe("CHAPTER");
+    // Put the sample dates back for the other tests.
+    await seed(db);
   });
 });
 
@@ -315,5 +371,97 @@ describe("video filters and suggestions", () => {
       data: { status: "DRAFT" },
     });
     expect(await slugs()).toEqual(["animating-midnight-bakery-cat"]);
+  });
+});
+
+describe("an album", () => {
+  const ALBUM = "harbor-at-first-light";
+  const thumb = (n: number) => `seed/${ALBUM}/photos/${n}/thumb.webp`;
+  const update = (data: object) =>
+    db.title.update({ where: { slug: ALBUM }, data });
+  // The seed is shared by every test in this file.
+  afterEach(() => update({ coverKey: null, status: "PUBLISHED" }));
+
+  it("shows its first photo as the cover, two more, and the count", async () => {
+    const { items } = await listTitles({ type: "ALBUM" });
+    expect(items.map((t) => t.slug)).toEqual([
+      ALBUM,
+      "notes-from-the-drawing-table",
+      "two-evenings-in-the-rain",
+    ]);
+    expect(items[0]).toMatchObject({
+      type: "ALBUM",
+      coverKey: thumb(1),
+      previewKeys: [thumb(2), thumb(3)],
+      photoCount: 24,
+      latestNumber: null,
+      durationSec: null,
+    });
+  });
+
+  it("shows the chosen cover, once", async () => {
+    await update({ coverKey: thumb(2) });
+    const [album] = await listTitlesBySlugs([ALBUM]);
+    expect(album).toMatchObject({
+      coverKey: thumb(2),
+      previewKeys: [thumb(1), thumb(3)],
+    });
+  });
+
+  it("gives readers the processed photos only, in order", async () => {
+    const photos = await db.photo.findMany({
+      where: { title: { slug: ALBUM } },
+      orderBy: { position: "asc" },
+    });
+    await db.photo.update({
+      where: { id: photos[0]!.id },
+      data: { status: "FAILED" },
+    });
+    await db.photo.update({
+      where: { id: photos[1]!.id },
+      data: { position: 99 },
+    });
+    const detail = await getTitleBySlug(ALBUM);
+    expect(detail?.photoCount).toBe(23);
+    expect(detail?.coverKey).toBe(thumb(3));
+    expect(detail?.photos.map((p) => p.id)).toEqual([
+      ...photos.slice(2).map((p) => p.id),
+      photos[1]!.id,
+    ]);
+    expect(detail?.photos[0]).toEqual({
+      id: photos[2]!.id,
+      imageKey: `seed/${ALBUM}/photos/3/large.webp`,
+      thumbKey: thumb(3),
+      width: 2048,
+      height: 1365,
+    });
+  });
+
+  it("is found by search and by genre, and hidden while it is a draft", async () => {
+    const found = async () => [
+      ...slugsOf(await searchTitles({ q: "first light" })),
+      ...slugsOf(await listTitles({ type: "ALBUM", genre: "slice-of-life" })),
+    ];
+    expect(await found()).toEqual([ALBUM, ALBUM, "two-evenings-in-the-rain"]);
+    await update({ status: "DRAFT" });
+    expect(await found()).toEqual(["two-evenings-in-the-rain"]);
+    expect(await getTitleBySlug(ALBUM)).toBeNull();
+  });
+
+  it("leaves the album fields of other titles empty", async () => {
+    const comic = await getTitleBySlug("wind-knight");
+    expect(comic).toMatchObject({
+      previewKeys: [],
+      photoCount: null,
+      photos: [],
+    });
+  });
+
+  it("offers only genres that albums use", async () => {
+    expect((await listGenres({ type: "ALBUM" })).map((g) => g.slug)).toEqual([
+      "behind-the-scenes",
+      "mystery",
+      "slice-of-life",
+    ]);
   });
 });

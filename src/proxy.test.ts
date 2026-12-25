@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { REQUEST_LIMITS } from "@/server/rate-limit/config";
 
 vi.mock("@/server/auth/session", () => ({
@@ -11,10 +11,14 @@ import { config, proxy } from "./proxy";
 
 const ORIGIN = "http://localhost:3000";
 
-const get = (ip: string, path = "/") =>
+const send = (ip: string, path: string, method: string) =>
   proxy(
-    new NextRequest(`${ORIGIN}${path}`, { headers: { "x-forwarded-for": ip } }),
+    new NextRequest(`${ORIGIN}${path}`, {
+      method,
+      headers: { "x-forwarded-for": ip },
+    }),
   );
+const get = (ip: string, path = "/") => send(ip, path, "GET");
 
 describe("proxy rate limit", () => {
   it("answers 429 past the page limit, before the login redirect", async () => {
@@ -39,5 +43,23 @@ describe("proxy matcher", () => {
     expect(covers("/api/import/titles")).toBe(false);
     expect(covers("/api/importer")).toBe(true);
     expect(covers("/admin/devices")).toBe(true);
+  });
+});
+
+describe("proxy without a session cookie", () => {
+  it("sends a page to login", async () => {
+    const response = await get("198.51.100.3", "/browse");
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toContain("/login?next=%2Fbrowse");
+  });
+
+  it.each([
+    ["POST", "/api/progress"],
+    ["GET", "/api/recent-titles?slug=wind-knight"],
+  ])("answers 401 to %s %s", async (method, path) => {
+    const response = await send("198.51.100.4", path, method);
+    expect(response.status).toBe(401);
+    expect(response.headers.get("location")).toBeNull();
+    expect(await response.text()).toBe("");
   });
 });

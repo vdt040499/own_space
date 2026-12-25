@@ -43,6 +43,7 @@ describe("sessions", () => {
       email: "reader@example.com",
       name: "Reader",
       role: "READER",
+      shared: false,
     });
     expect(found).not.toHaveProperty("passwordHash");
   });
@@ -62,6 +63,16 @@ describe("sessions", () => {
     });
     expect(await findSessionUser(token)).toBeNull();
     expect(await db.session.count()).toBe(0);
+  });
+
+  it("refuses a blocked user on the next request", async () => {
+    const user = await makeUser();
+    const { token } = await createSession(user.id);
+    await db.user.update({
+      where: { id: user.id },
+      data: { blockedAt: new Date() },
+    });
+    expect(await findSessionUser(token)).toBeNull();
   });
 
   it("deleteSession logs that token out", async () => {

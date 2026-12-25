@@ -48,6 +48,20 @@ describe("upsertUser", () => {
     expect(await findSessionUser(token)).toBeNull();
   });
 
+  it("unblocks an account but leaves it shared", async () => {
+    const { id } = await upsertUser(
+      { ...base, password: "first password 1" },
+      db,
+    );
+    await db.user.update({
+      where: { id },
+      data: { blockedAt: new Date(), shared: true },
+    });
+    await upsertUser({ ...base, password: "second password 2" }, db);
+    const row = await db.user.findUniqueOrThrow({ where: { id } });
+    expect(row).toMatchObject({ blockedAt: null, shared: true });
+  });
+
   it("throws for a password shorter than 12 characters", async () => {
     await expect(
       upsertUser({ ...base, password: "x".repeat(11) }, db),

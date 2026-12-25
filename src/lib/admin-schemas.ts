@@ -1,10 +1,13 @@
 import { z } from "./zod";
 import {
   MAX_PAGES_PER_CHAPTER,
+  MAX_PHOTOS_PER_ALBUM,
   MAX_UPLOAD_BYTES,
   MAX_UPLOADS_PER_REQUEST,
 } from "./image-limits";
 import { slug } from "./catalog-schemas";
+import { CHAPTER_NUMBER_MAX } from "./chapter-limits";
+import { TITLE_TYPES } from "./title-type";
 
 const NAME_MAX_LENGTH = 200;
 const GENRE_NAME_MAX_LENGTH = 50;
@@ -45,7 +48,7 @@ export type DeviceInput = z.output<typeof deviceInput>;
 export const AGE_RATINGS = ["ALL", "AGE_13", "AGE_16", "AGE_18"] as const;
 
 export const titleInput = z.object({
-  type: z.enum(["COMIC", "VIDEO"]),
+  type: z.enum(TITLE_TYPES),
   name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
   slug: z.preprocess(blankAsUndefined, slug.optional()),
   description: z.string().trim().max(DESCRIPTION_MAX_LENGTH).default(""),
@@ -84,8 +87,18 @@ export const coverProcessInput = z.object({
   key: z.string().min(1).max(KEY_MAX_LENGTH),
 });
 
+/** 1 to `max` different storage keys or ids. */
+const distinctStrings = (max: number) =>
+  z
+    .array(z.string().min(1).max(KEY_MAX_LENGTH))
+    .min(1)
+    .max(max)
+    .refine(
+      (values) => new Set(values).size === values.length,
+      "must be unique",
+    );
+
 /** A chapter number: positive, at most 99999.99, up to 2 decimals (Decimal(7,2)). */
-const CHAPTER_NUMBER_MAX = 99999.99;
 const CHAPTER_NUMBER_SCALE = 100;
 const chapterNumber = z.preprocess(
   (value) =>
@@ -122,13 +135,25 @@ export type PageUploadRequest = z.output<typeof pageUploadRequest>;
 
 export const processInput = z.object({
   chapterId: z.string().min(1),
-  keys: z
-    .array(z.string().min(1).max(KEY_MAX_LENGTH))
-    .min(1)
-    .max(MAX_PAGES_PER_CHAPTER)
-    .refine(
-      (keys) => new Set(keys).size === keys.length,
-      "keys must be unique",
-    ),
+  keys: distinctStrings(MAX_PAGES_PER_CHAPTER),
 });
 export type ProcessInput = z.output<typeof processInput>;
+
+export const photoUploadRequest = z.object({
+  titleId: z.string().min(1),
+  files: z.array(uploadFileInfo).min(1).max(MAX_UPLOADS_PER_REQUEST),
+});
+export type PhotoUploadRequest = z.output<typeof photoUploadRequest>;
+
+export const addPhotosInput = z.object({
+  titleId: z.string().min(1),
+  keys: distinctStrings(MAX_UPLOADS_PER_REQUEST),
+});
+export type AddPhotosInput = z.output<typeof addPhotosInput>;
+
+export const reorderPhotosInput = z.object({
+  titleId: z.string().min(1),
+  /** Photo ids in their new order. */
+  ids: distinctStrings(MAX_PHOTOS_PER_ALBUM),
+});
+export type ReorderPhotosInput = z.output<typeof reorderPhotosInput>;

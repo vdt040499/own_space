@@ -1,3 +1,5 @@
+import "server-only";
+
 /** The body as text, or null once it passes the limit; the rest is not read. */
 export async function readLimited(
   request: Request,

@@ -19,14 +19,18 @@ import {
   READER_PRELOAD_AHEAD,
   READER_PRELOAD_MARGIN,
   READER_PROGRESS_SAVE_MS,
+  READER_PROGRESS_SYNC_MS,
 } from "@/lib/reader-config";
+import { createSyncTimer, syncProgress } from "@/lib/progress-sync";
 import { READER_WIDTHS } from "@/lib/reader-width";
 import { writeProgress } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 type ReaderProps = {
+  /** Whose progress to save, from `progressAccount()`. */
+  account: string | null;
   chapter: ChapterWithPages;
   /** Every visible chapter number of the title, ascending. */
   chapterNumbers: number[];
@@ -85,8 +89,20 @@ function ChapterNavButton({
   );
 }
 
+/**
+ * Keeps the page reached in the address. A reload or the browser's Back opens
+ * the chapter at that page, not at the one in the link that led here.
+ */
+function rememberInAddress(page: number): void {
+  const { pathname, search, hash } = window.location;
+  const next = page > 1 ? `#page-${page}` : "";
+  if (next === hash) return;
+  window.history.replaceState(null, "", `${pathname}${search}${next}`);
+}
+
 /** Full-screen vertical reader for one chapter. */
 export function Reader({
+  account,
   chapter,
   chapterNumbers,
   mode = "read",
@@ -143,6 +159,10 @@ export function Reader({
     let lastY = window.scrollY;
     let frame = 0;
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
+    const sync = createSyncTimer(
+      () => void syncProgress(account),
+      READER_PROGRESS_SYNC_MS,
+    );
 
     const currentPage = (): number => {
       const els = column.querySelectorAll<HTMLElement>(
@@ -158,13 +178,20 @@ export function Reader({
 
     const save = () => {
       saveTimer = undefined;
-      writeProgress(titleSlug, {
+      // Already left for another page: nothing here can be measured, and the
+      // address is not this chapter's any more.
+      if (column.getClientRects().length === 0) return;
+      const page = currentPage();
+      writeProgress(account, titleSlug, {
         titleName,
         type: "COMIC",
         chapterNumber: number,
-        page: currentPage(),
+        page,
+        pageCount: pages.length,
         updatedAt: Date.now(),
       });
+      rememberInAddress(page);
+      sync.saved();
     };
     const scheduleSave = () => {
       if (preview) return;
@@ -185,14 +212,29 @@ export function Reader({
       });
     };
 
+    // Another app or tab is opened: this may be the last chance to save.
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "hidden") return;
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        save();
+      }
+      sync.flush();
+    };
+
     scheduleSave();
     window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       cancelAnimationFrame(frame);
+      // Do not save here: the page is hidden by now, so every element measures
+      // 0 and the position would be wrong. Send what was saved before.
       if (saveTimer) clearTimeout(saveTimer);
+      sync.flush();
     };
-  }, [titleSlug, titleName, number, pages.length, preview]);
+  }, [account, titleSlug, titleName, number, pages.length, preview]);
 
   // Keyboard: arrows change chapter; Tab brings the bars back for keyboard users.
   const onKeyDown = useCallback(

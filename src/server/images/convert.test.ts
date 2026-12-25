@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { makeImage, pngDeclaring } from "../../../test/fixtures/images";
-import { convertCover, convertPage, ImageError } from "./convert";
+import { convertCover, convertPage, convertPhoto, ImageError } from "./convert";
 
 const isWebp = (data: Buffer) =>
   data.subarray(0, 4).toString("ascii") === "RIFF" &&
@@ -102,5 +102,71 @@ describe("convertCover", () => {
     ).rejects.toMatchObject({
       code: "invalid_type",
     });
+  });
+});
+
+describe("convertPhoto", () => {
+  it.each([
+    ["landscape", 3000, 2000, [2048, 1365], [800, 533]],
+    ["portrait", 2000, 3000, [1365, 2048], [533, 800]],
+  ] as const)(
+    "limits the long edge of a %s photo, uncropped",
+    async (_name, width, height, large, thumb) => {
+      const out = await convertPhoto(
+        await makeImage({ width, height, format: "jpeg" }),
+      );
+      expect([out.large.width, out.large.height]).toEqual(large);
+      expect([out.thumb.width, out.thumb.height]).toEqual(thumb);
+      expect(isWebp(out.large.data)).toBe(true);
+      expect(isWebp(out.thumb.data)).toBe(true);
+    },
+  );
+
+  it("does not enlarge a small photo", async () => {
+    const out = await convertPhoto(
+      await makeImage({ width: 600, height: 400 }),
+    );
+    expect(out.large).toMatchObject({ width: 600, height: 400 });
+    expect(out.thumb).toMatchObject({ width: 600, height: 400 });
+  });
+
+  it("keeps a very long photo in one piece", async () => {
+    const out = await convertPhoto(
+      await makeImage({ width: 1000, height: 10000 }),
+    );
+    expect(out.large).toMatchObject({ width: 205, height: 2048 });
+  });
+
+  it("turns the photo upright and removes its metadata, GPS included", async () => {
+    const upright = await makeImage({
+      width: 300,
+      height: 200,
+      format: "jpeg",
+      orientation: 6,
+    });
+    const original = await sharp(upright)
+      .keepMetadata()
+      .withExifMerge({ IFD3: { GPSLatitude: "10/1 46/1 0/1" } })
+      .toBuffer();
+    expect((await sharp(original).metadata()).exif).toBeDefined();
+
+    const { large, thumb } = await convertPhoto(original);
+    expect(large).toMatchObject({ width: 200, height: 300 });
+    for (const file of [large, thumb]) {
+      const meta = await sharp(file.data).metadata();
+      expect(meta.exif).toBeUndefined();
+      expect(meta.xmp).toBeUndefined();
+      expect(meta.orientation).toBeUndefined();
+    }
+  });
+
+  it("rejects non-images and damaged files", async () => {
+    await expect(
+      convertPhoto(Buffer.from("this is text, not a picture")),
+    ).rejects.toMatchObject({ code: "invalid_type" });
+    const full = await makeImage({ width: 600, height: 600 });
+    await expect(
+      convertPhoto(full.subarray(0, Math.floor(full.length * 0.6))),
+    ).rejects.toMatchObject({ code: "decode_failed" });
   });
 });

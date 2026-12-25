@@ -4,21 +4,22 @@ Full design: `docs/superpowers/specs/2026-12-22-comic-video-site-design.md` (app
 
 ## 1. Scope
 
-A private site for the owner's own comics and videos, read by a few friends.
+A private site for the owner's own comics, videos and photo albums, read by a few friends.
 
 **Version 1 includes**
 - Reader side (behind login): home, browse, search, comic details, chapter reader, video details, video playback
-- Access: one `ADMIN` account (owner) and one shared `READER` account for friends
+- Access: one `ADMIN` account (owner) and one `READER` account per friend (Phase 9; one shared account until then)
 - Admin: manage titles, upload chapters and videos, publish and unpublish
-- Drafts sent from the owner's desktop app (Phase 7)
-- Reading and watching progress saved in the browser
+- Photo albums (added on 2026-12-25, Phase 8)
+- Reading and watching progress saved in the browser, and copied to the server for personal accounts (Phase 9)
+- Drafts sent from the owner's desktop app (Phase 10)
 
-**Not in version 1:** public access and SEO, member accounts, favorites, server-side history, view counts and "Popular" lists, comments, payments, user uploads, mobile apps, recommendations, report form, ISP speed tests.
+**Not in version 1:** public access and SEO, public sign-up, favorites, view counts and "Popular" lists, comments, payments, user uploads, mobile apps, recommendations, report form, ISP speed tests.
 
 **Confirmed decisions**
 - [x] Only the admin uploads content.
 - [x] Everything requires login; the site is not indexed by search engines.
-- [x] The site language is Vietnamese only.
+- [x] The site language is English only (owner's decision on 2026-12-25; it was Vietnamese before).
 - [x] One Next.js app, no separate API or job queue.
 - [ ] Hosting: one VPS with Docker. Provider and domain not chosen yet.
 
@@ -41,6 +42,9 @@ Browser ──> Next.js (pages, server actions, route handlers) ──> PostgreS
 
 Processing runs in the background in the Node process and is safe to run again. Chapters stuck in `PROCESSING` after a restart are marked `FAILED` and show a "Retry" button in admin.
 
+**Photo upload (albums)**
+Like comics, but there is no "Process" button: each photo is its own background job as soon as it is uploaded, so one bad file does not hold up the others. A photo becomes a large and a small WebP file, without its metadata.
+
 **Video upload**
 1. The server creates a video in Bunny Stream and returns a signed resumable upload.
 2. The browser uploads directly to Bunny.
@@ -51,13 +55,15 @@ Processing runs in the background in the Node process and is safe to run again. 
 
 | Table | Main fields |
 |---|---|
-| `User` | email (unique), passwordHash, displayName, role (`ADMIN`, `READER`) |
-| `Title` | type (`COMIC`, `VIDEO`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, publishedAt |
+| `User` | email (unique), passwordHash, displayName, role (`ADMIN`, `READER`), blockedAt, shared |
+| `Progress` | userId, titleId, chapterNumber, page, pageCount, viewedAt; one row per user and title |
+| `Title` | type (`COMIC`, `VIDEO`, `ALBUM`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, publishedAt |
 | `Genre`, `TitleGenre` | name, slug, many-to-many link |
 | `Chapter` | titleId, number (decimal), name, status, error, publishedAt; unique (titleId, number) |
 | `Page` | chapterId, position, imageKey, width, height; unique (chapterId, position) |
 | `Category` | name, slug; one per video title (`Title.categoryId`) |
 | `Video` | titleId (unique), bunnyVideoId, durationSec, status, error; the one file of a video title |
+| `Photo` | titleId, position, status, error, sourceKey, imageKey, thumbKey, width, height; the photos of an album |
 
 **Status:** `DRAFT` → `PROCESSING` → `READY` → `PUBLISHED`, or `FAILED` with an error message.
 
@@ -73,8 +79,8 @@ Mood: a dark cinema with bright cover art. The covers bring the color and the in
 
 - Dark background, one bright accent color, clear text contrast (WCAG AA)
 - One display font and one body font. Both must support Vietnamese accents: test with "Truyện Đặc Sắc Hữu Nghị".
-- Home: a large featured title, then rows for "Continue" (from browser history) and "New"
-- Covers use a fixed 2:3 ratio. Video thumbnails use 16:9.
+- Home: a banner with up to 5 titles, then rows for "Recently viewed" (from browser history), "New comics", "New videos" and "New albums"
+- Covers use a fixed 2:3 ratio. Video thumbnails use 16:9. A list with both uses 16:9 frames for all (see `docs/superpowers/specs/2026-12-25-ui-refresh-design.md`).
 - Motion is short and has a purpose. Respect `prefers-reduced-motion`.
 - Reader: controls hide while reading and return with one tap
 - Mobile first: check at 360 px, 768 px and 1280 px
@@ -126,12 +132,13 @@ Notes:
 
 #### First accounts
 
-Create the two accounts once per database. The command asks for the password (twice, hidden) and never takes it from the command line. Use 12 or more characters.
+Create the owner's account once per database. The command asks for the password (twice, hidden) and never takes it from the command line. Use 12 or more characters.
 
 ```bash
-pnpm user:upsert --role ADMIN  --email <owner email> --name <name>
-pnpm user:upsert --role READER --email <shared email> --name <name>
+pnpm user:upsert --role ADMIN --email <owner email> --name <name>
 ```
+
+Friends' accounts are added on the admin People page (Phase 9).
 
 Running it again for the same email changes the password and signs that user out everywhere. On a production server add `--allow-production`.
 
@@ -173,7 +180,61 @@ Checked with the `local` video driver in tests, and on 2026-12-23 from the brows
 
 **Done when:** all tests pass, the restore works, and the owner has read a chapter and watched a video on their own phone at acceptable speed.
 
-### Phase 7: Import from the owner's desktop app
+### Phase 7: UI refresh
+Design: `docs/superpowers/specs/2026-12-25-ui-refresh-design.md`.
+
+- [x] English text on every page
+- [x] "Recently viewed" shows real covers, in one frame shape for comics and videos
+- [x] New home page, cards, browse, title, video and login pages
+- [x] New admin layout, library, title and chapter pages
+
+**Done when:** unit, database and e2e tests pass, and every page looks right at 360, 768 and 1280 px.
+
+### Phase 8: Photo albums
+Design: `docs/superpowers/specs/2026-12-25-photo-albums-design.md`.
+
+- [x] `ALBUM` titles, the `Photo` table and an additive migration
+- [x] Upload, background conversion, retry and recovery of photos
+- [x] Admin: photo grid with order, cover, delete, and the publishing rule
+- [x] Albums page, album page with justified rows, and the full-screen viewer
+- [x] Albums on home, in Browse, Search and "Recently viewed"
+- [x] Sample albums, and unit, database and e2e tests
+
+**Done when (verified 2026-12-25):** all tests pass, and the album pages look right at 360, 768 and 1280 px.
+
+Notes:
+- Checked with the `local` storage driver and drawn sample photos. Still to do: an upload of real phone photos to real B2, and swipe and pinch zoom on the owner's phone.
+- The next deployment needs `prisma migrate deploy` (see `docs/deploy.md`). The migration only adds things.
+
+### Phase 9: Personal accounts
+Design: `docs/superpowers/specs/2026-12-25-personal-accounts-design.md`.
+Plan: `docs/superpowers/plans/2026-12-25-phase-9-personal-accounts.md`.
+
+- [x] Accounts can be blocked, and today's `READER` accounts are marked as shared
+- [x] Admin People page: add, new password, block, delete
+- [x] Account page: change the password, log out
+- [x] Progress table and the route that merges histories
+- [x] The browser keeps history per account and copies it to the server
+- [x] Unit, database and e2e tests, and the steps for moving friends over
+
+**Done when (verified 2026-12-25 in the test browser, not on the live site):** a friend's account added from a phone reads a chapter on one device and continues on another, blocking it ends access on the next request, and all tests pass.
+
+Notes:
+- 822 unit and database tests and 311 e2e tests pass, and the production build works. Run the e2e suite in parts with `--workers=2`: all at once it used up the memory and disk of the owner's computer.
+- Still to do by the owner after deploying: add a friend from a real phone, continue on a second device, then follow "Moving friends to their own accounts" in `docs/deploy.md`.
+- The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds things.
+
+### After phase 9: Logo and favicon
+Design: `docs/superpowers/specs/2026-12-25-logo-design.md`.
+
+- [x] Logo in the header, on the login page and in the admin menu
+- [x] Browser tab icon, and home screen icons for iPhone and Android
+
+Notes:
+- After changing the logo or the theme colours, run `pnpm icons` and commit the files it draws.
+- Still to do by the owner after deploying: add the site to the home screen of a real phone and look at the icon.
+
+### Phase 10: Import from the owner's desktop app
 - [x] Owner-only titles: never published, images in the private bucket, shown to the ADMIN only
 - [x] Taking the mark off moves the images to the public bucket; publishing stays a step of its own
 - [x] Codes that connect the owner's apps, shown once and revocable
@@ -218,5 +279,5 @@ Only `NEXT_PUBLIC_CDN_URL` reaches the browser, and it holds no secret.
 | Video delivery cost grows quickly | Limit the maximum quality, check usage weekly, set alerts |
 | Slow loading on Vietnamese networks | Owner tests on their own phone in Phase 3; keep providers replaceable |
 | Image processing fails halfway | Processing is safe to run again; errors and a Retry button show in admin |
-| Shared `READER` login leaks | Change its password; it can only read, so nothing can be changed or deleted |
+| A friend's login leaks | Block it or make a new password on the People page; a `READER` can only read, so nothing can be changed or deleted |
 | No durable job queue | Stuck chapters are marked `FAILED` on startup and can be retried |

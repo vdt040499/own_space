@@ -22,21 +22,41 @@ export const COVER_PALETTES: readonly CoverPalette[] = [
   { from: "#F2D16B", to: "#3D5A40", ink: "#1C2410" }, // straw to pine
 ];
 
-/**
- * Picks a stable palette for a seed (usually the title slug), so a title
- * keeps the same placeholder cover on every page.
- *
- * Uses the 32-bit FNV-1a hash of the seed, modulo the palette count.
- *
- * @param seed - Any string; an empty string is allowed.
- * @returns One entry of {@link COVER_PALETTES} (same object for same seed).
- */
-export function pickPalette(seed: string): CoverPalette {
+/** The drawings a placeholder cover can have. */
+export const COVER_COMPOSITIONS = [
+  "spotlight",
+  "halftone",
+  "sunburst",
+  "panels",
+] as const;
+export type CoverComposition = (typeof COVER_COMPOSITIONS)[number];
+
+/** 32-bit FNV-1a hash, always a non-negative integer. */
+export function hashSeed(seed: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < seed.length; i++) {
     hash ^= seed.charCodeAt(i);
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
+  return hash;
+}
+
+/**
+ * Picks a stable palette for a seed (usually the title slug), so a title
+ * keeps the same placeholder cover on every page.
+ *
+ * @param seed - Any string; an empty string is allowed.
+ * @returns One entry of {@link COVER_PALETTES} (same object for same seed).
+ */
+export function pickPalette(seed: string): CoverPalette {
   // The modulo is always a valid index of a non-empty array.
-  return COVER_PALETTES[hash % COVER_PALETTES.length]!;
+  return COVER_PALETTES[hashSeed(seed) % COVER_PALETTES.length]!;
+}
+
+/** Picks a stable drawing for a seed, independent of its palette. */
+export function pickComposition(seed: string): CoverComposition {
+  const index =
+    Math.floor(hashSeed(seed) / COVER_PALETTES.length) %
+    COVER_COMPOSITIONS.length;
+  return COVER_COMPOSITIONS[index]!;
 }

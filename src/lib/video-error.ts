@@ -1,4 +1,4 @@
-/** Why a video ended up FAILED. The admin screen maps each code to Vietnamese text. */
+/** Why a video ended up FAILED. The admin screen maps each code to text. */
 export const VIDEO_ERROR_CODES = [
   "encode_failed",
   "upload_failed",

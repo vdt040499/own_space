@@ -15,6 +15,7 @@ export type SeedSummary = {
   chapters: number;
   pages: number;
   videos: number;
+  photos: number;
 };
 
 const MS_PER_HOUR = 60 * 60 * 1000;
@@ -26,7 +27,7 @@ const MS_PER_HOUR = 60 * 60 * 1000;
  * not in the seed data are never read or changed.
  *
  * @param db - A connected Prisma client (the dev database, or a test one).
- * @returns How many titles, chapters, pages and videos the seed covers.
+ * @returns How many titles, chapters, pages, videos and photos it covers.
  */
 export async function seed(db: PrismaClient): Promise<SeedSummary> {
   const summary: SeedSummary = {
@@ -34,6 +35,7 @@ export async function seed(db: PrismaClient): Promise<SeedSummary> {
     chapters: 0,
     pages: 0,
     videos: 0,
+    photos: 0,
   };
 
   const genreIds = new Map<string, string>();
@@ -135,6 +137,22 @@ export async function seed(db: PrismaClient): Promise<SeedSummary> {
         create: { titleId: title.id, ...videoFields },
       });
       summary.videos++;
+    }
+
+    if (t.photos) {
+      await db.photo.deleteMany({ where: { titleId: title.id } });
+      await db.photo.createMany({
+        data: t.photos.map((size, i) => ({
+          titleId: title.id,
+          position: i + 1,
+          status: "READY" as const,
+          // Keys only; the dev image route draws these.
+          imageKey: `seed/${t.slug}/photos/${i + 1}/large.webp`,
+          thumbKey: `seed/${t.slug}/photos/${i + 1}/thumb.webp`,
+          ...size,
+        })),
+      });
+      summary.photos += t.photos.length;
     }
   }
 

@@ -5,10 +5,13 @@ import {
   isAutoCoverKey,
   isCoverUploadKeyFor,
   isImageKey,
+  isPhotoUploadKeyFor,
   isUploadKeyFor,
   newCoverUploadKey,
+  newPhotoUploadKey,
   newUploadKey,
   pageKey,
+  photoKeys,
   UPLOAD_EXTENSIONS,
 } from "./keys";
 
@@ -45,6 +48,27 @@ describe("storage keys", () => {
   it("builds public page and cover keys", () => {
     expect(pageKey("t", "c", "r", 3)).toBe("comics/t/c/r/3.webp");
     expect(coverKey("t", "r")).toBe("covers/t/r.webp");
+  });
+
+  it("issues photo upload keys for one album only", () => {
+    const good = newPhotoUploadKey("t1", "jpg");
+    expect(good).toMatch(/^uploads\/albums\/t1\/[0-9a-f-]{36}\.jpg$/);
+    expect(isPhotoUploadKeyFor("t1", good)).toBe(true);
+    expect(isPhotoUploadKeyFor("t2", good)).toBe(false);
+    expect(isPhotoUploadKeyFor("t1", newUploadKey("t1", "jpg"))).toBe(false);
+    expect(isPhotoUploadKeyFor("t1", newCoverUploadKey("t1", "jpg"))).toBe(
+      false,
+    );
+    // An album photo is not a chapter page or a cover either.
+    expect(isUploadKeyFor("t1", good)).toBe(false);
+    expect(isCoverUploadKeyFor("t1", good)).toBe(false);
+  });
+
+  it("builds both public keys of a photo", () => {
+    expect(photoKeys("t", "p", "r")).toEqual({
+      imageKey: "albums/t/p/r/large.webp",
+      thumbKey: "albums/t/p/r/thumb.webp",
+    });
   });
 
   it("tells an automatic cover from a picked one", () => {

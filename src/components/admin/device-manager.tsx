@@ -3,9 +3,9 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { ActionError } from "./action-message";
-import { INPUT_CLASS, LABEL_CLASS } from "./form-styles";
+import { INPUT_CLASS, LABEL_CLASS } from "@/components/form-styles";
 
 type Action<T> = (first: unknown, second?: unknown) => Promise<ActionResult<T>>;
 type DeviceItemRow = {

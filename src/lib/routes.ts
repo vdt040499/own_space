@@ -19,15 +19,40 @@ export function isAdminPath(pathname: string): boolean {
   return pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`);
 }
 
+const API_BASE = "/api";
+
+/** True for the JSON endpoints, which answer with a status, not a redirect. */
+export function isApiPath(pathname: string): boolean {
+  return pathname.startsWith(`${API_BASE}/`);
+}
+
+/** True when a navigation link owns the current path. Home owns only itself. */
+export function isActivePath(href: string, pathname: string): boolean {
+  if (href === "/") return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The library page and everything opened from it: titles and chapters. */
+export function isAdminLibraryPath(pathname: string): boolean {
+  return (
+    pathname === ADMIN_BASE ||
+    pathname.startsWith(`${ADMIN_BASE}/titles/`) ||
+    pathname.startsWith(`${ADMIN_BASE}/chapters/`)
+  );
+}
+
 /** Every internal path is built here, so pages never hardcode URLs. */
 export const routes = {
   home: "/",
   login: "/login",
   admin: {
     home: ADMIN_BASE,
+    /** The library with one filter on. */
+    library: (show?: string): string => withQuery(ADMIN_BASE, { show }),
     genres: `${ADMIN_BASE}/genres`,
     categories: `${ADMIN_BASE}/categories`,
     devices: `${ADMIN_BASE}/devices`,
+    people: `${ADMIN_BASE}/people`,
     newTitle: `${ADMIN_BASE}/titles/new`,
     title: (id: string): string =>
       `${ADMIN_BASE}/titles/${encodeURIComponent(id)}`,
@@ -44,7 +69,16 @@ export const routes = {
   browse: "/browse",
   search: "/search",
   videos: "/videos",
+  albums: "/albums",
   terms: "/terms",
+  account: "/account",
+  /** JSON, POST: copies reading progress between a friend's devices. */
+  progress: `${API_BASE}/progress`,
+  /** JSON: the current cards of the given titles. */
+  recentTitles: (slugs: readonly string[]): string =>
+    `${API_BASE}/recent-titles?${new URLSearchParams(
+      slugs.map((slug) => ["slug", slug]),
+    )}`,
   title: (slug: string): string => `/titles/${encodeURIComponent(slug)}`,
   /** Reader path; `page` adds the anchor the reader scrolls to. */
   chapter: (slug: string, number: number, page?: number): string =>
@@ -56,6 +90,8 @@ export const routes = {
     tag?: string;
     cursor?: string;
   }): string => withQuery("/videos", filters),
+  albumsWith: (filters: { genre?: string; cursor?: string }): string =>
+    withQuery("/albums", filters),
   browseWith: (filters: {
     type?: string;
     genre?: string;

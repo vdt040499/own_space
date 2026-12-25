@@ -130,3 +130,36 @@ describe("search index", () => {
     expect(rows[0]?.indexdef).toContain("gin_trgm_ops");
   });
 });
+
+describe("album photos", () => {
+  const files = { imageKey: "l", thumbKey: "t", width: 3, height: 2 };
+  const makePhoto = async (data: object) => {
+    const album = await db.title.create({
+      data: { ...baseTitle, type: "ALBUM" },
+    });
+    return db.photo.create({
+      data: { titleId: album.id, position: 1, ...data },
+    });
+  };
+
+  it("accepts a READY photo with both files and a size", async () => {
+    await expect(
+      makePhoto({ status: "READY", ...files }),
+    ).resolves.toMatchObject({ status: "READY" });
+  });
+
+  it.each([
+    ["a large file", { imageKey: null }],
+    ["a small file", { thumbKey: null }],
+    ["a width", { width: null }],
+    ["a height above 0", { height: 0 }],
+  ])("rejects a READY photo without %s", async (_name, missing) => {
+    await expect(
+      makePhoto({ status: "READY", ...files, ...missing }),
+    ).rejects.toThrow();
+  });
+
+  it.each(["DRAFT", "PUBLISHED"])("rejects the status %s", async (status) => {
+    await expect(makePhoto({ status, ...files })).rejects.toThrow();
+  });
+});

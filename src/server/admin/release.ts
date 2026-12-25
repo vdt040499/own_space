@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
 import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
-import { mapLimit } from "@/server/map-limit";
+import { mapLimit } from "@/server/jobs/map-limit";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
 import { imageBucket } from "@/server/storage/image-bucket";
 import {
@@ -27,6 +27,7 @@ function readTitle(id: string, db: Prisma.TransactionClient) {
   return db.title.findUnique({
     where: { id },
     select: {
+      type: true,
       ownerOnly: true,
       coverKey: true,
       video: { select: { status: true } },
@@ -42,9 +43,13 @@ function readTitle(id: string, db: Prisma.TransactionClient) {
 }
 type TitleImages = NonNullable<Awaited<ReturnType<typeof readTitle>>>;
 
-/** A title whose images nothing else is about to write. */
+/**
+ * A title whose images nothing else is about to write. An album's photos are
+ * not moved here, so an album keeps the mark; the import API makes none.
+ */
 const canRelease = (title: TitleImages) =>
   title.ownerOnly &&
+  title.type !== "ALBUM" &&
   title.video?.status !== "PROCESSING" &&
   title.chapters.every((chapter) => chapter.status !== "PROCESSING");
 

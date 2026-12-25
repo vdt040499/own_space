@@ -72,6 +72,23 @@ describe("attemptLogin", () => {
     expect(verify).toHaveBeenCalledTimes(1);
   });
 
+  it("answers a blocked user like a wrong password and creates no session", async () => {
+    await db.user.update({
+      where: { email: EMAIL },
+      data: { blockedAt: new Date() },
+    });
+    const { deps: d, verify } = deps();
+    const result = await attemptLogin(
+      { email: EMAIL, password: PASSWORD },
+      "1.1.1.1",
+      d,
+    );
+    expect(result).toEqual({ ok: false, error: "invalid" });
+    // The same work as for any other login, so the time does not tell.
+    expect(verify).toHaveBeenCalledTimes(1);
+    expect(await db.session.count()).toBe(0);
+  });
+
   it("rate limits after 5 failures, even with the right password", async () => {
     const { deps: d } = deps();
     for (let i = 0; i < 5; i++) {

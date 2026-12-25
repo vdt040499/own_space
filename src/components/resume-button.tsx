@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { buttonVariants } from "@/components/ui/button";
+import { useProgressSync } from "@/components/use-progress-sync";
 import {
   parseProgress,
   readProgressRaw,
@@ -10,9 +11,11 @@ import {
 } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 type ResumeButtonProps = {
+  /** From `progressAccount()`. */
+  account: string | null;
   slug: string;
   /** Numbers of the visible chapters, ascending. */
   chapterNumbers: number[];
@@ -21,13 +24,18 @@ type ResumeButtonProps = {
 const getServerSnapshot = (): string | null => null;
 
 /**
- * "Read from start", or "Continue chapter N" when this browser has progress
- * for a chapter that still exists.
+ * "Read from start", or "Continue chapter N" when there is progress, from
+ * here or another device, for a chapter that still exists.
  */
-export function ResumeButton({ slug, chapterNumbers }: ResumeButtonProps) {
+export function ResumeButton({
+  account,
+  slug,
+  chapterNumbers,
+}: ResumeButtonProps) {
+  useProgressSync(account);
   const raw = useSyncExternalStore(
     subscribeProgress,
-    readProgressRaw,
+    useCallback(() => readProgressRaw(account), [account]),
     getServerSnapshot,
   );
   const saved = useMemo(() => parseProgress(raw)[slug], [raw, slug]);

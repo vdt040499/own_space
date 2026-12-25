@@ -1,6 +1,7 @@
-import { CoverCardSkeleton } from "@/components/card-skeletons";
+import { FrameCardSkeleton } from "@/components/card-skeletons";
+import { GRID_CLASS } from "@/components/title-grid";
 import { Skeleton } from "@/components/ui/skeleton";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 const SKELETON_CARDS = 12;
 
@@ -13,9 +14,9 @@ export function GridSkeleton() {
       className="mx-auto max-w-6xl px-4 pt-8 md:px-8"
     >
       <Skeleton className="h-9 w-48 motion-reduce:animate-none" />
-      <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      <div className={`mt-8 ${GRID_CLASS.frame}`}>
         {Array.from({ length: SKELETON_CARDS }, (_, i) => (
-          <CoverCardSkeleton key={i} />
+          <FrameCardSkeleton key={i} />
         ))}
       </div>
     </div>

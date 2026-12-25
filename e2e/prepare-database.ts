@@ -40,7 +40,7 @@ async function writeFixtures(): Promise<void> {
 /**
  * Run by global-setup.ts with tsx (Playwright's own loader cannot read the
  * generated Prisma client). Prepares the `_test` database (never the dev one): fresh schema, seed data,
- * and one ADMIN and one READER with passwords made for this run.
+ * and one ADMIN and one shared READER with passwords made for this run.
  */
 async function prepare(): Promise<void> {
   const testUrl = await resetTestDatabase();
@@ -64,10 +64,13 @@ async function prepare(): Promise<void> {
       reader: { email: "e2e-reader@example.com", password: newPassword() },
       admin: { email: "e2e-admin@example.com", password: newPassword() },
     };
-    await upsertUser(
+    const reader = await upsertUser(
       { role: "READER", name: "E2E Reader", ...accounts.reader },
       db,
     );
+    // The tests of all widths use this login at once, so it must not have one
+    // progress for all of them. Tests of personal accounts make their own.
+    await db.user.update({ where: { id: reader.id }, data: { shared: true } });
     await upsertUser(
       { role: "ADMIN", name: "E2E Admin", ...accounts.admin },
       db,

@@ -12,6 +12,8 @@ export type LoginLimiter = {
   isBlocked(key: string): boolean;
   recordFailure(key: string): void;
   reset(key: string): void;
+  /** Forgets every key that starts with this text. */
+  resetPrefix(prefix: string): void;
   /** Number of keys currently remembered. */
   size(): number;
 };
@@ -37,9 +39,30 @@ export function createLoginLimiter(
     isBlocked: (key) => window.count(key) >= window.max,
     recordFailure: (key) => window.add(key),
     reset: (key) => window.reset(key),
+    resetPrefix: (prefix) => window.resetPrefix(prefix),
     size: () => window.size(),
   };
 }
 
 export const loginLimiter = createLoginLimiter();
 export const emailLoginLimiter = createLoginLimiter(LOGIN_EMAIL_LIMIT);
+/** Wrong current passwords on the Account page, per user. */
+export const passwordLimiter = createLoginLimiter();
+
+/** The `loginLimiter` key: an email together with the client's IP. */
+export function loginKey(email: string, ip: string): string {
+  return `${email}|${ip}`;
+}
+
+/**
+ * Forgets someone's wrong passwords, from every IP. After the owner gave them
+ * a new one, it has to work at once and not only when the wait is over.
+ */
+export function forgetWrongPasswords(user: {
+  id: string;
+  email: string;
+}): void {
+  loginLimiter.resetPrefix(loginKey(user.email, ""));
+  emailLoginLimiter.reset(user.email);
+  passwordLimiter.reset(user.id);
+}

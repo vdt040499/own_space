@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { COVER_PALETTES, pickPalette } from "./cover-palette";
+import {
+  COVER_COMPOSITIONS,
+  COVER_PALETTES,
+  pickComposition,
+  pickPalette,
+} from "./cover-palette";
 
 describe("pickPalette", () => {
   it("returns the same palette for the same seed", () => {
@@ -14,6 +19,16 @@ describe("pickPalette", () => {
     const seeds = "abcdefghijklmnopqrstuvwxyz".split("");
     const used = new Set(seeds.map(pickPalette));
     expect(used.size).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("pickComposition", () => {
+  it("is stable for a seed and uses every drawing", () => {
+    expect(pickComposition("a")).toBe(pickComposition("a"));
+    const seeds = "abcdefghijklmnopqrstuvwxyz".split("");
+    expect(new Set(seeds.map(pickComposition)).size).toBe(
+      COVER_COMPOSITIONS.length,
+    );
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { REQUEST_LIMITS } from "./config";
 import { checkRequestLimit, createRequestLimiters } from "./request-limit";
 import { createSlidingWindow } from "./sliding-window";
@@ -30,7 +30,7 @@ describe("checkRequestLimit", () => {
     expect(refused?.headers.get("retry-after")).toBe(String(WINDOW_MS / 1000));
   });
 
-  it("the 429 body is the Vietnamese message as plain text", async () => {
+  it("the 429 body is the site message as plain text", async () => {
     const limiters = smallLimiters(0);
     const refused = checkRequestLimit(request("1.1.1.1"), limiters, true);
     expect(refused?.headers.get("content-type")).toBe(

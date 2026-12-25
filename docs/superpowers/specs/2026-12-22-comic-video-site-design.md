@@ -34,6 +34,9 @@ people. It is not a platform, a business or a public service.
 
 ## 3. Access model
 
+> Replaced in part on 2026-12-25: each friend gets a personal `READER` account and
+> progress is copied to the server. See `2026-12-25-personal-accounts-design.md`.
+
 Two accounts, created by a command (no default password):
 - `ADMIN`: the owner. Full access, including `/admin`.
 - `READER`: one shared account the owner gives to friends. Read and watch only.
@@ -166,7 +169,7 @@ All empty in `.env.example`, validated at startup.
 ## 9. Constraints carried over
 
 - TypeScript strict, no `any` without a comment. Zod for all input validation.
-- All UI text is Vietnamese in one messages file. Code, comments, commits in English.
+- All UI text is English in one messages file (changed from Vietnamese on 2026-12-25). Code, comments, commits in English.
 - No scrapers, no imports from other sites, original placeholder seed data.
 - No explicit sexual content. No secrets in git. No new dependency without a stated reason.
 - Hosting: one VPS with Docker (owner's call later). Images go through a CDN

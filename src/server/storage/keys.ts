@@ -15,16 +15,24 @@ const UPLOAD_FILE =
 
 const UPLOAD_PREFIX = "uploads/";
 const COVER_UPLOAD_PREFIX = "uploads/covers/";
+const PHOTO_UPLOAD_PREFIX = "uploads/albums/";
+
+const newKeyUnder = (prefix: string, id: string, ext: UploadExtension) =>
+  `${prefix}${id}/${randomUUID()}.${ext}`;
+
+const isKeyUnder = (prefix: string, id: string, key: string) => {
+  const folder = `${prefix}${id}/`;
+  return key.startsWith(folder) && UPLOAD_FILE.test(key.slice(folder.length));
+};
 
 /** Private key for one chapter page original. Only the server creates these. */
 export function newUploadKey(chapterId: string, ext: UploadExtension): string {
-  return `${UPLOAD_PREFIX}${chapterId}/${randomUUID()}.${ext}`;
+  return newKeyUnder(UPLOAD_PREFIX, chapterId, ext);
 }
 
 /** True only for a key `newUploadKey(chapterId, …)` could have produced. */
 export function isUploadKeyFor(chapterId: string, key: string): boolean {
-  const prefix = `${UPLOAD_PREFIX}${chapterId}/`;
-  return key.startsWith(prefix) && UPLOAD_FILE.test(key.slice(prefix.length));
+  return isKeyUnder(UPLOAD_PREFIX, chapterId, key);
 }
 
 /** Private key for a title's cover original. */
@@ -32,12 +40,23 @@ export function newCoverUploadKey(
   titleId: string,
   ext: UploadExtension,
 ): string {
-  return `${COVER_UPLOAD_PREFIX}${titleId}/${randomUUID()}.${ext}`;
+  return newKeyUnder(COVER_UPLOAD_PREFIX, titleId, ext);
 }
 
 export function isCoverUploadKeyFor(titleId: string, key: string): boolean {
-  const prefix = `${COVER_UPLOAD_PREFIX}${titleId}/`;
-  return key.startsWith(prefix) && UPLOAD_FILE.test(key.slice(prefix.length));
+  return isKeyUnder(COVER_UPLOAD_PREFIX, titleId, key);
+}
+
+/** Private key for one album photo original. */
+export function newPhotoUploadKey(
+  titleId: string,
+  ext: UploadExtension,
+): string {
+  return newKeyUnder(PHOTO_UPLOAD_PREFIX, titleId, ext);
+}
+
+export function isPhotoUploadKeyFor(titleId: string, key: string): boolean {
+  return isKeyUnder(PHOTO_UPLOAD_PREFIX, titleId, key);
 }
 
 /** Public key of one converted page. `runId` is new for every processing run. */
@@ -48,6 +67,19 @@ export function pageKey(
   position: number,
 ): string {
   return `comics/${titleId}/${chapterId}/${runId}/${position}.webp`;
+}
+
+/** Public keys of an album photo. `runId` is new for every processing run. */
+export function photoKeys(
+  titleId: string,
+  photoId: string,
+  runId: string,
+): { imageKey: string; thumbKey: string } {
+  const folder = `albums/${titleId}/${photoId}/${runId}`;
+  return {
+    imageKey: `${folder}/large.webp`,
+    thumbKey: `${folder}/thumb.webp`,
+  };
 }
 
 export function coverKey(titleId: string, runId: string): string {

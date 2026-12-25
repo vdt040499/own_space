@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardMeta, toCardTitle, visibleRows, type HomeRow } from "./card-title";
+import { cardMeta, listShape, toCardTitle } from "./card-title";
 
 describe("toCardTitle", () => {
   it("keeps a missing latest number as null", () => {
@@ -8,55 +8,47 @@ describe("toCardTitle", () => {
       name: "A",
       type: "COMIC",
       coverKey: null,
+      previewKeys: [],
       ageRating: "ALL",
       genres: ["Fantasy"],
       latestNumber: null,
       durationSec: null,
+      photoCount: null,
+      fresh: null,
     });
     expect(card).toEqual({
       slug: "a",
       name: "A",
       type: "COMIC",
       coverKey: null,
+      previewKeys: [],
       genres: ["Fantasy"],
       latestNumber: null,
       durationSec: null,
+      photoCount: null,
+      fresh: null,
     });
   });
 });
 
 describe("cardMeta", () => {
   it.each([
-    [{ latestNumber: 3, durationSec: null }, "Chương 3"],
+    [{ latestNumber: 3, durationSec: null }, "Chapter 3"],
     [{ latestNumber: null, durationSec: 65 }, "1:05"],
     [{ latestNumber: null, durationSec: null }, null],
   ])("describes %o", (title, text) => {
-    expect(cardMeta(title, "Chương")).toBe(text);
+    expect(cardMeta(title, "Chapter")).toBe(text);
   });
 });
 
-describe("visibleRows", () => {
-  const row = (id: string, count: number, hideWhenEmpty: boolean): HomeRow => ({
-    id,
-    heading: id,
-    items: Array.from({ length: count }, (_, i) => ({
-      slug: `${id}${i}`,
-      name: id,
-      type: "COMIC" as const,
-      coverKey: null,
-      genres: [],
-      latestNumber: 1,
-      durationSec: null,
-    })),
-    hideWhenEmpty,
-  });
-
-  it("drops empty rows only when they ask to be hidden", () => {
-    const ids = visibleRows([
-      row("keep-empty", 0, false),
-      row("hide-empty", 0, true),
-      row("full", 2, true),
-    ]).map((r) => r.id);
-    expect(ids).toEqual(["keep-empty", "full"]);
+describe("listShape", () => {
+  it.each([
+    [["COMIC", "COMIC"], "poster"],
+    [["VIDEO", "VIDEO"], "frame"],
+    [["COMIC", "VIDEO", "COMIC"], "frame"],
+    [["ALBUM"], "frame"],
+    [["COMIC", "ALBUM"], "frame"],
+  ] as const)("%j is a list of %ss", (types, shape) => {
+    expect(listShape(types.map((type) => ({ type })))).toBe(shape);
   });
 });

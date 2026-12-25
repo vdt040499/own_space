@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { countLabel } from "../src/lib/count-label";
 import { slugify } from "../src/lib/slug";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 import { FIXTURES_DIR, READER_STATE } from "./support/accounts";
 
 const { admin } = messages;
@@ -24,11 +25,13 @@ async function createVideo(page: Page, base: string, info: TestInfo) {
   await page.getByRole("button", { name: admin.categoriesPage.add }).click();
   // Other tests add categories at the same time, so match this one by slug.
   await expect(
-    page.getByText(`${slugify(name)} · 0 ${admin.categoriesPage.inUse}`),
+    page.getByText(
+      `${slugify(name)} · ${countLabel(0, admin.categoriesPage.inUse)}`,
+    ),
   ).toBeVisible();
 
   await page.goto("/admin/titles/new");
-  await page.getByLabel(admin.fields.typeVideo).check();
+  await page.getByLabel(messages.card.type.VIDEO, { exact: true }).check();
   await page.getByLabel(admin.fields.name, { exact: true }).fill(name);
   await page.getByLabel(admin.fields.category).selectOption({ label: name });
   await page.getByLabel(admin.fields.ageRating).selectOption("ALL");

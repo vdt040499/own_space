@@ -1,46 +1,36 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AdminNav } from "@/components/admin/admin-nav";
+import { SiteLogo } from "@/components/site-logo";
 import { routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
-
-const ADMIN_LINKS = [
-  { href: routes.admin.home, label: messages.admin.titles },
-  { href: routes.admin.genres, label: messages.admin.genres },
-  { href: routes.admin.categories, label: messages.admin.categories },
-  { href: routes.admin.devices, label: messages.admin.devices },
-  { href: routes.home, label: messages.admin.backToSite },
-] as const;
+import { messages } from "@/messages/en";
 
 /** Chrome for every admin page. Each page checks the ADMIN role itself. */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <>
-      <header className="border-b border-border/60 bg-background">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 md:px-8">
-          <Link
-            href={routes.admin.home}
-            className="rounded-sm font-heading text-xl font-bold tracking-tight"
-          >
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <header className="border-b border-border bg-card lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
+        <Link
+          href={routes.admin.home}
+          className="mx-4 my-3 inline-flex items-baseline gap-2 rounded-sm font-heading text-xl font-bold tracking-tight whitespace-nowrap md:mx-6 lg:my-5 lg:mr-0"
+        >
+          <SiteLogo className="self-center" />
+          {messages.siteName}
+          <span className="font-sans text-xs font-medium tracking-normal text-primary">
             {messages.admin.title}
-          </Link>
-          <nav aria-label={messages.admin.nav}>
-            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-              {ADMIN_LINKS.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="rounded-sm hover:text-foreground"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
+          </span>
+        </Link>
+        {/* usePathname() is request data on dynamic routes like titles/[id]. */}
+        <Suspense fallback={null}>
+          <AdminNav />
+        </Suspense>
       </header>
-      <main id="main" className="mx-auto max-w-5xl px-4 py-8 md:px-8">
+      <main
+        id="main"
+        className="mx-auto w-full max-w-5xl min-w-0 px-4 py-6 md:px-6 lg:px-8 lg:py-8"
+      >
         {children}
       </main>
-    </>
+    </div>
   );
 }

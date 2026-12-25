@@ -45,16 +45,16 @@ Folder names inside `src` may be adjusted in Phase 0. Server-only code must neve
 - Validate all input of server actions and route handlers with Zod schemas from `src/lib`.
 - Keep storage code behind `StorageService` and video code behind `VideoService`, so providers can be changed.
 - Store object keys in the database, never full URLs. Build URLs from environment variables.
-- All UI text is Vietnamese and lives in one messages file. Code, comments and commits are in English.
+- All UI text is English and lives in one messages file (`src/messages/en.ts`). Code, comments and commits are in English.
 
 ## Security rules
 
 - Never commit secrets. Keep `.env.example` updated with empty values.
 - B2 and Bunny keys exist only in server-only code. Never expose them through a `NEXT_PUBLIC_` variable.
 - The whole site requires login and sends `noindex`. Every admin page, server action and route handler needs an authentication check and an `ADMIN` role check on the server, not only in the UI.
-- There are two accounts: `ADMIN` (the owner) and one shared `READER`. The first accounts are created by a command, with no default password.
+- There is one `ADMIN` (the owner) and one `READER` account per friend. The `ADMIN` account is created by a command, `READER` accounts on the admin People page. There is no default password: generated ones are random and shown once.
 - The import API (`/api/import`) has no session: every route there is built with `importRoute`, which checks a device token. A token can create owner-only drafts and upload their files. It never publishes, changes or deletes a title.
-- Images of owner-only titles never go to the public bucket. Ask `imageBucket` where an image belongs, and `titleImageUrl` for its address.
+- Images of owner-only titles never go to the public bucket. Ask `imageBucket` where an image belongs, and `titleImageUrl` for its address. The import API takes no `ALBUM`: `releaseTitle` does not move the photos of that type, so the app sends its photos as a comic with one chapter.
 - Files upload directly from the browser to storage. After an upload, the server checks the real size and file type (not the file extension).
 - Do not trust webhook data. Use it only as a signal, then fetch the real status from the provider's API.
 

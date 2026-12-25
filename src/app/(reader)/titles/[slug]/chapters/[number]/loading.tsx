@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 /** A first-page-shaped block, so the reader opens without a jump. */
 export default function Loading() {

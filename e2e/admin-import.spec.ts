@@ -7,7 +7,7 @@ import {
   type Page,
   type PlaywrightWorkerArgs,
 } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 import {
   FIXTURES_DIR,
   LOGGED_OUT_STATE,
@@ -191,6 +191,16 @@ test("a video arrives in pieces and its cover stays private", async ({
     ).toHaveAttribute("src", /^\/admin\/images\/covers\//, { timeout: 1000 });
   }).toPass({ timeout: READY_TIMEOUT_MS });
   await expect(page.locator("iframe")).toBeVisible();
+
+  // The library shows the cover too, and must not look for it in public.
+  await page.goto("/admin");
+  const row = page.getByRole("listitem").filter({ hasText: name });
+  await expect(row.getByText(admin.ownerOnly.badge)).toBeVisible();
+  const cover = row.locator("img");
+  await expect(cover).toHaveAttribute("src", /^\/admin\/images\/covers\//);
+  await expect
+    .poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
 });
 
 test("a revoked code stops working", async ({ page, playwright }) => {

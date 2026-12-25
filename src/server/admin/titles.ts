@@ -5,6 +5,8 @@ import type { ActionResult } from "@/lib/action-result";
 import type { TitleInput } from "@/lib/admin-schemas";
 import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
 import { slugify } from "@/lib/slug";
+import { ALBUM_ART_PHOTOS } from "@/lib/album-art";
+import { readyPhotos } from "@/server/catalog/visibility";
 import { ImageError, convertCover } from "@/server/images/convert";
 import { coverKey, isCoverUploadKeyFor } from "@/server/storage/keys";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
@@ -14,6 +16,7 @@ import { deleteVideoQuietly } from "@/server/jobs/video-sync";
 import type { VideoService } from "@/server/video/types";
 import { isNotFound, isUniqueViolation } from "./genres";
 import { lockTitle } from "./lock-title";
+import { deletePhotoFiles, photoFiles } from "./photos";
 
 const COVER_CONTENT_TYPE = "image/webp";
 
@@ -32,7 +35,7 @@ async function resolveGenres(
   return missing.length > 0 ? { missing } : { ids: rows.map((r) => r.id) };
 }
 
-/** The category id for a form's slug, or the field error. Comics have none. */
+/** The category id for a form's slug, or the field error. Only videos have one. */
 async function resolveCategory(
   input: Pick<TitleInput, "type" | "categorySlug">,
   db: PrismaClient,
@@ -58,12 +61,21 @@ export function listAdminTitles(db: PrismaClient) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
+      slug: true,
       name: true,
       type: true,
+      coverKey: true,
       status: true,
       ownerOnly: true,
-      video: { select: { status: true } },
-      _count: { select: { chapters: true } },
+      video: { select: { status: true, durationSec: true } },
+      photos: {
+        ...readyPhotos,
+        select: { thumbKey: true },
+        take: ALBUM_ART_PHOTOS,
+      },
+      _count: {
+        select: { chapters: true, photos: { where: readyPhotos.where } },
+      },
     },
   });
 }
@@ -76,6 +88,7 @@ export function getAdminTitle(id: string, db: PrismaClient) {
       category: true,
       chapters: { orderBy: { number: "asc" } },
       video: true,
+      photos: { orderBy: readyPhotos.orderBy },
     },
   });
 }
@@ -151,7 +164,7 @@ export async function updateTitle(
     select: { type: true, status: true },
   });
   if (!current) return { ok: false, error: "not_found" };
-  // A comic has chapters and a video has a file; neither turns into the other.
+  // Each type has its own content, so a title never changes type.
   if (current.type !== input.type) return { ok: false, error: "conflict" };
   if (
     current.status === "PUBLISHED" &&
@@ -198,9 +211,10 @@ export async function updateTitle(
 
 /**
  * Publishes or unpublishes a title. Publishing needs a non-blank rights note
- * and an age rating (project content rules), and a video also needs a category
- * and a processed file. This is checked here so the admin sees a message, and
- * partly again by database CHECKs as a last guard. `publishedAt` is set on the
+ * and an age rating (project content rules). A video also needs a category and a
+ * processed file, and an album at least one processed photo. This is checked
+ * here so the admin sees a message, and partly again by database CHECKs as a
+ * last guard. `publishedAt` is set on the
  * first publish and kept afterwards.
  */
 export async function setTitlePublished(
@@ -210,7 +224,7 @@ export async function setTitlePublished(
   now: Date = new Date(),
 ): Promise<ActionResult<{ status: "PUBLISHED" | "DRAFT" }>> {
   return db.$transaction(async (tx) => {
-    // An upload that would replace the file takes the same lock.
+    // Replacing a video and deleting a photo take the same lock.
     await lockTitle(tx, id);
     const title = await tx.title.findUnique({
       where: { id },
@@ -222,6 +236,7 @@ export async function setTitlePublished(
         ownerOnly: true,
         publishedAt: true,
         video: { select: { status: true, bunnyVideoId: true } },
+        _count: { select: { photos: { where: readyPhotos.where } } },
       },
     });
     if (!title) return { ok: false, error: "not_found" };
@@ -241,6 +256,14 @@ export async function setTitlePublished(
     ) {
       return { ok: false, error: "video_publish_requirements" };
     }
+    if (
+      title.type === "ALBUM" &&
+      (title._count.photos === 0 ||
+        !title.rightsNote?.trim() ||
+        !title.ageRating)
+    ) {
+      return { ok: false, error: "album_publish_requirements" };
+    }
     if (!title.rightsNote?.trim() || !title.ageRating) {
       return { ok: false, error: "publish_requirements" };
     }
@@ -253,8 +276,8 @@ export async function setTitlePublished(
 }
 
 /**
- * Deletes a video title with its file, or a comic with no chapters. The cover
- * and the provider's video are removed best effort.
+ * Deletes a video with its file, an album with its photos, or a comic with no
+ * chapters. Stored files and the provider's video are removed best effort.
  */
 export async function deleteTitle(
   id: string,
@@ -262,8 +285,8 @@ export async function deleteTitle(
   storage: StorageService,
   video: VideoService,
 ): Promise<ActionResult<null>> {
-  // Under the lock an upload cannot attach a new video between reading the
-  // video's id and deleting the row.
+  // Under the lock an upload cannot attach a new video or photo between reading
+  // what belongs to the title and deleting its row.
   const deleted = await db.$transaction(async (tx) => {
     await lockTitle(tx, id);
     const title = await tx.title.findUnique({
@@ -272,6 +295,7 @@ export async function deleteTitle(
         coverKey: true,
         ownerOnly: true,
         video: { select: { bunnyVideoId: true } },
+        photos: { select: { sourceKey: true, imageKey: true, thumbKey: true } },
         _count: { select: { chapters: true } },
       },
     });
@@ -282,6 +306,11 @@ export async function deleteTitle(
   });
   if (typeof deleted === "string") return { ok: false, error: deleted };
   await deleteQuietly(storage, imageBucket(deleted), deleted.coverKey);
+  // Not awaited: an album can have hundreds of files.
+  void deletePhotoFiles(
+    storage,
+    deleted.photos.flatMap((photo) => photoFiles(deleted, photo)),
+  );
   if (deleted.video?.bunnyVideoId) {
     await deleteVideoQuietly(video, deleted.video.bunnyVideoId);
   }
@@ -289,8 +318,9 @@ export async function deleteTitle(
 }
 
 /**
- * Turns an uploaded cover original into the title's cover. Runs inside the
- * action because it is one small image. The server re-checks the key, the real
+ * Turns an uploaded cover original into the title's cover. Not for an album:
+ * its cover is one of its photos. Runs inside the action because it is one
+ * small image. The server re-checks the key, the real
  * size and the real file type; nothing the browser said is trusted.
  *
  * @param uploadKey - A key from `newCoverUploadKey(titleId, …)`.
@@ -302,7 +332,7 @@ export async function setCover(
   storage: StorageService,
 ): Promise<ActionResult<{ coverKey: string }>> {
   const title = await db.title.findUnique({
-    where: { id: titleId },
+    where: { id: titleId, type: { not: "ALBUM" } },
     select: { coverKey: true, ownerOnly: true },
   });
   if (!title) return { ok: false, error: "not_found" };

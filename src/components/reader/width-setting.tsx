@@ -9,7 +9,7 @@ import {
   type ReaderWidth,
 } from "@/lib/reader-width";
 import { cn } from "@/lib/utils";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 const OPTIONS: { value: ReaderWidth; label: string }[] = [
   { value: "narrow", label: messages.reader.widthNarrow },

@@ -22,6 +22,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "user:upsert": "tsx scripts/user-upsert.ts",
+    "icons": "tsx scripts/make-icons.ts",
     "backup:upload": "tsx scripts/backup-upload.ts",
     "db:seed": "prisma db seed"
   },
@@ -42,6 +43,7 @@
     "sharp": "0.35.6",
     "tus-js-client": "4.3.1",
     "tw-animate-css": "^1.5.0",
+    "yet-another-react-lightbox": "3.33.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

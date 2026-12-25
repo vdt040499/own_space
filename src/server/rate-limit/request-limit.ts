@@ -1,4 +1,4 @@
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { clientIp } from "@/server/http/client-ip";
 import {
   REQUEST_LIMIT_MAX_KEYS,

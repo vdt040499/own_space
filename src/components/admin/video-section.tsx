@@ -1,11 +1,12 @@
 import { VideoPlayer } from "@/components/video-player";
 import { parseVideoError } from "@/lib/video-error";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { getVideoService } from "@/server/video";
 import {
   prepareVideoUploadAction,
   refreshVideoAction,
 } from "@/app/admin/titles/actions";
+import { Panel } from "./panel";
 import { VideoStatus } from "./video-status";
 import { VideoUploader } from "./video-uploader";
 
@@ -29,7 +30,7 @@ export function VideoSection({
   const ready = status === "READY";
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <VideoStatus
         id={titleId}
         processing={status === "PROCESSING"}
@@ -39,18 +40,12 @@ export function VideoSection({
       />
 
       {ready && bunnyVideoId ? (
-        <section
-          aria-labelledby="preview-heading"
-          className="flex flex-col gap-3"
-        >
-          <h2 id="preview-heading" className="font-heading text-xl font-bold">
-            {messages.admin.video.previewHeading}
-          </h2>
+        <Panel id="preview" heading={messages.admin.video.previewHeading}>
           <VideoPlayer
             src={getVideoService().embedUrl(bunnyVideoId)}
             title={titleName}
           />
-        </section>
+        </Panel>
       ) : null}
 
       {published ? (

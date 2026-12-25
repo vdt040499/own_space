@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 import { E2E_CONTACT_EMAIL } from "./support/contact";
 
 test("the footer links to the terms page, which shows the contact address", async ({
@@ -14,6 +14,8 @@ test("the footer links to the terms page, which shows the contact address", asyn
   await expect(
     page.getByRole("heading", { level: 1, name: messages.terms.title }),
   ).toBeVisible();
+  // What the site stores about a friend.
+  await expect(page.getByText(messages.terms.paragraphs[2])).toBeVisible();
   await expect(
     page.getByRole("link", { name: E2E_CONTACT_EMAIL }),
   ).toHaveAttribute("href", `mailto:${E2E_CONTACT_EMAIL}`);

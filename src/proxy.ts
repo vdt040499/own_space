@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isAdminPath, routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { isAdminPath, isApiPath, routes } from "@/lib/routes";
+import { messages } from "@/messages/en";
 import { SESSION_COOKIE } from "@/server/auth/config";
 import { findSessionUser } from "@/server/auth/session";
 import { clientIp } from "@/server/http/client-ip";
@@ -10,6 +10,7 @@ import {
   createRequestLimiters,
 } from "@/server/rate-limit/request-limit";
 
+const UNAUTHORIZED_STATUS = 401;
 const FORBIDDEN_STATUS = 403;
 
 /** One set per process: the app runs as a single Node process. */
@@ -23,7 +24,8 @@ function toLogin(request: NextRequest): NextResponse {
 }
 
 /**
- * First gate. Anywhere: no session cookie means go to login (it cannot tell a
+ * First gate. Anywhere: no session cookie means go to login, or a 401 for a
+ * JSON endpoint, whose caller cannot use a login page (it cannot tell a
  * real session from a forged cookie; the real check is `requireUser()` in
  * every page, server action and route handler). Under /admin it also looks
  * the session up, so a READER gets a real 403 even when the page streams.
@@ -45,7 +47,11 @@ export async function proxy(request: NextRequest) {
   }
 
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  if (!token) return toLogin(request);
+  if (!token) {
+    return isApiPath(request.nextUrl.pathname)
+      ? new NextResponse(null, { status: UNAUTHORIZED_STATUS })
+      : toLogin(request);
+  }
 
   if (isAdminPath(request.nextUrl.pathname)) {
     const user = await findSessionUser(token);

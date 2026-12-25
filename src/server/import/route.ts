@@ -24,7 +24,11 @@ const STATUS: Record<AdminErrorCode, number> = {
   wrong_status: 409,
   publish_requirements: 409,
   video_publish_requirements: 409,
+  album_publish_requirements: 409,
   owner_only: 409,
+  last_photo: 409,
+  email_taken: 409,
+  too_many_photos: 409,
   too_many: 429,
   storage: 503,
 };

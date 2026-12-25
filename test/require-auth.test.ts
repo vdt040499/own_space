@@ -24,7 +24,7 @@ const isImportRoute = (path: string) => path.startsWith("src/app/api/import/");
 /** `importRoute` checks the token, so a route may export nothing else. */
 const IMPORT_EXPORT = /^export const (GET|POST) = importRoute\($/;
 
-const GUARD = /requireUser\(|requireAdmin\(/;
+const GUARD = /requireUser\(|requireAdmin\(|requireApiUser\(/;
 
 const norm = (p: string) => p.replaceAll("\\", "/");
 
@@ -45,7 +45,7 @@ describe("server-side auth guard", () => {
 
   it.each(
     routes.filter((p) => !PUBLIC_ROUTES.includes(p) && !isImportRoute(p)),
-  )("%s calls requireUser or requireAdmin", (file) => {
+  )("%s calls requireUser, requireAdmin or requireApiUser", (file) => {
     expect(readFileSync(file, "utf8")).toMatch(GUARD);
   });
 

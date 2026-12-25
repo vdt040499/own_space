@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { ActionError } from "./action-message";
 
 const text = messages.admin.ownerOnly;

@@ -1,13 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { INPUT_CLASS } from "@/components/form-styles";
 import { Button } from "@/components/ui/button";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { loginAction, type LoginState } from "./actions";
 
 const INITIAL_STATE: LoginState = { error: null };
-const INPUT_CLASS =
-  "h-11 w-full rounded-md border border-border bg-card px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
 export function LoginForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(
@@ -43,7 +42,12 @@ export function LoginForm({ next }: { next: string }) {
           {state.error}
         </p>
       ) : null}
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button
+        type="submit"
+        size="lg"
+        disabled={pending}
+        className="h-11 text-base"
+      >
         {pending ? messages.auth.submitting : messages.auth.submit}
       </Button>
     </form>

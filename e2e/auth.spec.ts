@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 import { LOGGED_OUT_STATE, readE2eAccounts } from "./support/accounts";
 import { submitLogin } from "./support/login";
 
@@ -56,7 +56,15 @@ test("logout ends the session", async ({ page }) => {
   await page.goto("/login");
   await submitLogin(page, reader);
   await expect(page).toHaveURL("/");
-  await page.getByRole("button", { name: messages.auth.logout }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: messages.account.title })
+    .click();
+  await expect(page).toHaveURL(/\/account$/);
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: messages.auth.logout })
+    .click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/login/);
