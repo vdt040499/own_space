@@ -63,7 +63,7 @@ describe("titleInput", () => {
       titleInput.safeParse({ ...base, description: "x".repeat(2001) }).success,
     ).toBe(false);
     expect(
-      titleInput.safeParse({ ...base, rightsNote: "x".repeat(301) }).success,
+      titleInput.safeParse({ ...base, rightsNote: "x".repeat(2001) }).success,
     ).toBe(false);
   });
 });

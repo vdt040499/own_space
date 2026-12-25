@@ -53,10 +53,15 @@ The app's deletes leave hidden versions behind, and abandoned uploads leave orig
 
 | Bucket | File path | Days from uploading to hiding | Days from hiding to deleting |
 |---|---|---|---|
-| Private | *(blank: all files)* | 7 | 1 |
+| Private | `uploads/` | 7 | 1 |
+| Private | `covers/` | *(blank)* | 1 |
+| Private | `comics/` | *(blank)* | 1 |
+| Private | `albums/` | *(blank)* | 1 |
 | Public | *(blank: all files)* | *(blank)* | 1 |
 
 Never set "uploading to hiding" on the public bucket: it would remove published pages.
+
+The private bucket also holds the covers, pages and photos of owner-only titles, under `covers/`, `comics/` and `albums/`. They must stay, so it may have **no rule for all files** with "uploading to hiding": where several rules match a file, B2 uses the smallest number of days.
 
 A chapter that failed processing keeps its originals for "Try again". After 7 days they are gone, and the chapter needs a fresh upload.
 

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
 import { parseProcessingError } from "@/lib/processing-error";
+import { deletePhoto } from "@/server/admin/photos";
 import { db } from "@/server/db/client";
 import { newPhotoUploadKey } from "@/server/storage/keys";
 import { createLocalDriver } from "@/server/storage/local-driver";
@@ -71,6 +72,52 @@ describe("processPhoto", () => {
     expect(await storage.head("public", photo.imageKey!)).not.toBeNull();
     expect(await storage.head("public", photo.thumbKey!)).not.toBeNull();
     expect(await storage.head("private", sourceKey)).toBeNull();
+  });
+
+  it("keeps the photos of an owner-only album out of the public bucket", async () => {
+    const { album, id } = await upload(
+      await makeImage({ width: 300, height: 200, format: "jpeg" }),
+    );
+    await db.title.update({
+      where: { id: album.id },
+      data: { ownerOnly: true },
+    });
+    await processPhoto(id, { db, storage });
+    const { imageKey, thumbKey } = await read(id);
+    expect(await publicFiles()).toEqual([]);
+    expect(await storage.head("private", imageKey!)).not.toBeNull();
+    expect(await storage.head("private", thumbKey!)).not.toBeNull();
+
+    // The mark comes off while another photo is being converted.
+    const { id: late } = await db.photo.create({
+      data: { titleId: album.id, position: 2, sourceKey: "uploads/late.jpg" },
+    });
+    await storage.put(
+      "private",
+      "uploads/late.jpg",
+      await makeImage({ width: 30, height: 20, format: "jpeg" }),
+      "image/jpeg",
+    );
+    const slow: StorageService = {
+      ...storage,
+      put: async (...args) => {
+        await storage.put(...args);
+        await db.title.update({
+          where: { id: album.id },
+          data: { ownerOnly: false },
+        });
+      },
+    };
+    await processPhoto(late, { db, storage: slow });
+    expect(await read(late)).toMatchObject({ status: "FAILED" });
+    await db.title.update({
+      where: { id: album.id },
+      data: { ownerOnly: true },
+    });
+
+    await deletePhoto({ id }, db, storage);
+    expect(await storage.head("private", imageKey!)).toBeNull();
+    expect(await storage.head("private", thumbKey!)).toBeNull();
   });
 
   it.each([

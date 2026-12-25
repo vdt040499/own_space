@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Folder, Library, Tags, Users } from "lucide-react";
+import { ExternalLink, Folder, Library, Plug, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isAdminLibraryPath, isActivePath, routes } from "@/lib/routes";
@@ -16,6 +16,7 @@ const ADMIN_LINKS = [
     Icon: Folder,
   },
   { href: routes.admin.people, label: messages.admin.people, Icon: Users },
+  { href: routes.admin.devices, label: messages.admin.devices, Icon: Plug },
   { href: routes.home, label: messages.admin.backToSite, Icon: ExternalLink },
 ] as const;
 

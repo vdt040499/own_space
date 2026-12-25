@@ -165,6 +165,44 @@ describe("setTitlePublished", () => {
   });
 });
 
+describe("an owner-only title", () => {
+  const ready = { ageRating: "ALL" as const, rightsNote: "Original work" };
+
+  it("cannot be published while it has the mark", async () => {
+    const { id } = await makeTitle(ready);
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    expect(await setTitlePublished(id, true, db)).toEqual({
+      ok: false,
+      error: "owner_only",
+    });
+    expect(await db.title.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      status: "DRAFT",
+      publishedAt: null,
+    });
+  });
+
+  it("is refused by the database too, in both directions", async () => {
+    const { id } = await makeTitle(ready);
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    await expect(
+      db.title.update({ where: { id }, data: { status: "PUBLISHED" } }),
+    ).rejects.toThrow(/Title_owner_only_not_published/);
+
+    const other = await makeTitle({ ...ready, name: "Other" });
+    await setTitlePublished(other.id, true, db);
+    await expect(
+      db.title.update({ where: { id: other.id }, data: { ownerOnly: true } }),
+    ).rejects.toThrow(/Title_owner_only_not_published/);
+  });
+
+  it("is not what the admin form creates", async () => {
+    const { id } = await makeTitle();
+    expect(await db.title.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      ownerOnly: false,
+    });
+  });
+});
+
 describe("deleteTitle", () => {
   it("refuses a title that has chapters, and deletes an empty one", async () => {
     const { id } = await makeTitle();
@@ -203,6 +241,41 @@ describe("setCover", () => {
     expect(coverKey).toMatch(new RegExp(`^covers/${id}/[0-9a-f-]{36}\\.webp$`));
     expect(await storage.head("public", coverKey!)).not.toBeNull();
     expect(await storage.head("private", key)).toBeNull();
+  });
+
+  it("keeps the covers of an owner-only title private", async () => {
+    const { id } = await makeTitle();
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    const set = async () => {
+      const bytes = await makeImage({ width: 300, height: 400 });
+      await setCover(id, await upload(id, bytes), db, storage);
+      return (await db.title.findUniqueOrThrow({ where: { id } })).coverKey!;
+    };
+    const first = await set();
+    const second = await set();
+    expect(await storage.head("private", first)).toBeNull();
+    expect(await storage.head("private", second)).not.toBeNull();
+    expect(await storage.head("public", second)).toBeNull();
+
+    await deleteTitle(id, db, storage, fakeVideo().service);
+    expect(await storage.head("private", second)).toBeNull();
+  });
+
+  it("saves no cover when the mark goes away meanwhile", async () => {
+    const { id } = await makeTitle();
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    const key = await upload(id, await makeImage({ width: 300, height: 400 }));
+    const put = vi.spyOn(storage, "put").mockImplementationOnce(async () => {
+      await db.title.update({ where: { id }, data: { ownerOnly: false } });
+    });
+    expect(await setCover(id, key, db, storage)).toEqual({
+      ok: false,
+      error: "wrong_status",
+    });
+    expect(put.mock.calls[0]![0]).toBe("private");
+    expect(await db.title.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      coverKey: null,
+    });
   });
 
   it("replaces an older cover and deletes its file", async () => {

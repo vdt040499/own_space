@@ -5,6 +5,7 @@ import { ADMIN_STATE, LOGGED_OUT_STATE } from "./support/accounts";
 const ADMIN_PATHS = [
   "/admin",
   "/admin/genres",
+  "/admin/devices",
   "/admin/people",
   "/admin/titles/new",
 ];

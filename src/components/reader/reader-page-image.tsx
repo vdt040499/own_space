@@ -2,14 +2,13 @@
 
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { imageUrl } from "@/lib/image-url";
 import { messages } from "@/messages/en";
 
 type ReaderPageImageProps = {
   /** 0-based index in the chapter; the preload observer reads it. */
   index: number;
   position: number;
-  imageKey: string;
+  url: string;
   width: number;
   height: number;
   /** Load now instead of waiting until the page scrolls near. */
@@ -26,7 +25,7 @@ type ReaderPageImageProps = {
 export function ReaderPageImage({
   index,
   position,
-  imageKey,
+  url,
   width,
   height,
   eager,
@@ -35,9 +34,8 @@ export function ReaderPageImage({
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
 
-  const base = imageUrl(imageKey);
   // A new query string makes the browser ask again instead of reusing the failure.
-  const src = attempt === 0 ? base : `${base}?retry=${attempt}`;
+  const src = attempt === 0 ? url : `${url}?retry=${attempt}`;
 
   // The server-rendered <img> may fail before React attaches onError, so look
   // at its state once it is attached.

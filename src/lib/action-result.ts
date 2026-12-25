@@ -7,6 +7,7 @@ export type AdminErrorCode =
   | "wrong_status"
   | "publish_requirements"
   | "video_publish_requirements"
+  | "owner_only"
   | "album_publish_requirements"
   | "last_photo"
   | "too_many"

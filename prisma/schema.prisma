@@ -61,6 +61,16 @@ model Session {
   @@index([userId])
 }
 
+/// An app of the owner that may send drafts. It can do nothing else.
+model Device {
+  id         String    @id @default(cuid())
+  name       String
+  /// HMAC of the token. The token itself is never stored.
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+}
+
 model Title {
   id          String        @id @default(cuid())
   type        TitleType
@@ -75,6 +85,11 @@ model Title {
   /// Videos only; a comic never has one (database CHECK).
   categoryId  String?
   status      ContentStatus @default(DRAFT)
+  /// Only the ADMIN may see it: never published (database CHECK), and its
+  /// images are in the private bucket. Goes from true to false, never back.
+  ownerOnly   Boolean       @default(false)
+  /// Made up by the app that sent the draft, so sending twice makes one title.
+  importId    String?       @unique
   publishedAt DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt

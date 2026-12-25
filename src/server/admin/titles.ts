@@ -10,6 +10,7 @@ import { readyPhotos } from "@/server/catalog/visibility";
 import { ImageError, convertCover } from "@/server/images/convert";
 import { coverKey, isCoverUploadKeyFor } from "@/server/storage/keys";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { imageBucket } from "@/server/storage/image-bucket";
 import { StorageError, type StorageService } from "@/server/storage/types";
 import { deleteVideoQuietly } from "@/server/jobs/video-sync";
 import type { VideoService } from "@/server/video/types";
@@ -65,6 +66,7 @@ export function listAdminTitles(db: PrismaClient) {
       type: true,
       coverKey: true,
       status: true,
+      ownerOnly: true,
       video: { select: { status: true, durationSec: true } },
       photos: {
         ...readyPhotos,
@@ -91,9 +93,14 @@ export function getAdminTitle(id: string, db: PrismaClient) {
   });
 }
 
+/** @param extra - What only the import API sets (see `src/server/import`). */
 export async function createTitle(
   input: TitleInput,
   db: PrismaClient,
+  extra: {
+    ownerOnly?: boolean;
+    importId?: string;
+  } = {},
 ): Promise<ActionResult<{ id: string; slug: string }>> {
   const slug = input.slug ?? slugify(input.name);
   if (!slug)
@@ -121,6 +128,7 @@ export async function createTitle(
         genres: { create: genres.ids.map((genreId) => ({ genreId })) },
         // A video title always has its one video row, empty until an upload.
         ...(input.type === "VIDEO" ? { video: { create: {} } } : {}),
+        ...extra,
       },
       select: { id: true, slug: true },
     });
@@ -224,6 +232,7 @@ export async function setTitlePublished(
         rightsNote: true,
         ageRating: true,
         categoryId: true,
+        ownerOnly: true,
         publishedAt: true,
         video: { select: { status: true, bunnyVideoId: true } },
         _count: { select: { photos: { where: readyPhotos.where } } },
@@ -235,6 +244,7 @@ export async function setTitlePublished(
       await tx.title.update({ where: { id }, data: { status: "DRAFT" } });
       return { ok: true, data: { status: "DRAFT" } };
     }
+    if (title.ownerOnly) return { ok: false, error: "owner_only" };
     if (
       title.type === "VIDEO" &&
       (!title.categoryId ||
@@ -282,6 +292,7 @@ export async function deleteTitle(
       where: { id },
       select: {
         coverKey: true,
+        ownerOnly: true,
         video: { select: { bunnyVideoId: true } },
         photos: { select: { sourceKey: true, imageKey: true, thumbKey: true } },
         _count: { select: { chapters: true } },
@@ -293,9 +304,12 @@ export async function deleteTitle(
     return title;
   });
   if (typeof deleted === "string") return { ok: false, error: deleted };
-  await deleteQuietly(storage, "public", deleted.coverKey);
+  await deleteQuietly(storage, imageBucket(deleted), deleted.coverKey);
   // Not awaited: an album can have hundreds of files.
-  void deletePhotoFiles(storage, deleted.photos.flatMap(photoFiles));
+  void deletePhotoFiles(
+    storage,
+    deleted.photos.flatMap((photo) => photoFiles(deleted, photo)),
+  );
   if (deleted.video?.bunnyVideoId) {
     await deleteVideoQuietly(video, deleted.video.bunnyVideoId);
   }
@@ -318,9 +332,11 @@ export async function setCover(
 ): Promise<ActionResult<{ coverKey: string }>> {
   const title = await db.title.findUnique({
     where: { id: titleId, type: { not: "ALBUM" } },
-    select: { coverKey: true },
+    select: { coverKey: true, ownerOnly: true },
   });
   if (!title) return { ok: false, error: "not_found" };
+  const { ownerOnly } = title;
+  const bucket = imageBucket(title);
   if (!isCoverUploadKeyFor(titleId, uploadKey)) {
     return { ok: false, error: "invalid", fieldErrors: { file: "key" } };
   }
@@ -339,13 +355,18 @@ export async function setCover(
     const cover = await convertCover(original);
 
     const newKey = coverKey(titleId, randomUUID());
-    await storage.put("public", newKey, cover.data, COVER_CONTENT_TYPE);
-    await db.title.update({
-      where: { id: titleId },
+    await storage.put(bucket, newKey, cover.data, COVER_CONTENT_TYPE);
+    // If others may see the title by now, the cover is in the wrong bucket.
+    const saved = await db.title.updateMany({
+      where: { id: titleId, ownerOnly },
       data: { coverKey: newKey },
     });
+    if (saved.count === 0) {
+      await deleteQuietly(storage, bucket, newKey);
+      return { ok: false, error: "wrong_status" };
+    }
 
-    await deleteQuietly(storage, "public", title.coverKey);
+    await deleteQuietly(storage, bucket, title.coverKey);
     await deleteQuietly(storage, "private", uploadKey);
     return { ok: true, data: { coverKey: newKey } };
   } catch (error) {

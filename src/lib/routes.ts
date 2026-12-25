@@ -51,6 +51,7 @@ export const routes = {
     library: (show?: string): string => withQuery(ADMIN_BASE, { show }),
     genres: `${ADMIN_BASE}/genres`,
     categories: `${ADMIN_BASE}/categories`,
+    devices: `${ADMIN_BASE}/devices`,
     people: `${ADMIN_BASE}/people`,
     newTitle: `${ADMIN_BASE}/titles/new`,
     title: (id: string): string =>
@@ -61,6 +62,11 @@ export const routes = {
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}`,
     preview: (id: string): string =>
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}/preview`,
+    /** An image of an owner-only title. */
+    albumPreview: (id: string): string =>
+      `${ADMIN_BASE}/titles/${encodeURIComponent(id)}/preview`,
+    image: (key: string): string =>
+      `${ADMIN_BASE}/images/${key.split("/").map(encodeURIComponent).join("/")}`,
   },
   browse: "/browse",
   search: "/search",

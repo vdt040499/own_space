@@ -16,7 +16,12 @@ export function FrameArt({
   posterAt = "center",
   className,
 }: {
-  title: Pick<CardTitle, "slug" | "name" | "type" | "coverKey" | "previewKeys">;
+  title: Pick<
+    CardTitle,
+    "slug" | "name" | "type" | "coverKey" | "previewKeys"
+  > & {
+    ownerOnly?: boolean;
+  };
   /** "right" leaves room for labels on the left of the frame. */
   posterAt?: "center" | "right";
   className?: string;

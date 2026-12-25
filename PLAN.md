@@ -12,6 +12,7 @@ A private site for the owner's own comics, videos and photo albums, read by a fe
 - Admin: manage titles, upload chapters and videos, publish and unpublish
 - Photo albums (added on 2026-12-25, Phase 8)
 - Reading and watching progress saved in the browser, and copied to the server for personal accounts (Phase 9)
+- Drafts sent from the owner's desktop app (Phase 10)
 
 **Not in version 1:** public access and SEO, public sign-up, favorites, view counts and "Popular" lists, comments, payments, user uploads, mobile apps, recommendations, report form, ISP speed tests.
 
@@ -232,6 +233,18 @@ Design: `docs/superpowers/specs/2026-12-25-logo-design.md`.
 Notes:
 - After changing the logo or the theme colours, run `pnpm icons` and commit the files it draws.
 - Still to do by the owner after deploying: add the site to the home screen of a real phone and look at the icon.
+
+### Phase 10: Import from the owner's desktop app
+- [x] Owner-only titles: never published, images in the private bucket, shown to the ADMIN only
+- [x] Taking the mark off moves the images to the public bucket; publishing stays a step of its own
+- [x] Codes that connect the owner's apps, shown once and revocable
+- [x] Import API: create a draft, upload its file, ask for its state. Nothing else
+
+**Before deploying:**
+- [ ] The tested restore of Phase 6, and a fresh backup: the migrations change the live database
+- [ ] New lifecycle rules on the private bucket (`docs/b2-setup.md` section 4). With the old rule the images of owner-only titles disappear after 8 days
+
+**Done when:** `e2e/admin-import.spec.ts` passes, and on the live site a draft sent from the app is visible to the owner and a `READER` gets 403 for its images.
 
 ## 6. Environment variables
 

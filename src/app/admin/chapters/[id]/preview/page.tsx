@@ -19,6 +19,7 @@ export default async function AdminChapterPreviewPage({
     <Reader
       account={progressAccount(user)}
       mode="preview"
+      ownerOnly={chapter.title.ownerOnly}
       backHref={routes.admin.chapter(chapter.id)}
       chapterNumbers={[]}
       chapter={{

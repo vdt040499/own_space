@@ -1,9 +1,15 @@
 import { PlaceholderCover } from "@/components/placeholder-cover";
-import { imageUrl } from "@/lib/image-url";
+import { titleImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 
 type TitleCoverProps = {
-  title: { slug: string; name: string; coverKey: string | null };
+  title: {
+    slug: string;
+    name: string;
+    coverKey: string | null;
+    /** Only the admin pages have such titles; their images are private. */
+    ownerOnly?: boolean;
+  };
   ratio: "2:3" | "16:9";
   /** True when the name is already in the text beside it, or for a backdrop. */
   decorative?: boolean;
@@ -36,7 +42,10 @@ export function TitleCover({
     // optimizer would only add a second hop in front of it.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={imageUrl(title.coverKey)}
+      src={titleImageUrl(
+        { ownerOnly: title.ownerOnly ?? false },
+        title.coverKey,
+      )}
       alt={decorative ? "" : title.name}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}

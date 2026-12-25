@@ -12,6 +12,7 @@ import {
 } from "@/lib/image-limits";
 import type { UploadTicket } from "@/lib/upload-client";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { imageBucket } from "@/server/storage/image-bucket";
 import { isUploadKeyFor, newUploadKey } from "@/server/storage/keys";
 import { signUploads } from "@/server/storage/sign-uploads";
 import type { StorageService } from "@/server/storage/types";
@@ -30,7 +31,15 @@ export function getAdminChapter(id: string, db: PrismaClient) {
   return db.chapter.findUnique({
     where: { id },
     include: {
-      title: { select: { id: true, name: true, slug: true, status: true } },
+      title: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          status: true,
+          ownerOnly: true,
+        },
+      },
       pages: { orderBy: { position: "asc" } },
     },
   });
@@ -108,16 +117,18 @@ export async function deleteChapter(
     select: {
       titleId: true,
       sourceKeys: true,
+      title: { select: { ownerOnly: true } },
       pages: { select: { imageKey: true } },
     },
   });
   if (!chapter) return { ok: false, error: "not_found" };
   await db.chapter.delete({ where: { id } });
 
+  const bucket = imageBucket(chapter.title);
   const removals = [
     ...chapter.sourceKeys.map((key) => deleteQuietly(storage, "private", key)),
     ...chapter.pages.map((page) =>
-      deleteQuietly(storage, "public", page.imageKey),
+      deleteQuietly(storage, bucket, page.imageKey),
     ),
   ];
   void Promise.all(removals);
