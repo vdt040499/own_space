@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { changePassword } from "@/server/auth/change-password";
+import { LOGIN_LIMIT } from "@/server/auth/config";
+import { attemptLogin } from "@/server/auth/login";
 import { verifyPassword } from "@/server/auth/password";
 import { createSession, findSessionUser } from "@/server/auth/session";
 import { db } from "@/server/db/client";
@@ -114,6 +117,29 @@ describe("resetPassword", () => {
     );
     expect(await verifyPassword(old, row.passwordHash)).toBe(false);
     expect(await findSessionUser(token)).toBeNull();
+  });
+
+  it("ends the wait after wrong passwords, at login and on the Account page", async () => {
+    const { id } = await addMinh();
+    const logIn = (password: string) =>
+      attemptLogin({ email: minh.email, password }, "192.0.2.1");
+    const change = (currentPassword: string) =>
+      changePassword(id, "no-such-token", {
+        currentPassword,
+        newPassword: "a password of my own",
+      });
+    for (let i = 0; i < LOGIN_LIMIT.maxFailures; i++) {
+      await logIn("forgotten");
+      await change("forgotten");
+    }
+    const waiting = { ok: false, error: "rate_limited" };
+    expect(await logIn("forgotten")).toEqual(waiting);
+    expect(await change("forgotten")).toEqual(waiting);
+
+    const result = await resetPassword({ id }, db);
+    if (!result.ok) throw new Error(result.error);
+    expect(await logIn(result.data.password)).toMatchObject({ ok: true });
+    expect(await change(result.data.password)).toEqual({ ok: true });
   });
 
   it("leaves a blocked friend blocked", async () => {

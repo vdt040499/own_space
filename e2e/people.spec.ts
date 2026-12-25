@@ -147,6 +147,35 @@ test("asks before a new password and before deleting", async ({
   await elsewhere.context().close();
 });
 
+test("a new password also ends the wait after wrong ones", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  await openPeople(page);
+  const friend = await addFriendHere(page, "Forgetful");
+  const context = await browser.newContext({ storageState: LOGGED_OUT_STATE });
+  const phone = await context.newPage();
+  await phone.goto("/login");
+  const alert = phone.locator("form").getByRole("alert");
+  await expect(async () => {
+    await submitLogin(phone, { ...friend, password: "forgotten" });
+    await expect(alert).toHaveText(messages.auth.rateLimited, {
+      timeout: 1000,
+    });
+  }).toPass();
+
+  page.on("dialog", (dialog) => dialog.accept());
+  await openPeople(page);
+  await button(page, friend, peoplePage.newPassword).click();
+  const password = await row(page, friend.email)
+    .getByTestId("new-password")
+    .innerText();
+  await submitLogin(phone, { email: friend.email, password });
+  await expect(phone).toHaveURL("/");
+  await context.close();
+});
+
 test("a READER cannot add an account directly", async ({
   page,
   browser,

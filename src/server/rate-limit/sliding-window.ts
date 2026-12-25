@@ -13,6 +13,8 @@ export type SlidingWindow = {
   count(key: string): number;
   add(key: string): void;
   reset(key: string): void;
+  /** Forgets every key that starts with this text. */
+  resetPrefix(prefix: string): void;
   /** Number of keys currently remembered. */
   size(): number;
 };
@@ -60,6 +62,11 @@ export function createSlidingWindow(
     },
     reset: (key) => {
       hits.delete(key);
+    },
+    resetPrefix: (prefix) => {
+      for (const key of [...hits.keys()]) {
+        if (key.startsWith(prefix)) hits.delete(key);
+      }
     },
     size: () => hits.size,
   };

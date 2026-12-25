@@ -4,6 +4,7 @@ import type { ActionResult } from "@/lib/action-result";
 import type { LoginDetails, PersonInput } from "@/lib/auth-schemas";
 import { generatePassword } from "@/server/auth/generate-password";
 import { hashPassword } from "@/server/auth/password";
+import { forgetWrongPasswords } from "@/server/auth/rate-limit";
 import { isNotFound, isUniqueViolation } from "./genres";
 
 export type Person = {
@@ -110,6 +111,7 @@ export async function resetPassword(
       db.user.update({ where: { id, ...FRIENDS }, data: { passwordHash } }),
       db.session.deleteMany({ where: { userId: id } }),
     ]);
+    forgetWrongPasswords(user);
     return {
       ok: true,
       data: { name: user.displayName, email: user.email, password },
