@@ -131,12 +131,13 @@ Notes:
 
 #### First accounts
 
-Create the two accounts once per database. The command asks for the password (twice, hidden) and never takes it from the command line. Use 12 or more characters.
+Create the owner's account once per database. The command asks for the password (twice, hidden) and never takes it from the command line. Use 12 or more characters.
 
 ```bash
-pnpm user:upsert --role ADMIN  --email <owner email> --name <name>
-pnpm user:upsert --role READER --email <shared email> --name <name>
+pnpm user:upsert --role ADMIN --email <owner email> --name <name>
 ```
+
+Friends' accounts are added on the admin People page (Phase 9).
 
 Running it again for the same email changes the password and signs that user out everywhere. On a production server add `--allow-production`.
 
@@ -208,14 +209,19 @@ Notes:
 Design: `docs/superpowers/specs/2026-12-25-personal-accounts-design.md`.
 Plan: `docs/superpowers/plans/2026-12-25-phase-9-personal-accounts.md`.
 
-- [ ] Accounts can be blocked, and today's `READER` accounts are marked as shared
-- [ ] Admin People page: add, new password, block, delete
-- [ ] Account page: change the password, log out
-- [ ] Progress table and the route that merges histories
-- [ ] The browser keeps history per account and copies it to the server
-- [ ] Unit, database and e2e tests, and the steps for moving friends over
+- [x] Accounts can be blocked, and today's `READER` accounts are marked as shared
+- [x] Admin People page: add, new password, block, delete
+- [x] Account page: change the password, log out
+- [x] Progress table and the route that merges histories
+- [x] The browser keeps history per account and copies it to the server
+- [x] Unit, database and e2e tests, and the steps for moving friends over
 
-**Done when:** a friend's account added from a phone reads a chapter on one device and continues on another, blocking it ends access on the next request, and all tests pass.
+**Done when (verified 2026-12-25 in the test browser, not on the live site):** a friend's account added from a phone reads a chapter on one device and continues on another, blocking it ends access on the next request, and all tests pass.
+
+Notes:
+- 566 unit, 255 database and 299 e2e tests pass, and the production build works. The e2e suite ran in parts: all at once it used up the memory and disk of the owner's computer, and one video test timed out then and passed when run again.
+- Still to do by the owner after deploying: add a friend from a real phone, continue on a second device, then follow "Moving friends to their own accounts" in `docs/deploy.md`.
+- The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds things.
 
 ## 6. Environment variables
 
