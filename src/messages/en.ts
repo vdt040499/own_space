@@ -91,6 +91,7 @@ export const messages = {
     genres: "Genres",
     photos: "Photos",
     photo: "Photo",
+    empty: "No albums yet.",
     viewer: {
       previous: "Previous photo",
       next: "Next photo",

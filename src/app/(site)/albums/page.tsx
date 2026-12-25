@@ -61,7 +61,7 @@ export default async function AlbumsPage({
               ? routes.albumsWith({ genre, cursor: page.nextCursor })
               : null
           }
-          emptyMessage={messages.browse.empty}
+          emptyMessage={messages.album.empty}
         />
       </div>
     </div>
