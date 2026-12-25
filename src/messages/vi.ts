@@ -91,7 +91,7 @@ export const messages = {
     link: "Điều khoản và liên hệ",
     title: "Điều khoản và liên hệ",
     paragraphs: [
-      "Own Space là trang riêng tư. Truyện và video ở đây là tác phẩm của chủ trang, chỉ dành cho bạn bè được mời.",
+      "Own Space là trang riêng tư. Truyện và video ở đây là tác phẩm của chủ trang hoặc được tác giả cho phép sử dụng, chỉ dành cho bạn bè được mời.",
       "Vui lòng không chia sẻ tài khoản, tải xuống hay đăng lại nội dung ở nơi khác.",
       "Trang không thu thập dữ liệu cá nhân. Tiến độ đọc và xem chỉ lưu trên trình duyệt của bạn.",
     ],

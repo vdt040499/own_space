@@ -10,6 +10,7 @@ A private site for the owner's own comics and videos, read by a few friends.
 - Reader side (behind login): home, browse, search, comic details, chapter reader, video details, video playback
 - Access: one `ADMIN` account (owner) and one shared `READER` account for friends
 - Admin: manage titles, upload chapters and videos, publish and unpublish
+- Drafts sent from the owner's desktop app (Phase 7)
 - Reading and watching progress saved in the browser
 
 **Not in version 1:** public access and SEO, member accounts, favorites, server-side history, view counts and "Popular" lists, comments, payments, user uploads, mobile apps, recommendations, report form, ISP speed tests.
@@ -171,6 +172,18 @@ Checked with the `local` video driver in tests, and on 2026-12-23 from the brows
 - [ ] Usage caps or alerts for B2 and Bunny, where available
 
 **Done when:** all tests pass, the restore works, and the owner has read a chapter and watched a video on their own phone at acceptable speed.
+
+### Phase 7: Import from the owner's desktop app
+- [x] Owner-only titles: never published, images in the private bucket, shown to the ADMIN only
+- [x] Taking the mark off moves the images to the public bucket; publishing stays a step of its own
+- [x] Codes that connect the owner's apps, shown once and revocable
+- [x] Import API: create a draft, upload its file, ask for its state. Nothing else
+
+**Before deploying:**
+- [ ] The tested restore of Phase 6, and a fresh backup: the migrations change the live database
+- [ ] New lifecycle rules on the private bucket (`docs/b2-setup.md` section 4). With the old rule the images of owner-only titles disappear after 8 days
+
+**Done when:** `e2e/admin-import.spec.ts` passes, and on the live site a draft sent from the app is visible to the owner and a `READER` gets 403 for its images.
 
 ## 6. Environment variables
 
