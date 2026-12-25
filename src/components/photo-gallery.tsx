@@ -24,7 +24,11 @@ const EAGER_PHOTOS = 6;
  * the end takes the space of the last row, which keeps its natural height.
  */
 const ROWS_CLASS =
-  "flex flex-wrap gap-1 [--row:7rem] after:h-0 after:grow-[9999] after:content-[''] md:gap-1.5 md:[--row:11rem] lg:[--row:14rem]";
+  "flex flex-wrap gap-1 after:h-0 after:grow-[9999] after:content-[''] md:gap-1.5";
+const ROW_HEIGHT_CLASS = "[--row:7rem] md:[--row:11rem] lg:[--row:14rem]";
+/** So few photos would fill only part of one row, so they are shown larger. */
+const FEW_PHOTOS = 4;
+const TALL_ROW_CLASS = "[--row:11rem] md:[--row:16rem] lg:[--row:24rem]";
 const PHOTO_CLASS =
   "aspect-(--ratio) min-w-0 grow-(--ratio) basis-[calc(var(--ratio)*var(--row))]";
 
@@ -43,7 +47,13 @@ export function PhotoGallery({
 
   return (
     <>
-      <ul aria-label={messages.album.photos} className={ROWS_CLASS}>
+      <ul
+        aria-label={messages.album.photos}
+        className={cn(
+          ROWS_CLASS,
+          photos.length <= FEW_PHOTOS ? TALL_ROW_CLASS : ROW_HEIGHT_CLASS,
+        )}
+      >
         {photos.map(({ id, thumbKey, width, height }, i) => (
           <li
             key={id}
