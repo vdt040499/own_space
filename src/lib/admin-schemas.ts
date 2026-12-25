@@ -6,6 +6,7 @@ import {
   MAX_UPLOADS_PER_REQUEST,
 } from "./image-limits";
 import { slug } from "./catalog-schemas";
+import { CHAPTER_NUMBER_MAX } from "./chapter-limits";
 import { TITLE_TYPES } from "./title-type";
 
 const NAME_MAX_LENGTH = 200;
@@ -93,7 +94,6 @@ const distinctStrings = (max: number) =>
     );
 
 /** A chapter number: positive, at most 99999.99, up to 2 decimals (Decimal(7,2)). */
-const CHAPTER_NUMBER_MAX = 99999.99;
 const CHAPTER_NUMBER_SCALE = 100;
 const chapterNumber = z.preprocess(
   (value) =>

@@ -239,7 +239,7 @@ test.describe("recently viewed", () => {
     const out = await visitor.get("/api/recent-titles?slug=wind-knight", {
       maxRedirects: 0,
     });
-    expect(out.status()).toBe(307);
+    expect(out.status()).toBe(401);
     await visitor.dispose();
   });
 });
