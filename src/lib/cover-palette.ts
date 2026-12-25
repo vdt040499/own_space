@@ -32,7 +32,7 @@ export const COVER_COMPOSITIONS = [
 export type CoverComposition = (typeof COVER_COMPOSITIONS)[number];
 
 /** 32-bit FNV-1a hash, always a non-negative integer. */
-function hashSeed(seed: string): number {
+export function hashSeed(seed: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < seed.length; i++) {
     hash ^= seed.charCodeAt(i);

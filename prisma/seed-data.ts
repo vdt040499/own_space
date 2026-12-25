@@ -4,6 +4,7 @@
  */
 
 import { slugify } from "../src/lib/slug";
+import type { TitleTypeValue } from "../src/lib/title-type";
 
 // App code imports slugify from src/lib/slug; keep the seed's old import path working.
 export { slugify };
@@ -48,7 +49,7 @@ export type SeedChapter = {
 export const SEED_LONG_CHAPTER_PAGES = 60;
 
 export type SeedTitle = {
-  type: "COMIC" | "VIDEO";
+  type: TitleTypeValue;
   name: string;
   slug: string;
   description: string;
@@ -58,8 +59,34 @@ export type SeedTitle = {
   chapters: SeedChapter[];
   /** Category name from SEED_CATEGORIES; videos only. */
   category?: string;
+  /** Sizes of an album's photos, in order; albums only. */
+  photos?: SeedPhoto[];
   publishedAt: Date;
 };
+
+export type SeedPhoto = { width: number; height: number };
+
+/** The sizes cameras and phones make, at the size the site stores them. */
+const PHOTO_SIZES = {
+  /** Landscape 3:2 and portrait 2:3, from a camera. */
+  L: { width: 2048, height: 1365 },
+  P: { width: 1365, height: 2048 },
+  /** Landscape 4:3 and portrait 3:4, from a phone. */
+  H: { width: 2048, height: 1536 },
+  V: { width: 1536, height: 2048 },
+  /** Wide 16:9, square, and a 3:1 panorama. */
+  W: { width: 2048, height: 1152 },
+  S: { width: 2048, height: 2048 },
+  Z: { width: 2048, height: 683 },
+} as const satisfies Record<string, SeedPhoto>;
+
+/** An album from one letter per photo (see PHOTO_SIZES). */
+const photos = (letters: string): SeedPhoto[] =>
+  [...letters].map((letter) => {
+    const size = PHOTO_SIZES[letter as keyof typeof PHOTO_SIZES];
+    if (!size) throw new Error(`Unknown seed photo size "${letter}"`);
+    return size;
+  });
 
 /** Chapters 1..count, all published. `pageCounts` fixes pages for chosen chapters. */
 function published(
@@ -212,6 +239,32 @@ const drafts: Draft[] = [
     status: "DRAFT",
     genres: ["Mystery"],
     chapters: published(1),
+  },
+  // Albums come last, so the titles above keep their dates and page counts.
+  {
+    type: "ALBUM",
+    name: "Harbor at First Light",
+    description:
+      "One slow morning by the boats, from the first lamp to the last net.",
+    genres: ["Slice of Life"],
+    chapters: [],
+    photos: photos("LPLSPPLWHVVLZPLHPPSLVLWP"),
+  },
+  {
+    type: "ALBUM",
+    name: "Notes from the Drawing Table",
+    description: "Ink, paper and half-finished pages from the studio.",
+    genres: ["Behind the Scenes"],
+    chapters: [],
+    photos: photos("PLVHLPL"),
+  },
+  {
+    type: "ALBUM",
+    name: "Two Evenings in the Rain",
+    description: "Wet streets, neon and umbrellas.",
+    genres: ["Slice of Life", "Mystery"],
+    chapters: [],
+    photos: photos("WP"),
   },
 ];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeholderPageSvg } from "./placeholder-svg";
+import { placeholderPageSvg, placeholderPhotoSvg } from "./placeholder-svg";
 
 describe("placeholderPageSvg", () => {
   it("draws an svg of the stored size with the label", () => {
@@ -22,5 +22,19 @@ describe("placeholderPageSvg", () => {
     });
     expect(svg).not.toContain("<script>");
     expect(svg).toContain("&lt;script&gt;");
+  });
+});
+
+describe("placeholderPhotoSvg", () => {
+  const draw = (seed: string) =>
+    placeholderPhotoSvg({ width: 2048, height: 1365, seed });
+
+  it("draws an svg of the stored size", () => {
+    expect(draw("a-1")).toMatch(/^<svg [^>]*width="2048" height="1365"/);
+  });
+
+  it("gives every photo its own picture, always the same one", () => {
+    expect(draw("a-1")).toBe(draw("a-1"));
+    expect(draw("a-1")).not.toBe(draw("a-2"));
   });
 });
