@@ -233,6 +233,17 @@ Notes:
 - After changing the logo or the theme colours, run `pnpm icons` and commit the files it draws.
 - Still to do by the owner after deploying: add the site to the home screen of a real phone and look at the icon.
 
+### Phase 10: Photo review
+Design: `docs/superpowers/specs/2026-12-26-photo-review-design.md`.
+Plan: `docs/superpowers/plans/2026-12-26-phase-10-photo-review.md`.
+
+- [ ] Move a photo to another album on the server
+- [ ] Look through an album's photos full screen on its edit page
+- [ ] Move, cover and delete from the full-screen view
+- [ ] Database, unit and e2e tests
+
+**Done when:** all tests pass, and the full-screen view looks right at 360, 768 and 1280 px.
+
 ## 6. Environment variables
 
 ```bash
