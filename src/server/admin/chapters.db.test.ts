@@ -10,6 +10,7 @@ import type { StorageService } from "@/server/storage/types";
 import { cleanDatabase } from "../../../test/clean-database";
 import {
   createChapter,
+  deleteChapter,
   requestPageUploads,
   retryProcessing,
   setChapterPublished,
@@ -86,6 +87,32 @@ describe("createChapter", () => {
       ok: false,
       error: "not_found",
     });
+  });
+});
+
+describe("deleteChapter", () => {
+  it.each([
+    ["public", false],
+    ["private", true],
+  ] as const)("removes the pages from the %s bucket", async (bucket, mark) => {
+    const title = await makeTitle({ ownerOnly: mark });
+    const imageKey = "comics/t/c/r/1.webp";
+    const chapter = await db.chapter.create({
+      data: {
+        titleId: title.id,
+        number: 1,
+        status: "READY",
+        pages: { create: { position: 1, imageKey, width: 1, height: 1 } },
+      },
+    });
+    await storage.put(bucket, imageKey, Buffer.from("x"), "image/webp");
+    expect(await deleteChapter(chapter.id, db, storage)).toMatchObject({
+      ok: true,
+    });
+    // The files are removed after the answer.
+    await expect
+      .poll(() => storage.head(bucket, imageKey), { timeout: 1000 })
+      .toBeNull();
   });
 });
 

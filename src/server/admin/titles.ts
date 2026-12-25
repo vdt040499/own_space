@@ -8,6 +8,7 @@ import { slugify } from "@/lib/slug";
 import { ImageError, convertCover } from "@/server/images/convert";
 import { coverKey, isCoverUploadKeyFor } from "@/server/storage/keys";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { imageBucket } from "@/server/storage/image-bucket";
 import { StorageError, type StorageService } from "@/server/storage/types";
 import { deleteVideoQuietly } from "@/server/jobs/video-sync";
 import type { VideoService } from "@/server/video/types";
@@ -261,6 +262,7 @@ export async function deleteTitle(
       where: { id },
       select: {
         coverKey: true,
+        ownerOnly: true,
         video: { select: { bunnyVideoId: true } },
         _count: { select: { chapters: true } },
       },
@@ -271,7 +273,7 @@ export async function deleteTitle(
     return title;
   });
   if (typeof deleted === "string") return { ok: false, error: deleted };
-  await deleteQuietly(storage, "public", deleted.coverKey);
+  await deleteQuietly(storage, imageBucket(deleted), deleted.coverKey);
   if (deleted.video?.bunnyVideoId) {
     await deleteVideoQuietly(video, deleted.video.bunnyVideoId);
   }
@@ -293,9 +295,11 @@ export async function setCover(
 ): Promise<ActionResult<{ coverKey: string }>> {
   const title = await db.title.findUnique({
     where: { id: titleId },
-    select: { coverKey: true },
+    select: { coverKey: true, ownerOnly: true },
   });
   if (!title) return { ok: false, error: "not_found" };
+  const { ownerOnly } = title;
+  const bucket = imageBucket(title);
   if (!isCoverUploadKeyFor(titleId, uploadKey)) {
     return { ok: false, error: "invalid", fieldErrors: { file: "key" } };
   }
@@ -314,13 +318,18 @@ export async function setCover(
     const cover = await convertCover(original);
 
     const newKey = coverKey(titleId, randomUUID());
-    await storage.put("public", newKey, cover.data, COVER_CONTENT_TYPE);
-    await db.title.update({
-      where: { id: titleId },
+    await storage.put(bucket, newKey, cover.data, COVER_CONTENT_TYPE);
+    // If others may see the title by now, the cover is in the wrong bucket.
+    const saved = await db.title.updateMany({
+      where: { id: titleId, ownerOnly },
       data: { coverKey: newKey },
     });
+    if (saved.count === 0) {
+      await deleteQuietly(storage, bucket, newKey);
+      return { ok: false, error: "wrong_status" };
+    }
 
-    await deleteQuietly(storage, "public", title.coverKey);
+    await deleteQuietly(storage, bucket, title.coverKey);
     await deleteQuietly(storage, "private", uploadKey);
     return { ok: true, data: { coverKey: newKey } };
   } catch (error) {

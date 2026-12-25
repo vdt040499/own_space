@@ -6,7 +6,7 @@ import { TitleActions } from "@/components/admin/title-actions";
 import { TitleForm } from "@/components/admin/title-form";
 import { VideoSection } from "@/components/admin/video-section";
 import { buttonVariants } from "@/components/ui/button";
-import { imageUrl } from "@/lib/image-url";
+import { titleImageUrl } from "@/lib/image-url";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/vi";
 import { listCategories } from "@/server/admin/categories";
@@ -57,7 +57,7 @@ export default async function AdminTitlePage({
 
       <CoverUpload
         titleId={title.id}
-        coverUrl={title.coverKey ? imageUrl(title.coverKey) : null}
+        coverUrl={title.coverKey ? titleImageUrl(title, title.coverKey) : null}
         wide={title.type === "VIDEO"}
         requestUpload={requestCoverUploadAction}
         processCover={processCoverAction}

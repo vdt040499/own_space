@@ -36,6 +36,9 @@ export const routes = {
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}`,
     preview: (id: string): string =>
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}/preview`,
+    /** An image of an owner-only title. */
+    image: (key: string): string =>
+      `${ADMIN_BASE}/images/${key.split("/").map(encodeURIComponent).join("/")}`,
   },
   browse: "/browse",
   search: "/search",

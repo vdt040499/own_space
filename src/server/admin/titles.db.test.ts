@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import { newCoverUploadKey } from "@/server/storage/keys";
@@ -241,6 +241,41 @@ describe("setCover", () => {
     expect(coverKey).toMatch(new RegExp(`^covers/${id}/[0-9a-f-]{36}\\.webp$`));
     expect(await storage.head("public", coverKey!)).not.toBeNull();
     expect(await storage.head("private", key)).toBeNull();
+  });
+
+  it("keeps the covers of an owner-only title private", async () => {
+    const { id } = await makeTitle();
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    const set = async () => {
+      const bytes = await makeImage({ width: 300, height: 400 });
+      await setCover(id, await upload(id, bytes), db, storage);
+      return (await db.title.findUniqueOrThrow({ where: { id } })).coverKey!;
+    };
+    const first = await set();
+    const second = await set();
+    expect(await storage.head("private", first)).toBeNull();
+    expect(await storage.head("private", second)).not.toBeNull();
+    expect(await storage.head("public", second)).toBeNull();
+
+    await deleteTitle(id, db, storage, fakeVideo().service);
+    expect(await storage.head("private", second)).toBeNull();
+  });
+
+  it("saves no cover when the mark goes away meanwhile", async () => {
+    const { id } = await makeTitle();
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    const key = await upload(id, await makeImage({ width: 300, height: 400 }));
+    const put = vi.spyOn(storage, "put").mockImplementationOnce(async () => {
+      await db.title.update({ where: { id }, data: { ownerOnly: false } });
+    });
+    expect(await setCover(id, key, db, storage)).toEqual({
+      ok: false,
+      error: "wrong_status",
+    });
+    expect(put.mock.calls[0]![0]).toBe("private");
+    expect(await db.title.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      coverKey: null,
+    });
   });
 
   it("replaces an older cover and deletes its file", async () => {

@@ -68,6 +68,29 @@ describe("addVideoCover", () => {
     expect(await storage.head("public", key!)).not.toBeNull();
   });
 
+  it("keeps the cover of an owner-only title private", async () => {
+    const id = await makeVideo();
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    expect(await addVideoCover(id, deps())).toBe(true);
+    const key = await cover(id);
+    expect(await storage.head("private", key!)).not.toBeNull();
+    expect(await storage.head("public", key!)).toBeNull();
+  });
+
+  it("saves no cover when the mark goes away meanwhile", async () => {
+    const id = await makeVideo();
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    const put = vi.spyOn(storage, "put");
+    const load = video.service.thumbnail;
+    video.service.thumbnail = async (videoId) => {
+      await db.title.update({ where: { id }, data: { ownerOnly: false } });
+      return load(videoId);
+    };
+    await addVideoCover(id, deps());
+    expect(await cover(id)).toBeNull();
+    expect(await storage.head("private", put.mock.calls[0]![1])).toBeNull();
+  });
+
   it("leaves a picked cover alone and does not ask the provider", async () => {
     const id = await makeVideo("READY", "covers/x/picked.webp");
     expect(await addVideoCover(id, deps())).toBe(true);

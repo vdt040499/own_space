@@ -12,6 +12,7 @@ import {
 } from "@/components/reader/width-setting";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChapterWithPages } from "@/lib/catalog-schemas";
+import { titleImageUrl } from "@/lib/image-url";
 import {
   READER_BARS_HIDE_AFTER_VIEWPORTS,
   READER_EAGER_PAGES,
@@ -36,6 +37,8 @@ type ReaderProps = {
   mode?: "read" | "preview";
   /** Where the back arrow goes; the title page by default. */
   backHref?: string;
+  /** Only in a preview: the pages are not in the public bucket. */
+  ownerOnly?: boolean;
 };
 
 const TYPING_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
@@ -88,6 +91,7 @@ export function Reader({
   chapterNumbers,
   mode = "read",
   backHref,
+  ownerOnly = false,
 }: ReaderProps) {
   const preview = mode === "preview";
   const router = useRouter();
@@ -266,7 +270,7 @@ export function Reader({
               key={p.position}
               index={index}
               position={p.position}
-              imageKey={p.imageKey}
+              url={titleImageUrl({ ownerOnly }, p.imageKey)}
               width={p.width}
               height={p.height}
               eager={index <= eagerUntil}

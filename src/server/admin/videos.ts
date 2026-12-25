@@ -3,6 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
 import { deleteVideoQuietly } from "@/server/jobs/video-sync";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { imageBucket } from "@/server/storage/image-bucket";
 import { isAutoCoverKey } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
 import {
@@ -40,7 +41,9 @@ export async function prepareVideoUpload(
 ): Promise<ActionResult<{ videoId: string } & SignedVideoUpload>> {
   const row = await db.video.findUnique({
     where: { titleId },
-    include: { title: { select: { name: true, status: true } } },
+    include: {
+      title: { select: { name: true, status: true, ownerOnly: true } },
+    },
   });
   if (!row) return { ok: false, error: "not_found" };
   const { status, bunnyVideoId } = row;
@@ -109,7 +112,7 @@ export async function prepareVideoUpload(
     }
     if (claimed === 0) return { ok: false, error: "wrong_status" };
     if (bunnyVideoId) await deleteVideoQuietly(video, bunnyVideoId);
-    await deleteQuietly(storage, "public", oldCover);
+    await deleteQuietly(storage, imageBucket(row.title), oldCover);
     return { ok: true, data: { videoId, ...video.signUpload(videoId) } };
   } catch (error) {
     if (error instanceof VideoError) return { ok: false, error: "storage" };

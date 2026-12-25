@@ -4,6 +4,7 @@ import {
   coverKey,
   isAutoCoverKey,
   isCoverUploadKeyFor,
+  isImageKey,
   isUploadKeyFor,
   newCoverUploadKey,
   newUploadKey,
@@ -18,6 +19,16 @@ describe("storage keys", () => {
     expect(newUploadKey("c1", "png")).toMatch(
       /^uploads\/c1\/[0-9a-f-]{36}\.png$/,
     );
+  });
+
+  it("tells converted images from originals", () => {
+    expect(isImageKey(pageKey("t", "c", "run", 1))).toBe(true);
+    expect(isImageKey(coverKey("t", "run"))).toBe(true);
+    expect(isImageKey(autoCoverKey("t", "run"))).toBe(true);
+    expect(isImageKey(newUploadKey("c", "webp"))).toBe(false);
+    expect(isImageKey(newCoverUploadKey("t", "webp"))).toBe(false);
+    expect(isImageKey("covers/../uploads/x.webp")).toBe(false);
+    expect(isImageKey("seed/a/1.webp")).toBe(false);
   });
 
   it("accepts only the keys it issued for this chapter", () => {

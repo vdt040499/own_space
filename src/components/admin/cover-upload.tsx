@@ -38,7 +38,7 @@ export function CoverUpload({
   /** Videos show a 16:9 cover, comics 2:3. */
   wide?: boolean;
   titleId: string;
-  /** Public URL of the current cover, or null. */
+  /** Address of the current cover, or null. */
   coverUrl: string | null;
   requestUpload: RequestUpload;
   processCover: ProcessCover;

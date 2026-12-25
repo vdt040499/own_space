@@ -184,6 +184,18 @@ describe("prepareVideoUpload", () => {
     expect(await cover()).toBe(coverKey(id, "picked"));
   });
 
+  it("removes the private cover of an owner-only title", async () => {
+    const id = await makeVideo({ status: "READY", bunnyVideoId: "old" });
+    const auto = autoCoverKey(id, "run");
+    await localStorage().put("private", auto, Buffer.from("x"), "image/webp");
+    await db.title.update({
+      where: { id },
+      data: { ownerOnly: true, coverKey: auto },
+    });
+    expect(await prepare(id)).toMatchObject({ ok: true });
+    expect(await localStorage().head("private", auto)).toBeNull();
+  });
+
   it("refuses a published or processing video without creating one", async () => {
     const published = await makeVideo({ status: "READY", bunnyVideoId: "a" });
     await setTitlePublished(published, true, db);

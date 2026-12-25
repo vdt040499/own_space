@@ -43,6 +43,9 @@ describe("routes.admin and isAdminPath", () => {
     expect(routes.admin.newChapter("t1")).toBe("/admin/titles/t1/chapters/new");
     expect(routes.admin.chapter("c1")).toBe("/admin/chapters/c1");
     expect(routes.admin.preview("c1")).toBe("/admin/chapters/c1/preview");
+    expect(routes.admin.image("covers/t 1/a.webp")).toBe(
+      "/admin/images/covers/t%201/a.webp",
+    );
   });
 
   it("recognises only /admin and its children", () => {
