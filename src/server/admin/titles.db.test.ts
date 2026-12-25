@@ -165,6 +165,44 @@ describe("setTitlePublished", () => {
   });
 });
 
+describe("an owner-only title", () => {
+  const ready = { ageRating: "ALL" as const, rightsNote: "Original work" };
+
+  it("cannot be published while it has the mark", async () => {
+    const { id } = await makeTitle(ready);
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    expect(await setTitlePublished(id, true, db)).toEqual({
+      ok: false,
+      error: "owner_only",
+    });
+    expect(await db.title.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      status: "DRAFT",
+      publishedAt: null,
+    });
+  });
+
+  it("is refused by the database too, in both directions", async () => {
+    const { id } = await makeTitle(ready);
+    await db.title.update({ where: { id }, data: { ownerOnly: true } });
+    await expect(
+      db.title.update({ where: { id }, data: { status: "PUBLISHED" } }),
+    ).rejects.toThrow(/Title_owner_only_not_published/);
+
+    const other = await makeTitle({ ...ready, name: "Other" });
+    await setTitlePublished(other.id, true, db);
+    await expect(
+      db.title.update({ where: { id: other.id }, data: { ownerOnly: true } }),
+    ).rejects.toThrow(/Title_owner_only_not_published/);
+  });
+
+  it("is not what the admin form creates", async () => {
+    const { id } = await makeTitle();
+    expect(await db.title.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      ownerOnly: false,
+    });
+  });
+});
+
 describe("deleteTitle", () => {
   it("refuses a title that has chapters, and deletes an empty one", async () => {
     const { id } = await makeTitle();

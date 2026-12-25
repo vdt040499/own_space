@@ -210,6 +210,7 @@ export async function setTitlePublished(
         rightsNote: true,
         ageRating: true,
         categoryId: true,
+        ownerOnly: true,
         publishedAt: true,
         video: { select: { status: true, bunnyVideoId: true } },
       },
@@ -220,6 +221,7 @@ export async function setTitlePublished(
       await tx.title.update({ where: { id }, data: { status: "DRAFT" } });
       return { ok: true, data: { status: "DRAFT" } };
     }
+    if (title.ownerOnly) return { ok: false, error: "owner_only" };
     if (
       title.type === "VIDEO" &&
       (!title.categoryId ||

@@ -253,6 +253,8 @@ export const messages = {
         "Cần có ghi chú bản quyền và độ tuổi trước khi đăng.",
       video_publish_requirements:
         "Video cần danh mục, ghi chú bản quyền, độ tuổi và tệp đã xử lý xong.",
+      owner_only:
+        "Mục này đang ở chế độ Chỉ mình tôi. Hãy bỏ chế độ đó trước khi đăng.",
       too_many: "Quá nhiều mục trong một lần.",
       storage: "Không kết nối được kho lưu trữ. Thử lại sau.",
       unexpected: "Có lỗi xảy ra. Vui lòng thử lại.",

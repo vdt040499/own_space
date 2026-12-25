@@ -6,6 +6,7 @@ export type AdminErrorCode =
   | "wrong_status"
   | "publish_requirements"
   | "video_publish_requirements"
+  | "owner_only"
   | "too_many"
   | "storage";
 
