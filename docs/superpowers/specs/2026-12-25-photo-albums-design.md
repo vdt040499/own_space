@@ -41,7 +41,7 @@ documentation of PhotoSwipe and react-photo-album.
   nothing jumps while the photos load, and it works without JavaScript.
   Ratios are rounded to the nearest entry of a list, because the project has no
   inline styles. Camera ratios (3:2, 4:3, 16:9, 1:1 and so on) are in the list
-  exactly. A photo cut by hand to an odd ratio can lose up to about 3% in the
+  exactly. A photo cut by hand to an odd ratio can lose up to 4% in the
   grid; the viewer always shows it whole. Panoramas wider than 3:1 and strips
   narrower than 9:21 are cut to those limits in the grid.
 - **Viewer:** full screen, swipe or arrow keys, pinch or double tap to zoom, and
