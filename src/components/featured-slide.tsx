@@ -1,8 +1,8 @@
-import { BookOpen, Play } from "lucide-react";
 import Link from "next/link";
 import { FreshBadge } from "@/components/fresh-badge";
 import { TitleBackdrop } from "@/components/title-backdrop";
 import { TitleCover } from "@/components/title-cover";
+import { TYPE_ICONS } from "@/components/type-icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cardMeta, type CardTitle } from "@/lib/card-title";
 import { routes } from "@/lib/routes";
@@ -21,7 +21,7 @@ type FeaturedSlideProps = {
  */
 export function FeaturedSlide({ title, first }: FeaturedSlideProps) {
   const isVideo = title.type === "VIDEO";
-  const TypeIcon = isVideo ? Play : BookOpen;
+  const TypeIcon = TYPE_ICONS[title.type];
   const meta = [cardMeta(title, messages.title.chapter), title.genres[0]]
     .filter(Boolean)
     .join(" · ");
@@ -59,7 +59,7 @@ export function FeaturedSlide({ title, first }: FeaturedSlideProps) {
         <div className="min-w-0 max-w-xl">
           <p className="flex items-center gap-2 text-sm font-medium text-foreground">
             <TypeIcon className="size-4 text-primary" aria-hidden="true" />
-            {isVideo ? messages.card.video : messages.card.comic}
+            {messages.card.type[title.type]}
             <FreshBadge fresh={title.fresh} />
           </p>
           <Heading className="mt-2 line-clamp-3 pb-1.5 font-heading text-4xl leading-[1.05] font-bold text-balance break-words lg:text-6xl">

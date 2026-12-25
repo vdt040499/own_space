@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FrameCard } from "@/components/frame-card";
 import { FreshBadge } from "@/components/fresh-badge";
-import { SaveWatchProgress } from "@/components/save-watch-progress";
+import { SaveViewed } from "@/components/save-viewed";
 import { Badge } from "@/components/ui/badge";
 import { VideoPlayer } from "@/components/video-player";
 import { toCardTitle } from "@/lib/card-title";
@@ -31,7 +31,7 @@ export function VideoDetails({
               src={getVideoService().embedUrl(title.videoId)}
               title={title.name}
             />
-            <SaveWatchProgress slug={title.slug} titleName={title.name} />
+            <SaveViewed type="VIDEO" slug={title.slug} titleName={title.name} />
           </>
         ) : null}
 

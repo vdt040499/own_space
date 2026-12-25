@@ -27,8 +27,7 @@ type TitleGridProps = {
 export function TitleGrid({ items, nextHref, emptyMessage }: TitleGridProps) {
   if (items.length === 0) return <EmptyState message={emptyMessage} />;
   const shape = listShape(items);
-  const mixed =
-    shape === "frame" && items.some((item) => item.type === "COMIC");
+  const mixed = new Set(items.map((item) => item.type)).size > 1;
 
   return (
     <>

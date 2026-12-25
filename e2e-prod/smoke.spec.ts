@@ -142,7 +142,7 @@ test("admin opens the chapter and video upload pages with no CSP violation", asy
     // A comic row says "Comic · <count> chapters"; the attention list only
     // says "Chapter", so match the whole line.
     .filter({
-      has: page.getByText(new RegExp(`^${messages.card.comic} · \\d+ `)),
+      has: page.getByText(new RegExp(`^${messages.card.type.COMIC} · \\d+ `)),
     })
     .first()
     .click();
@@ -156,7 +156,7 @@ test("admin opens the chapter and video upload pages with no CSP violation", asy
   await page
     .getByRole("link")
     .filter({
-      has: page.getByText(new RegExp(`^${messages.card.video}( ·|$)`)),
+      has: page.getByText(new RegExp(`^${messages.card.type.VIDEO}( ·|$)`)),
     })
     .first()
     .click();

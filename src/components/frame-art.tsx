@@ -1,23 +1,22 @@
 import { TitleCover } from "@/components/title-cover";
+import type { CardTitle } from "@/lib/card-title";
 import { cn } from "@/lib/utils";
 
+/** Grid of an album's frame, by the number of photos beside the cover. */
+const COLLAGE_CLASS = ["grid-cols-1", "grid-cols-2", "grid-cols-3 grid-rows-2"];
+
 /**
- * Any cover in a 16:9 frame, uncropped where it matters: a video's thumbnail
- * fills the frame, and a comic's poster stands in front of its own blurred
- * colours. This is what lets comics and videos share a row. The parent gives
- * the box: `relative`, 16:9 and `overflow-hidden`.
+ * Any cover in a 16:9 frame: a video's thumbnail fills it, a comic's poster
+ * stands uncropped in front of its own blurred colours, and an album shows its
+ * cover with two more photos. This is what lets all types share a row. The
+ * parent gives the box: `relative`, 16:9 and `overflow-hidden`.
  */
 export function FrameArt({
   title,
   posterAt = "center",
   className,
 }: {
-  title: {
-    slug: string;
-    name: string;
-    type: "COMIC" | "VIDEO";
-    coverKey: string | null;
-  };
+  title: Pick<CardTitle, "slug" | "name" | "type" | "coverKey" | "previewKeys">;
   /** "right" leaves room for labels on the left of the frame. */
   posterAt?: "center" | "right";
   className?: string;
@@ -25,6 +24,35 @@ export function FrameArt({
   if (title.type === "VIDEO") {
     return (
       <TitleCover title={title} ratio="16:9" decorative className={className} />
+    );
+  }
+  if (title.type === "ALBUM") {
+    const { previewKeys } = title;
+    return (
+      <div
+        className={cn(
+          "grid size-full gap-0.5",
+          COLLAGE_CLASS[previewKeys.length],
+          className,
+        )}
+      >
+        <TitleCover
+          title={title}
+          ratio="16:9"
+          decorative
+          className={
+            previewKeys.length === 2 ? "col-span-2 row-span-2" : undefined
+          }
+        />
+        {previewKeys.map((coverKey) => (
+          <TitleCover
+            key={coverKey}
+            title={{ ...title, coverKey }}
+            ratio="16:9"
+            decorative
+          />
+        ))}
+      </div>
     );
   }
   return (
