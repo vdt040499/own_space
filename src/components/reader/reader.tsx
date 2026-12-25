@@ -86,6 +86,17 @@ function ChapterNavButton({
   );
 }
 
+/**
+ * Keeps the page reached in the address. A reload or the browser's Back opens
+ * the chapter at that page, not at the one in the link that led here.
+ */
+function rememberInAddress(page: number): void {
+  const { pathname, search, hash } = window.location;
+  const next = page > 1 ? `#page-${page}` : "";
+  if (next === hash) return;
+  window.history.replaceState(null, "", `${pathname}${search}${next}`);
+}
+
 /** Full-screen vertical reader for one chapter. */
 export function Reader({
   account,
@@ -163,14 +174,19 @@ export function Reader({
 
     const save = () => {
       saveTimer = undefined;
+      // Already left for another page: nothing here can be measured, and the
+      // address is not this chapter's any more.
+      if (column.getClientRects().length === 0) return;
+      const page = currentPage();
       writeProgress(account, titleSlug, {
         titleName,
         type: "COMIC",
         chapterNumber: number,
-        page: currentPage(),
+        page,
         pageCount: pages.length,
         updatedAt: Date.now(),
       });
+      rememberInAddress(page);
       sync.saved();
     };
     const scheduleSave = () => {

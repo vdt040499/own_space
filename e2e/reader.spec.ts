@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
+import { savedPlace, scrollUntilSaved } from "./support/reading";
 
 const LONG = "/titles/the-last-lighthouse-keeper/chapters/12";
 const LONG_PAGES = 60;
@@ -191,6 +192,38 @@ test("progress is saved and resumes at the same page", async ({ page }) => {
   await resume.click();
   const target = Number(/#page-(\d+)$/.exec(href!)![1]);
   await expect(page.locator(`#page-${target}`)).toBeInViewport();
+});
+
+/** Waits for the next save in this chapter and returns the page in it. */
+async function nextSavedPage(page: Page, slug: string, since: number) {
+  await expect
+    .poll(async () => (await savedPlace(page, slug))?.updatedAt ?? 0)
+    .toBeGreaterThan(since);
+  return (await savedPlace(page, slug))?.page;
+}
+
+test("a reload stays at the page reached, not the one in the link", async ({
+  page,
+}) => {
+  const slug = "lantern-street";
+  await page.goto(`/titles/${slug}/chapters/3#page-2`);
+  await scrollUntilSaved(page, slug, 5);
+  // Leaving saves once more; only what the reloaded page saves counts here.
+  await page.addInitScript(() => localStorage.clear());
+  await page.reload();
+  expect(await nextSavedPage(page, slug, 0)).toBe(5);
+});
+
+test("the browser's Back returns to the page reached", async ({ page }) => {
+  const slug = "lantern-street";
+  await page.goto(`/titles/${slug}/chapters/3#page-2`);
+  await scrollUntilSaved(page, slug, 5);
+  await page.evaluate(() => window.scrollBy(0, -2));
+  await page.getByRole("link", { name: messages.reader.back }).click();
+  await expect(page).toHaveURL(new RegExp(`/titles/${slug}$`));
+  const { updatedAt } = (await savedPlace(page, slug))!;
+  await page.goBack();
+  expect(await nextSavedPage(page, slug, updatedAt)).toBe(5);
 });
 
 test("chapter numbers in odd forms never cause a server error", async ({

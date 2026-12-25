@@ -7,14 +7,14 @@ import {
 } from "./support/accounts";
 import { submitLogin } from "./support/login";
 import { addFriend, logInElsewhere } from "./support/people";
+import { scrollUntilSaved } from "./support/reading";
 
 const { account } = messages;
-const COMIC = "/titles/wind-knight";
+const SLUG = "wind-knight";
+const COMIC = `/titles/${SLUG}`;
 const CHAPTER = 3;
 const CONTINUE = `${messages.titleDetail.continueChapter} ${CHAPTER}`;
 const SYNC_PATH = "/api/progress";
-/** Far enough into a page that a small scroll up stays on it. */
-const INTO_PAGE_PX = 50;
 /** The development server may still have to compile the next page. */
 const NAVIGATION_MS = 20_000;
 
@@ -29,22 +29,7 @@ const syncAnswer = (page: Page) =>
 /** Reads chapter 3 up to a page, until the browser has saved that place. */
 async function readTo(page: Page, position: number) {
   await page.goto(`${COMIC}/chapters/${CHAPTER}`);
-  await expect(page.getByTestId("reader-page").first()).toBeVisible();
-  // Again and again: a scroll before the page's JavaScript runs is not seen.
-  await expect
-    .poll(async () => {
-      await page.locator(`#page-${position}`).evaluate((el, into) => {
-        window.scrollBy(0, -1);
-        el.scrollIntoView();
-        window.scrollBy(0, into);
-      }, INTO_PAGE_PX);
-      return page.evaluate(() =>
-        Object.entries(localStorage)
-          .filter(([key]) => key.startsWith("os.progress.v"))
-          .map(([, value]) => JSON.parse(value)["wind-knight"]?.page),
-      );
-    })
-    .toContain(position);
+  await scrollUntilSaved(page, SLUG, position);
 }
 
 /** Back to the comic's page, by the arrow, as a reader would. */
@@ -98,6 +83,34 @@ test("continues on another device", async ({ browser }) => {
   );
   await laptop.goto(COMIC);
   await expect(laptop.getByRole("link", { name: CONTINUE })).toBeVisible();
+
+  await phone.context().close();
+  await laptop.context().close();
+});
+
+test("a tab left open catches up when someone comes back to it", async ({
+  browser,
+}) => {
+  test.slow();
+  const friend = await addFriend(browser, "Minh");
+  const phone = await logInElsewhere(browser, friend);
+  await readTo(phone, 2);
+  await leaveReader(phone);
+  await phone.goto("/");
+  const card = recentRow(phone).getByRole("link", { name: /Wind Knight/ });
+  await expect(card).toHaveAttribute("href", /#page-2$/);
+
+  const laptop = await logInElsewhere(browser, friend);
+  await readTo(laptop, 5);
+  const saved = syncAnswer(laptop);
+  await leaveReader(laptop);
+  await saved;
+
+  // What the phone's browser says when its tab is shown again.
+  await phone.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(card).toHaveAttribute("href", /#page-5$/);
 
   await phone.context().close();
   await laptop.context().close();
