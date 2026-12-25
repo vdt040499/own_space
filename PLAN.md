@@ -4,12 +4,13 @@ Full design: `docs/superpowers/specs/2026-12-22-comic-video-site-design.md` (app
 
 ## 1. Scope
 
-A private site for the owner's own comics and videos, read by a few friends.
+A private site for the owner's own comics, videos and photo albums, read by a few friends.
 
 **Version 1 includes**
 - Reader side (behind login): home, browse, search, comic details, chapter reader, video details, video playback
 - Access: one `ADMIN` account (owner) and one shared `READER` account for friends
 - Admin: manage titles, upload chapters and videos, publish and unpublish
+- Photo albums (added on 2026-12-25, Phase 8)
 - Reading and watching progress saved in the browser
 
 **Not in version 1:** public access and SEO, member accounts, favorites, server-side history, view counts and "Popular" lists, comments, payments, user uploads, mobile apps, recommendations, report form, ISP speed tests.
@@ -51,12 +52,13 @@ Processing runs in the background in the Node process and is safe to run again. 
 | Table | Main fields |
 |---|---|
 | `User` | email (unique), passwordHash, displayName, role (`ADMIN`, `READER`) |
-| `Title` | type (`COMIC`, `VIDEO`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, publishedAt |
+| `Title` | type (`COMIC`, `VIDEO`, `ALBUM`), name, slug (unique), description, coverKey, ageRating, rightsNote, status, publishedAt |
 | `Genre`, `TitleGenre` | name, slug, many-to-many link |
 | `Chapter` | titleId, number (decimal), name, status, error, publishedAt; unique (titleId, number) |
 | `Page` | chapterId, position, imageKey, width, height; unique (chapterId, position) |
 | `Category` | name, slug; one per video title (`Title.categoryId`) |
 | `Video` | titleId (unique), bunnyVideoId, durationSec, status, error; the one file of a video title |
+| `Photo` | titleId, position, status, error, sourceKey, imageKey, thumbKey, width, height; the photos of an album |
 
 **Status:** `DRAFT` → `PROCESSING` → `READY` → `PUBLISHED`, or `FAILED` with an error message.
 
@@ -181,6 +183,18 @@ Design: `docs/superpowers/specs/2026-12-25-ui-refresh-design.md`.
 - [x] New admin layout, library, title and chapter pages
 
 **Done when:** unit, database and e2e tests pass, and every page looks right at 360, 768 and 1280 px.
+
+### Phase 8: Photo albums
+Design: `docs/superpowers/specs/2026-12-25-photo-albums-design.md`.
+
+- [ ] `ALBUM` titles, the `Photo` table and an additive migration
+- [ ] Upload, background conversion, retry and recovery of photos
+- [ ] Admin: photo grid with order, cover, delete, and the publishing rule
+- [ ] Albums page, album page with justified rows, and the full-screen viewer
+- [ ] Albums on home, in Browse, Search and "Recently viewed"
+- [ ] Sample albums, and unit, database and e2e tests
+
+**Done when:** all tests pass, and the album pages look right at 360, 768 and 1280 px.
 
 ## 6. Environment variables
 
