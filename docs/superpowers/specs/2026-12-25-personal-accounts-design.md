@@ -100,7 +100,8 @@ Friends   friends@example.com                            Shared
 
 - **Add:** the site makes the password. "Copy login details" copies the site
   address, email and password as one message for a chat.
-- **New password:** for a friend who forgot theirs. Logs them out everywhere.
+- **New password:** for a friend who forgot theirs. Logs them out everywhere, and
+  ends the wait after too many wrong passwords.
 - **Block:** the friend is logged out at once and cannot log in. Their history is
   kept, and Unblock restores the access.
 - **Delete:** asks first, then removes the account and its history for good. Copies
@@ -129,13 +130,15 @@ Friends   friends@example.com                            Shared
 One route, `POST /api/progress`. The browser sends entries, the server keeps the
 newer version of each title and answers with the newest 50.
 
-- **When:** opening the home page, a comic, a video or an album; at most every 15
-  seconds while reading; when leaving a chapter; when the browser tab goes to the
+- **When:** opening the home page, a comic, a video or an album, or coming back to
+  its open tab; at most every 15 seconds while reading; when leaving a chapter; when the browser tab goes to the
   background.
 - **Newest wins**, per title, not the furthest page, because reading again from the
   start is normal. The database does the comparison, so two devices that save at
   the same moment cannot undo each other. A time in the future counts as "now", so
   a phone with a wrong clock cannot block later saves.
+- **The address follows the reader:** `#page-N` changes to the page reached, so a
+  reload or Back does not save an old place as the newest.
 - **On failure** nothing is shown. The browser's copy keeps working, and the entries
   go with the next successful request.
 - **Per account in the browser:** history is stored under a key that contains the

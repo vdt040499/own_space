@@ -219,7 +219,7 @@ Plan: `docs/superpowers/plans/2026-12-25-phase-9-personal-accounts.md`.
 **Done when (verified 2026-12-25 in the test browser, not on the live site):** a friend's account added from a phone reads a chapter on one device and continues on another, blocking it ends access on the next request, and all tests pass.
 
 Notes:
-- 566 unit, 255 database and 299 e2e tests pass, and the production build works. The e2e suite ran in parts: all at once it used up the memory and disk of the owner's computer, and one video test timed out then and passed when run again.
+- 822 unit and database tests and 311 e2e tests pass, and the production build works. Run the e2e suite in parts with `--workers=2`: all at once it used up the memory and disk of the owner's computer.
 - Still to do by the owner after deploying: add a friend from a real phone, continue on a second device, then follow "Moving friends to their own accounts" in `docs/deploy.md`.
 - The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds things.
 
