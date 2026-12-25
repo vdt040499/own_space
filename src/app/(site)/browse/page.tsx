@@ -54,26 +54,31 @@ export default async function BrowsePage({
             </li>
           ))}
         </ul>
-        <ul aria-label={messages.browse.genre} className="flex flex-wrap gap-2">
-          <li>
-            <ChipLink
-              href={routes.browseWith({ type })}
-              active={genre === undefined}
-            >
-              {messages.browse.typeAll}
-            </ChipLink>
-          </li>
-          {genres.map((g) => (
-            <li key={g.slug}>
+        {genres.length > 0 ? (
+          <ul
+            aria-label={messages.browse.genre}
+            className="flex flex-wrap gap-2"
+          >
+            <li>
               <ChipLink
-                href={routes.browseWith({ type, genre: g.slug })}
-                active={genre === g.slug}
+                href={routes.browseWith({ type })}
+                active={genre === undefined}
               >
-                {g.name}
+                {messages.browse.typeAll}
               </ChipLink>
             </li>
-          ))}
-        </ul>
+            {genres.map((g) => (
+              <li key={g.slug}>
+                <ChipLink
+                  href={routes.browseWith({ type, genre: g.slug })}
+                  active={genre === g.slug}
+                >
+                  {g.name}
+                </ChipLink>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </nav>
 
       <div className="mt-8">
