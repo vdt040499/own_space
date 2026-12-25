@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 import { E2E_CONTACT_EMAIL } from "./support/contact";
 
 test("the footer links to the terms page, which shows the contact address", async ({

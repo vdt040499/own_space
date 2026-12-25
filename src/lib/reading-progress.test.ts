@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PROGRESS_MAX_ENTRIES,
+  chapterPercent,
   parseProgress,
   recentProgress,
   upsertProgress,
@@ -39,6 +40,15 @@ describe("parseProgress", () => {
     expect(Object.keys(parseProgress(raw))).toEqual(["good"]);
   });
 
+  it("keeps entries saved before page counts, and drops a bad count", () => {
+    const raw = JSON.stringify({
+      old: entry(5),
+      counted: { ...entry(5), pageCount: 20 },
+      bad: { ...entry(5), pageCount: "20" },
+    });
+    expect(Object.keys(parseProgress(raw)).sort()).toEqual(["counted", "old"]);
+  });
+
   it("survives 10000 entries by keeping only the newest", () => {
     const many: Record<string, ProgressEntry> = {};
     for (let i = 0; i < 10_000; i++) many[`t${i}`] = entry(i);
@@ -69,5 +79,18 @@ describe("recentProgress", () => {
   it("orders newest first", () => {
     const list = recentProgress({ a: entry(1), b: entry(3), c: entry(2) });
     expect(list.map((x) => x.slug)).toEqual(["b", "c", "a"]);
+  });
+});
+
+describe("chapterPercent", () => {
+  it.each([
+    [{ page: 5, pageCount: 20 }, 25],
+    [{ page: 20, pageCount: 20 }, 100],
+    // The chapter was replaced by a shorter one.
+    [{ page: 30, pageCount: 20 }, 100],
+    [{ page: 1, pageCount: 300 }, 1],
+    [{ page: 5 }, null],
+  ])("%j is %s", (progress, percent) => {
+    expect(chapterPercent(progress)).toBe(percent);
   });
 });

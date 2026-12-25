@@ -10,7 +10,7 @@ import {
 } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 type ResumeButtonProps = {
   slug: string;

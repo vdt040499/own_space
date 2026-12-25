@@ -4,14 +4,16 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AGE_RATINGS } from "@/lib/admin-schemas";
 import type { ActionResult } from "@/lib/action-result";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { ActionError, fieldErrorText } from "./action-message";
 import {
+  CHECK_CLASS,
   ERROR_CLASS,
   INPUT_CLASS,
   LABEL_CLASS,
+  PILL_CLASS,
   TEXTAREA_CLASS,
-} from "./form-styles";
+} from "@/components/form-styles";
 import { useKeptForm } from "./use-kept-form";
 
 type Action = (
@@ -67,22 +69,23 @@ export function TitleForm({
   };
 
   return (
-    <form {...formProps} className="flex max-w-xl flex-col gap-4">
+    <form {...formProps} className="flex flex-col gap-5">
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
 
       {values.id ? (
         // A comic never turns into a video, or the other way round.
         <input type="hidden" name="type" value={values.type} />
       ) : (
-        <fieldset className="flex gap-6 text-sm">
+        <fieldset className="flex gap-2 text-sm">
           <legend className="mb-1.5">{messages.admin.fields.type}</legend>
           {(["COMIC", "VIDEO"] as const).map((option) => (
-            <label key={option} className="flex items-center gap-2">
+            <label key={option} className={PILL_CLASS}>
               <input
                 type="radio"
                 name="type"
                 value={option}
                 defaultChecked={values.type === option}
+                className={CHECK_CLASS}
                 onChange={() => setType(option)}
               />
               {option === "COMIC"
@@ -155,14 +158,15 @@ export function TitleForm({
             {messages.admin.fields.noGenres}
           </p>
         ) : (
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <div className="flex flex-wrap gap-2">
             {genres.map((genre) => (
-              <label key={genre.slug} className="flex items-center gap-2">
+              <label key={genre.slug} className={PILL_CLASS}>
                 <input
                   type="checkbox"
                   name="genreSlugs"
                   value={genre.slug}
                   defaultChecked={values.genreSlugs.includes(genre.slug)}
+                  className={CHECK_CLASS}
                 />
                 {genre.name}
               </label>

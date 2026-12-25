@@ -23,7 +23,7 @@ import { READER_WIDTHS } from "@/lib/reader-width";
 import { writeProgress } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 type ReaderProps = {
   chapter: ChapterWithPages;
@@ -159,6 +159,7 @@ export function Reader({
         type: "COMIC",
         chapterNumber: number,
         page: currentPage(),
+        pageCount: pages.length,
         updatedAt: Date.now(),
       });
     };

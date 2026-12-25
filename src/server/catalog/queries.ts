@@ -6,11 +6,13 @@ import {
   type ChapterWithPages,
   listTitlesInput,
   type Paged,
+  recentTitlesInput,
   searchInput,
   slug,
   type TitleDetail,
   type TitleSummary,
 } from "@/lib/catalog-schemas";
+import { freshness } from "@/lib/freshness";
 import {
   escapeLike,
   hasSearchableText,
@@ -29,7 +31,7 @@ const summaryInclude = {
   },
   chapters: {
     where: publishedChild,
-    select: { number: true },
+    select: { number: true, publishedAt: true },
     orderBy: { number: "desc" },
     take: 1,
   },
@@ -48,6 +50,10 @@ function toSummary(row: SummaryRow): TitleSummary {
     genres: row.genres.map((g) => g.genre.name),
     latestNumber: row.chapters[0]?.number.toNumber() ?? null,
     durationSec: row.video?.durationSec ?? null,
+    fresh: freshness({
+      publishedAt: row.publishedAt,
+      latestChapterAt: row.chapters[0]?.publishedAt ?? null,
+    }),
   };
 }
 
@@ -123,6 +129,41 @@ export async function searchTitles(
 }
 
 /**
+ * The visible titles among `slugs`, in no particular order. Titles that were
+ * deleted or unpublished are simply missing from the result.
+ *
+ * @throws {ZodError} When the input is invalid (a bad slug, or too many).
+ */
+export async function listTitlesBySlugs(
+  slugs: string[],
+): Promise<TitleSummary[]> {
+  const input = recentTitlesInput.parse({ slugs });
+  const rows = await db.title.findMany({
+    where: { ...visibleTitle, slug: { in: input.slugs } },
+    include: summaryInclude,
+  });
+  return rows.map(toSummary);
+}
+
+/** A title for the home banner: a card plus its description. */
+export type FeaturedTitle = TitleSummary & { description: string };
+
+/** The newest visible titles of one type, with their descriptions. */
+export async function listNewest(
+  type: "COMIC" | "VIDEO",
+  limit: number,
+): Promise<FeaturedTitle[]> {
+  const rows = await db.title.findMany({
+    where: { ...visibleTitle, type },
+    include: summaryInclude,
+    ...pageArgs(undefined, limit),
+  });
+  return rows
+    .slice(0, limit)
+    .map((row) => ({ ...toSummary(row), description: row.description }));
+}
+
+/**
  * One visible title with its visible chapters, or its video.
  *
  * @returns `null` when the title does not exist or is not published.
@@ -138,7 +179,7 @@ export async function getTitleBySlug(
       ...summaryInclude,
       chapters: {
         where: publishedChild,
-        select: { number: true, name: true },
+        select: { number: true, name: true, publishedAt: true },
         orderBy: { number: "asc" },
       },
       category: { select: { slug: true, name: true } },
@@ -164,6 +205,10 @@ export async function getTitleBySlug(
     category: row.category,
     latestNumber: chapters[chapters.length - 1]?.number ?? null,
     durationSec: row.video?.durationSec ?? null,
+    fresh: freshness({
+      publishedAt: row.publishedAt,
+      latestChapterAt: row.chapters.at(-1)?.publishedAt ?? null,
+    }),
     videoId: row.video?.status === "READY" ? row.video.bunnyVideoId : null,
     description: row.description,
     rightsNote: row.rightsNote,

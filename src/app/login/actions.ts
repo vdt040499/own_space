@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { sessionCookieOptions } from "@/server/auth/cookie";
 import { attemptLogin } from "@/server/auth/login";
 import { clientIp } from "@/server/http/client-ip";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 export type LoginState = { error: string | null };
 

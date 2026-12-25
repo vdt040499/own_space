@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ActionResult } from "@/lib/action-result";
 import { uploadFile } from "@/lib/upload-client";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
+import { Panel } from "./panel";
 import { ActionError, fieldErrorText } from "./action-message";
-import { ERROR_CLASS } from "./form-styles";
+import { ERROR_CLASS, FILE_INPUT_CLASS } from "@/components/form-styles";
 
 type RequestUpload = (
   input: unknown,
@@ -75,17 +76,14 @@ export function CoverUpload({
       : null;
 
   return (
-    <section aria-labelledby="cover-heading" className="flex flex-col gap-3">
-      <h2 id="cover-heading" className="font-heading text-xl font-bold">
-        {messages.admin.cover.title}
-      </h2>
+    <Panel id="cover" heading={messages.admin.cover.title}>
       {coverUrl ? (
         // The cover comes from the CDN or the dev route, so next/image adds nothing here.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={coverUrl}
           alt={messages.admin.cover.alt}
-          className={`rounded-md object-cover ${wide ? "aspect-video w-72" : "aspect-[2/3] w-40"}`}
+          className={`rounded-md object-cover ${wide ? "aspect-video w-full max-w-80" : "aspect-[2/3] w-40"}`}
         />
       ) : (
         <p className="text-muted-foreground">{messages.admin.cover.none}</p>
@@ -95,6 +93,7 @@ export function CoverUpload({
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
+          className={FILE_INPUT_CLASS}
           data-testid="cover-input"
           disabled={phase.name === "uploading" || phase.name === "processing"}
           onChange={(event) => {
@@ -123,6 +122,6 @@ export function CoverUpload({
           {failureField}
         </p>
       ) : null}
-    </section>
+    </Panel>
   );
 }

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { routes } from "../src/lib/routes";
 import { BUNNY_PLAYER_ORIGIN } from "../src/lib/video-hosts";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 import type { Account } from "../e2e/support/accounts";
 import { submitLogin } from "../e2e/support/login";
 import { readProdAccounts } from "./env";
@@ -139,10 +139,10 @@ test("admin opens the chapter and video upload pages with no CSP violation", asy
   await page.goto(routes.admin.home);
   await page
     .getByRole("link")
-    // The comic rows end in "<count> chương"; the attention list also
-    // says "Chương", so match the count exactly.
+    // A comic row says "Comic · <count> chapters"; the attention list only
+    // says "Chapter", so match the whole line.
     .filter({
-      has: page.getByText(new RegExp(`^\\d+ ${messages.admin.chapterCount}$`)),
+      has: page.getByText(new RegExp(`^${messages.card.comic} · \\d+ `)),
     })
     .first()
     .click();
@@ -156,7 +156,7 @@ test("admin opens the chapter and video upload pages with no CSP violation", asy
   await page
     .getByRole("link")
     .filter({
-      has: page.getByText(messages.admin.fields.typeVideo, { exact: true }),
+      has: page.getByText(new RegExp(`^${messages.card.video}( ·|$)`)),
     })
     .first()
     .click();

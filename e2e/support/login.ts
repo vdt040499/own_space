@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { messages } from "../../src/messages/vi";
+import { messages } from "../../src/messages/en";
 import type { Account } from "./accounts";
 
 /** Fills the login form on the current page and submits it. */

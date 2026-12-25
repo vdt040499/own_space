@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { REQUEST_LIMITS } from "@/server/rate-limit/config";
 
 vi.mock("@/server/auth/session", () => ({

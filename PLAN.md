@@ -17,7 +17,7 @@ A private site for the owner's own comics and videos, read by a few friends.
 **Confirmed decisions**
 - [x] Only the admin uploads content.
 - [x] Everything requires login; the site is not indexed by search engines.
-- [x] The site language is Vietnamese only.
+- [x] The site language is English only (owner's decision on 2026-12-25; it was Vietnamese before).
 - [x] One Next.js app, no separate API or job queue.
 - [ ] Hosting: one VPS with Docker. Provider and domain not chosen yet.
 
@@ -72,8 +72,8 @@ Mood: a dark cinema with bright cover art. The covers bring the color and the in
 
 - Dark background, one bright accent color, clear text contrast (WCAG AA)
 - One display font and one body font. Both must support Vietnamese accents: test with "Truyện Đặc Sắc Hữu Nghị".
-- Home: a large featured title, then rows for "Continue" (from browser history) and "New"
-- Covers use a fixed 2:3 ratio. Video thumbnails use 16:9.
+- Home: a banner with up to 5 titles, then rows for "Recently viewed" (from browser history), "New comics" and "New videos"
+- Covers use a fixed 2:3 ratio. Video thumbnails use 16:9. A list with both uses 16:9 frames for all (see `docs/superpowers/specs/2026-12-25-ui-refresh-design.md`).
 - Motion is short and has a purpose. Respect `prefers-reduced-motion`.
 - Reader: controls hide while reading and return with one tap
 - Mobile first: check at 360 px, 768 px and 1280 px
@@ -171,6 +171,16 @@ Checked with the `local` video driver in tests, and on 2026-12-23 from the brows
 - [ ] Usage caps or alerts for B2 and Bunny, where available
 
 **Done when:** all tests pass, the restore works, and the owner has read a chapter and watched a video on their own phone at acceptable speed.
+
+### Phase 7: UI refresh
+Design: `docs/superpowers/specs/2026-12-25-ui-refresh-design.md`.
+
+- [ ] English text on every page
+- [ ] "Recently viewed" shows real covers, in one frame shape for comics and videos
+- [ ] New home page, cards, browse, title, video and login pages
+- [ ] New admin layout, library, title and chapter pages
+
+**Done when:** unit, database and e2e tests pass, and every page looks right at 360, 768 and 1280 px.
 
 ## 6. Environment variables
 

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { expect, test, type Page } from "@playwright/test";
+import { messages } from "../src/messages/en";
 
 const MOBILE_NAV_MAX_WIDTH = 767;
 const LONG_TITLE =
@@ -18,7 +18,10 @@ test("no horizontal page scroll", async ({ page }) => {
 
 test("hero shows title and read button", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const cta = page.getByRole("link", { name: messages.home.readNow });
+  const cta = page
+    .getByRole("region", { name: messages.home.featured })
+    .getByRole("link", { name: messages.home.readNow })
+    .first();
   await expect(cta).toBeVisible();
   await expect(cta).toBeInViewport();
 });
@@ -38,7 +41,7 @@ test("long title stays inside its card", async ({ page }) => {
 });
 
 test("chapter number never splits from its label", async ({ page }) => {
-  const units = page.locator("[data-card] > div:last-child > span:first-child");
+  const units = page.locator("[data-card-meta]");
   const tooTall = await units.evaluateAll((els) =>
     els
       .filter((el) => {
@@ -94,6 +97,23 @@ test("keyboard focus is visible and scrolls into view", async ({ page }) => {
   expect(state.inside).toBe(true);
 });
 
+test("the banner moves with its buttons, and hidden slides are inert", async ({
+  page,
+}) => {
+  const banner = page.getByRole("region", { name: messages.home.featured });
+  const slides = banner.locator("ul > li");
+  await expect(slides).toHaveCount(5);
+  await expect(slides.nth(1)).toHaveAttribute("inert");
+
+  const second = await slides.nth(1).locator("h2").innerText();
+  await banner
+    .getByRole("button", { name: `${messages.home.showSlide} ${second}` })
+    .click();
+  await expect(slides.nth(1)).not.toHaveAttribute("inert");
+  await expect(slides.nth(1).getByRole("link")).toBeInViewport();
+  await expect(slides.nth(0)).toHaveAttribute("inert");
+});
+
 test("mobile nav only on small screens", async ({ page, viewport }) => {
   const nav = page.getByRole("navigation", { name: messages.a11y.mainNav });
   if (viewport!.width <= MOBILE_NAV_MAX_WIDTH) {
@@ -119,5 +139,91 @@ test("screenshot", async ({ page }, testInfo) => {
   await page.screenshot({
     path: `e2e/screenshots/home-${testInfo.project.name}.png`,
     fullPage: true,
+  });
+});
+
+test.describe("recently viewed", () => {
+  const PROGRESS_KEY = "os.progress.v1";
+  const recentRow = (page: Page) =>
+    page.getByRole("region", { name: messages.home.recentlyViewed });
+
+  const visit = async (page: Page, slugs: Record<string, object>) => {
+    await page.evaluate(
+      ([key, value]) => localStorage.setItem(key!, value!),
+      [PROGRESS_KEY, JSON.stringify(slugs)],
+    );
+    await page.reload();
+  };
+  const comic = {
+    titleName: "Old saved name",
+    type: "COMIC",
+    chapterNumber: 3,
+    page: 5,
+    pageCount: 20,
+    updatedAt: 2,
+  };
+  const video = {
+    titleName: "Behind the Pages",
+    type: "VIDEO",
+    chapterNumber: 1,
+    page: 1,
+    updatedAt: 1,
+  };
+
+  test("comics and videos share one frame shape and current names", async ({
+    page,
+  }) => {
+    await visit(page, { "wind-knight": comic, "behind-the-pages": video });
+    const cards = recentRow(page).locator("[data-card]");
+    await expect(cards).toHaveCount(2);
+    // The name comes from the server, not from what the browser saved.
+    await expect(cards.nth(0)).toContainText("Wind Knight");
+    await expect(cards.nth(0)).toHaveAttribute(
+      "href",
+      "/titles/wind-knight/chapters/3#page-5",
+    );
+    await expect(cards.nth(0).getByRole("progressbar")).toHaveAttribute(
+      "value",
+      "25",
+    );
+    await expect(cards.nth(1)).toContainText("1:00");
+
+    const boxes = await cards
+      .locator("> div")
+      .evaluateAll((els) =>
+        els.map((el) => [el.clientWidth, el.clientHeight] as const),
+      );
+    expect(boxes[0]).toEqual(boxes[1]);
+    expect(boxes[0]![0] / boxes[0]![1]).toBeCloseTo(16 / 9, 1);
+  });
+
+  test("a title that is no longer published drops out", async ({ page }) => {
+    await visit(page, { "wind-knight": comic, "unpublished-draft": comic });
+    await expect(recentRow(page).locator("[data-card]")).toHaveCount(1);
+  });
+
+  test("falls back to saved names when the server cannot answer", async ({
+    page,
+  }) => {
+    await page.route("**/api/recent-titles**", (route) => route.abort());
+    await visit(page, { "wind-knight": comic });
+    await expect(recentRow(page).locator("[data-card]")).toContainText(
+      "Old saved name",
+    );
+  });
+
+  test("the endpoint refuses bad input and logged-out visitors", async ({
+    page,
+    playwright,
+    baseURL,
+  }) => {
+    const bad = await page.request.get("/api/recent-titles?slug=NOT%20OK");
+    expect(bad.status()).toBe(400);
+    const visitor = await playwright.request.newContext({ baseURL });
+    const out = await visitor.get("/api/recent-titles?slug=wind-knight", {
+      maxRedirects: 0,
+    });
+    expect(out.status()).toBe(307);
+    await visitor.dispose();
   });
 });

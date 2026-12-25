@@ -1,4 +1,4 @@
-/** Why an admin action did not do what was asked. The UI maps each to Vietnamese text. */
+/** Why an admin action did not do what was asked. The UI maps each to text. */
 export type AdminErrorCode =
   | "invalid"
   | "not_found"

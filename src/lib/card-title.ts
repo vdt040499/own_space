@@ -1,5 +1,6 @@
 import type { TitleSummary } from "./catalog-schemas";
 import { formatDuration } from "./format-duration";
+import type { Freshness } from "./freshness";
 
 /** The fields a card needs. */
 export type CardTitle = {
@@ -12,22 +13,17 @@ export type CardTitle = {
   latestNumber: number | null;
   /** Length of a video. */
   durationSec: number | null;
+  fresh: Freshness;
 };
 
-/** One horizontal row on the home page. */
-export type HomeRow = {
-  id: string;
-  heading: string;
-  items: CardTitle[];
-  /** true: drop the row when empty; false: show the empty-state message. */
-  hideWhenEmpty: boolean;
-  /** Card shape for the row. */
-  variant?: "cover" | "video";
-};
-
-/** Rows to render, in order: empty rows are dropped only if they ask to be. */
-export function visibleRows(rows: HomeRow[]): HomeRow[] {
-  return rows.filter((row) => row.items.length > 0 || !row.hideWhenEmpty);
+/**
+ * The card shape for a list. Only comics: 2:3 posters. As soon as there is a
+ * video, every card is a 16:9 frame, so one list never mixes two shapes.
+ */
+export function listShape(
+  items: readonly Pick<CardTitle, "type">[],
+): "poster" | "frame" {
+  return items.every((item) => item.type === "COMIC") ? "poster" : "frame";
 }
 
 /** Maps a catalog result to what a card shows. */
@@ -40,6 +36,7 @@ export function toCardTitle(t: TitleSummary): CardTitle {
     genres: t.genres,
     latestNumber: t.latestNumber,
     durationSec: t.durationSec,
+    fresh: t.fresh,
   };
 }
 

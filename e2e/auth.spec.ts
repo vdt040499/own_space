@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 import { LOGGED_OUT_STATE, readE2eAccounts } from "./support/accounts";
 import { submitLogin } from "./support/login";
 

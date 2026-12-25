@@ -1,5 +1,8 @@
+import { PageHeading } from "@/components/admin/page-heading";
+import { Panel } from "@/components/admin/panel";
 import { TitleForm } from "@/components/admin/title-form";
-import { messages } from "@/messages/vi";
+import { routes } from "@/lib/routes";
+import { messages } from "@/messages/en";
 import { listCategories } from "@/server/admin/categories";
 import { listGenres } from "@/server/admin/genres";
 import { requireAdmin } from "@/server/auth/require";
@@ -14,15 +17,18 @@ export default async function NewTitlePage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-3xl font-bold">
-        {messages.admin.newTitle}
-      </h1>
-      <TitleForm
-        action={createTitleAction}
-        genres={genres}
-        categories={categories}
+    <div className="flex max-w-2xl flex-col gap-6">
+      <PageHeading
+        title={messages.admin.newTitle}
+        back={{ href: routes.admin.home, label: messages.admin.titles }}
       />
+      <Panel id="new" heading={messages.admin.editTitle}>
+        <TitleForm
+          action={createTitleAction}
+          genres={genres}
+          categories={categories}
+        />
+      </Panel>
     </div>
   );
 }

@@ -14,7 +14,7 @@ export async function GET(
   return new Response(
     `<!doctype html><meta charset="utf-8"><title>Local player</title>` +
       `<body style="margin:0;display:grid;place-items:center;height:100vh;background:#000;color:#fff;font:14px sans-serif">` +
-      `<p>Trình phát giả lập: ${id}</p>`,
+      `<p>Simulated player: ${id}</p>`,
     { headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 }

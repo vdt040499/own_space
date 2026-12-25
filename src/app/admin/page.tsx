@@ -1,16 +1,45 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
+import { PageHeading } from "@/components/admin/page-heading";
+import { Panel } from "@/components/admin/panel";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { ChipLink } from "@/components/chip-link";
+import { EmptyState } from "@/components/empty-state";
+import { FrameArt } from "@/components/frame-art";
 import { buttonVariants } from "@/components/ui/button";
+import {
+  filterLibrary,
+  LIBRARY_FILTERS,
+  libraryFilterInput,
+} from "@/lib/admin-library";
+import { countLabel } from "@/lib/count-label";
+import { formatDuration } from "@/lib/format-duration";
 import { routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { listAttentionChapters } from "@/server/admin/chapters";
 import { listAdminTitles } from "@/server/admin/titles";
 import { listAttentionVideos } from "@/server/admin/videos";
 import { requireAdmin } from "@/server/auth/require";
 import { db } from "@/server/db/client";
 
-export default async function AdminHomePage() {
+type AdminTitle = Awaited<ReturnType<typeof listAdminTitles>>[number];
+
+/** "Comic · 12 chapters" or "Video · 1:05". */
+function describe(title: AdminTitle): string {
+  if (title.type === "COMIC") {
+    return `${messages.card.comic} · ${countLabel(title._count.chapters, messages.title.chapterCount)}`;
+  }
+  const duration = title.video?.durationSec;
+  return duration
+    ? `${messages.card.video} · ${formatDuration(duration)}`
+    : messages.card.video;
+}
+
+export default async function AdminHomePage({
+  searchParams,
+}: PageProps<"/admin">) {
   await requireAdmin();
+  const show = libraryFilterInput.parse((await searchParams).show);
   const [titles, chapters, videos] = await Promise.all([
     listAdminTitles(db),
     listAttentionChapters(db),
@@ -30,23 +59,59 @@ export default async function AdminHomePage() {
       text: v.title.name,
     })),
   ];
+  const unpublished = filterLibrary(titles, "unpublished").length;
+  const stats = [
+    {
+      label: messages.admin.stats.comics,
+      value: filterLibrary(titles, "comics").length,
+    },
+    {
+      label: messages.admin.stats.videos,
+      value: filterLibrary(titles, "videos").length,
+    },
+    {
+      label: messages.admin.stats.published,
+      value: titles.length - unpublished,
+    },
+    { label: messages.admin.stats.unpublished, value: unpublished },
+  ];
+  const shown = filterLibrary(titles, show);
 
   return (
     <div className="flex flex-col gap-6">
+      <PageHeading
+        title={messages.admin.titles}
+        action={
+          <Link
+            href={routes.admin.newTitle}
+            className={buttonVariants({ size: "lg" })}
+          >
+            <Plus aria-hidden="true" />
+            {messages.admin.newTitle}
+          </Link>
+        }
+      />
+
+      <dl
+        aria-label={messages.admin.stats.heading}
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4"
+      >
+        {stats.map(({ label, value }) => (
+          <div key={label} className="flex flex-col-reverse bg-card px-4 py-3">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
       {attention.length > 0 ? (
-        <section
-          aria-labelledby="attention-heading"
-          className="flex flex-col gap-3"
-        >
-          <h2 id="attention-heading" className="font-heading text-xl font-bold">
-            {messages.admin.chapters.attention}
-          </h2>
-          <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+        <Panel id="attention" heading={messages.admin.chapters.attention}>
+          <ul className="-mx-4 -mb-4 divide-y divide-border border-t border-border md:-mx-5 md:-mb-5">
             {attention.map((item) => (
               <li key={item.id}>
                 <Link
                   href={item.href}
-                  className="flex items-center gap-4 px-4 py-3 hover:bg-muted"
+                  className="flex items-center gap-4 px-4 py-3 -outline-offset-2 hover:bg-muted md:px-5"
                 >
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {item.text}
@@ -56,51 +121,67 @@ export default async function AdminHomePage() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-3xl font-bold">
-          {messages.admin.titles}
-        </h1>
-        <Link
-          href={routes.admin.newTitle}
-          className={buttonVariants({ size: "lg" })}
-        >
-          {messages.admin.newTitle}
-        </Link>
-      </div>
+      <div className="flex flex-col gap-4">
+        <nav aria-label={messages.admin.filter.label}>
+          <ul className="flex flex-wrap gap-2">
+            {LIBRARY_FILTERS.map((filter) => (
+              <li key={filter}>
+                <ChipLink
+                  href={routes.admin.library(
+                    filter === "all" ? undefined : filter,
+                  )}
+                  active={filter === show}
+                >
+                  {messages.admin.filter[filter]}
+                </ChipLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-      {titles.length === 0 ? (
-        <p className="text-muted-foreground">{messages.admin.emptyTitles}</p>
-      ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-          {titles.map((title) => (
-            <li key={title.id}>
-              <Link
-                href={routes.admin.title(title.id)}
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted"
-              >
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {title.name}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  {title.type === "COMIC"
-                    ? `${title._count.chapters} ${messages.admin.chapterCount}`
-                    : messages.admin.fields.typeVideo}
-                </span>
-                <StatusBadge
-                  status={
-                    title.video && title.status !== "PUBLISHED"
-                      ? title.video.status
-                      : title.status
-                  }
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+        {shown.length === 0 ? (
+          <EmptyState
+            message={
+              titles.length === 0
+                ? messages.admin.emptyTitles
+                : messages.admin.emptyFilter
+            }
+          />
+        ) : (
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+            {shown.map((title) => (
+              <li key={title.id}>
+                <Link
+                  href={routes.admin.title(title.id)}
+                  className="flex items-center gap-3 p-3 -outline-offset-2 hover:bg-muted sm:gap-4"
+                >
+                  <span className="relative block aspect-video w-24 shrink-0 overflow-hidden rounded-sm bg-muted sm:w-28">
+                    <FrameArt title={title} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 font-medium sm:line-clamp-1">
+                      {title.name}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">
+                      {describe(title)}
+                    </span>
+                  </span>
+                  <StatusBadge
+                    status={
+                      title.video && title.status !== "PUBLISHED"
+                        ? title.video.status
+                        : title.status
+                    }
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 
 /** Shown when `forbidden()` is called, for example by `requireAdmin()`. */
 export default function Forbidden() {

@@ -1,3 +1,4 @@
+import type { Freshness } from "./freshness";
 import { z } from "./zod";
 
 export const PAGE_SIZE = { default: 24, max: 50 } as const;
@@ -29,6 +30,14 @@ export const searchInput = z.object({
   limit,
 });
 
+/** How many titles the "Recently viewed" row shows and asks for. */
+export const RECENT_MAX = 12;
+
+/** The slugs this browser viewed last (`GET /api/recent-titles?slug=…`). */
+export const recentTitlesInput = z.object({
+  slugs: z.array(slug).min(1).max(RECENT_MAX),
+});
+
 /**
  * A chapter number as written in a URL: up to 5 digits, optionally with up to
  * 2 decimals ("10", "10.5", "10.50"). Equivalent spellings reach the same
@@ -55,6 +64,8 @@ export type TitleSummary = {
   latestNumber: number | null;
   /** Length of a video; null for a comic. */
   durationSec: number | null;
+  /** What is new about it, for the card label. */
+  fresh: Freshness;
 };
 
 export type TitleDetail = TitleSummary & {

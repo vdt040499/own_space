@@ -4,7 +4,7 @@ import { TitleGrid } from "@/components/title-grid";
 import { SEARCH_MAX_LENGTH, searchInput } from "@/lib/catalog-schemas";
 import { hasSearchableText, normalizeSearchQuery } from "@/lib/search-query";
 import { routes } from "@/lib/routes";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
 import { searchTitles } from "@/server/catalog/queries";
 

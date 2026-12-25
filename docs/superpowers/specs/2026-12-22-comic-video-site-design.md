@@ -166,7 +166,7 @@ All empty in `.env.example`, validated at startup.
 ## 9. Constraints carried over
 
 - TypeScript strict, no `any` without a comment. Zod for all input validation.
-- All UI text is Vietnamese in one messages file. Code, comments, commits in English.
+- All UI text is English in one messages file (changed from Vietnamese on 2026-12-25). Code, comments, commits in English.
 - No scrapers, no imports from other sites, original placeholder seed data.
 - No explicit sexual content. No secrets in git. No new dependency without a stated reason.
 - Hosting: one VPS with Docker (owner's call later). Images go through a CDN

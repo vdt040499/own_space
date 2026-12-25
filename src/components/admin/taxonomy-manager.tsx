@@ -1,11 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
-import { messages } from "@/messages/vi";
+import { messages } from "@/messages/en";
+import { countLabel, type CountForms } from "@/lib/count-label";
 import { ActionError } from "./action-message";
-import { INPUT_CLASS, LABEL_CLASS } from "./form-styles";
+import { Panel } from "./panel";
+import { INPUT_CLASS, LABEL_CLASS } from "@/components/form-styles";
 
 type Action = (
   first: unknown,
@@ -24,7 +27,7 @@ export type TaxonomyLabels = {
   name: string;
   add: string;
   rename: string;
-  inUse: string;
+  inUse: CountForms;
   empty: string;
 };
 
@@ -54,7 +57,7 @@ function CreateForm({
           className={INPUT_CLASS}
         />
       </label>
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending} className="h-11 px-4">
         {pending ? messages.admin.saving : labels.add}
       </Button>
       <ActionError state={state} />
@@ -82,7 +85,7 @@ function TaxonomyItem({
     null,
   );
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-border p-3">
+    <li className="flex flex-col gap-2 p-4 md:px-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <form action={renameForm} className="flex flex-1 gap-2">
           <input type="hidden" name="id" value={row.id} />
@@ -94,7 +97,13 @@ function TaxonomyItem({
             aria-label={labels.name}
             className={INPUT_CLASS}
           />
-          <Button type="submit" variant="outline" size="lg" disabled={renaming}>
+          <Button
+            type="submit"
+            variant="outline"
+            size="lg"
+            disabled={renaming}
+            className="h-11 px-4"
+          >
             {labels.rename}
           </Button>
         </form>
@@ -111,13 +120,14 @@ function TaxonomyItem({
             variant="destructive"
             size="lg"
             disabled={deleting}
+            className="h-11 px-4"
           >
             {deleting ? messages.admin.deleting : messages.admin.delete}
           </Button>
         </form>
       </div>
       <p className="text-xs text-muted-foreground">
-        {row.slug} · {row.titleCount} {labels.inUse}
+        {row.slug} · {countLabel(row.titleCount, labels.inUse)}
       </p>
       <ActionError state={renameState} />
       <ActionError state={deleteState} />
@@ -141,11 +151,13 @@ export function TaxonomyManager({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <CreateForm createAction={createAction} labels={labels} />
+      <Panel id="add" heading={labels.add}>
+        <CreateForm createAction={createAction} labels={labels} />
+      </Panel>
       {rows.length === 0 ? (
-        <p className="text-muted-foreground">{labels.empty}</p>
+        <EmptyState message={labels.empty} />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
           {rows.map((row) => (
             <TaxonomyItem
               key={row.id}

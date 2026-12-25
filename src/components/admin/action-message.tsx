@@ -1,8 +1,8 @@
 import type { ActionResult } from "@/lib/action-result";
-import { messages } from "@/messages/vi";
-import { ERROR_CLASS } from "./form-styles";
+import { messages } from "@/messages/en";
+import { ERROR_CLASS } from "@/components/form-styles";
 
-/** Vietnamese text for a field error code, with a safe fallback. */
+/** Text for a field error code, with a safe fallback. */
 export function fieldErrorText(code: string | undefined): string | null {
   if (!code) return null;
   const table: Record<string, string> = messages.admin.fieldErrors;

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isAdminPath, routes } from "./routes";
+import {
+  isActivePath,
+  isAdminLibraryPath,
+  isAdminPath,
+  routes,
+} from "./routes";
 
 describe("routes.title", () => {
   it("builds the title path from a slug", () => {
@@ -51,5 +56,36 @@ describe("routes.admin and isAdminPath", () => {
     expect(isAdminPath("/administrator")).toBe(false);
     expect(isAdminPath("/titles/admin")).toBe(false);
     expect(isAdminPath("/")).toBe(false);
+  });
+});
+
+describe("routes.recentTitles", () => {
+  it("repeats the slug parameter", () => {
+    expect(routes.recentTitles(["wind-knight", "a b"])).toBe(
+      "/api/recent-titles?slug=wind-knight&slug=a+b",
+    );
+  });
+});
+
+describe("isActivePath", () => {
+  it.each([
+    ["/", "/", true],
+    ["/", "/browse", false],
+    ["/videos", "/videos", true],
+    ["/videos", "/videos/x", true],
+    ["/videos", "/videos-old", false],
+  ])("%s on %s is %s", (href, pathname, active) => {
+    expect(isActivePath(href, pathname)).toBe(active);
+  });
+});
+
+describe("isAdminLibraryPath", () => {
+  it.each([
+    ["/admin", true],
+    ["/admin/titles/new", true],
+    ["/admin/chapters/1", true],
+    ["/admin/genres", false],
+  ])("%s is %s", (pathname, active) => {
+    expect(isAdminLibraryPath(pathname)).toBe(active);
   });
 });

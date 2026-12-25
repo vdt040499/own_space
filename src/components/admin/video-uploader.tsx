@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
 import { MAX_VIDEO_BYTES } from "@/lib/video-limits";
 import { uploadVideo, type SignedVideo } from "@/lib/video-upload";
-import { messages } from "@/messages/vi";
-import { ERROR_CLASS } from "./form-styles";
+import { messages } from "@/messages/en";
+import { Panel } from "./panel";
+import { ERROR_CLASS, FILE_INPUT_CLASS } from "@/components/form-styles";
 
 type Prepare = (input: unknown) => Promise<ActionResult<SignedVideo>>;
 type Refresh = (input: unknown) => Promise<ActionResult<unknown>>;
@@ -83,16 +84,14 @@ export function VideoUploader({
   }
 
   return (
-    <section aria-labelledby="video-heading" className="flex flex-col gap-3">
-      <h2 id="video-heading" className="font-heading text-xl font-bold">
-        {replacing ? text.replaceHeading : text.heading}
-      </h2>
+    <Panel id="video" heading={replacing ? text.replaceHeading : text.heading}>
       <p className="text-sm text-muted-foreground">{text.hint}</p>
       <label className="text-sm">
         <span className="sr-only">{text.choose}</span>
         <input
           type="file"
           accept="video/*"
+          className={FILE_INPUT_CLASS}
           data-testid="video-input"
           disabled={busy}
           onChange={(event) => {
@@ -154,6 +153,6 @@ export function VideoUploader({
           {text.resume}
         </Button>
       ) : null}
-    </section>
+    </Panel>
   );
 }

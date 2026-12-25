@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { messages } from "../src/messages/vi";
+import { messages } from "../src/messages/en";
 import { LOGGED_OUT_STATE } from "./support/accounts";
 
 const TITLE = "/titles/behind-the-pages";
@@ -23,7 +23,7 @@ test("a reader watches a video, and it joins the continue row", async ({
   await page.goto("/");
   await expect(
     page
-      .getByRole("region", { name: messages.home.continueReading })
+      .getByRole("region", { name: messages.home.recentlyViewed })
       .getByRole("link", { name: /Behind the Pages/ }),
   ).toHaveAttribute("href", TITLE);
 });
