@@ -57,6 +57,7 @@ export const routes = {
   browse: "/browse",
   search: "/search",
   videos: "/videos",
+  albums: "/albums",
   terms: "/terms",
   /** JSON: the current cards of the given titles. */
   recentTitles: (slugs: readonly string[]): string =>
@@ -74,6 +75,8 @@ export const routes = {
     tag?: string;
     cursor?: string;
   }): string => withQuery("/videos", filters),
+  albumsWith: (filters: { genre?: string; cursor?: string }): string =>
+    withQuery("/albums", filters),
   browseWith: (filters: {
     type?: string;
     genre?: string;

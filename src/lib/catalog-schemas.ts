@@ -1,4 +1,5 @@
 import type { Freshness } from "./freshness";
+import { TITLE_TYPES, type TitleTypeValue } from "./title-type";
 import { z } from "./zod";
 
 export const PAGE_SIZE = { default: 24, max: 50 } as const;
@@ -16,7 +17,7 @@ const cursor = z.string().min(1).max(CURSOR_MAX_LENGTH);
 const limit = z.int().min(1).max(PAGE_SIZE.max).default(PAGE_SIZE.default);
 
 export const listTitlesInput = z.object({
-  type: z.enum(["COMIC", "VIDEO"]).optional(),
+  type: z.enum(TITLE_TYPES).optional(),
   genre: slug.optional(),
   /** Videos only have one. */
   category: slug.optional(),
@@ -56,16 +57,32 @@ export type AgeRatingValue = "ALL" | "AGE_13" | "AGE_16" | "AGE_18";
 export type TitleSummary = {
   slug: string;
   name: string;
-  type: "COMIC" | "VIDEO";
+  type: TitleTypeValue;
   coverKey: string | null;
+  /** Up to two photos shown beside an album's cover; empty for other types. */
+  previewKeys: string[];
   ageRating: AgeRatingValue | null;
   genres: string[];
-  /** Latest published chapter of a comic; null for a video. */
+  /** Latest published chapter of a comic; null for other types. */
   latestNumber: number | null;
-  /** Length of a video; null for a comic. */
+  /** Length of a video; null for other types. */
   durationSec: number | null;
+  /** Processed photos of an album; null for other types. */
+  photoCount: number | null;
   /** What is new about it, for the card label. */
   fresh: Freshness;
+};
+
+/** One processed photo of an album. */
+export type AlbumPhoto = {
+  id: string;
+  /** The large file, for the full-screen viewer. */
+  imageKey: string;
+  /** The small file, for the grid. */
+  thumbKey: string;
+  /** Size of the large file. */
+  width: number;
+  height: number;
 };
 
 export type TitleDetail = TitleSummary & {
@@ -80,6 +97,8 @@ export type TitleDetail = TitleSummary & {
    * URL is built from it per request; never send it to a client component.
    */
   videoId: string | null;
+  /** The photos of an album, in order. */
+  photos: AlbumPhoto[];
 };
 
 export type ChapterWithPages = {
@@ -104,3 +123,8 @@ export type Paged<T> = { items: T[]; nextCursor: string | null };
 export const devImageKey = z
   .string()
   .regex(/^seed\/[a-z0-9-]+\/\d+(\.\d+)?\/\d+\.webp$/);
+
+/** Photo keys the dev image route will draw: `seed/<slug>/photos/<n>/<size>.webp`. */
+export const devPhotoKey = z
+  .string()
+  .regex(/^seed\/[a-z0-9-]+\/photos\/\d+\/(large|thumb)\.webp$/);

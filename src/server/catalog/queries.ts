@@ -1,7 +1,9 @@
 import "server-only";
 import type { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
+import { ALBUM_ART_PHOTOS, cardArt } from "@/lib/album-art";
 import {
+  type AlbumPhoto,
   chapterRefInput,
   type ChapterWithPages,
   listTitlesInput,
@@ -19,8 +21,14 @@ import {
   normalizeSearchQuery,
 } from "@/lib/search-query";
 import { rankSimilar } from "@/lib/similar";
+import type { TitleTypeValue } from "@/lib/title-type";
 import { db } from "@/server/db/client";
-import { publishedChild, visibleChapter, visibleTitle } from "./visibility";
+import {
+  publishedChild,
+  readyPhotos,
+  visibleChapter,
+  visibleTitle,
+} from "./visibility";
 
 const NO_RESULTS = { items: [], nextCursor: null } as const;
 
@@ -36,6 +44,12 @@ const summaryInclude = {
     take: 1,
   },
   video: { select: { durationSec: true } },
+  photos: {
+    ...readyPhotos,
+    select: { thumbKey: true },
+    take: ALBUM_ART_PHOTOS,
+  },
+  _count: { select: { photos: { where: readyPhotos.where } } },
 } satisfies Prisma.TitleInclude;
 
 type SummaryRow = Prisma.TitleGetPayload<{ include: typeof summaryInclude }>;
@@ -45,11 +59,12 @@ function toSummary(row: SummaryRow): TitleSummary {
     slug: row.slug,
     name: row.name,
     type: row.type,
-    coverKey: row.coverKey,
+    ...cardArt(row),
     ageRating: row.ageRating,
     genres: row.genres.map((g) => g.genre.name),
     latestNumber: row.chapters[0]?.number.toNumber() ?? null,
     durationSec: row.video?.durationSec ?? null,
+    photoCount: row.type === "ALBUM" ? row._count.photos : null,
     fresh: freshness({
       publishedAt: row.publishedAt,
       latestChapterAt: row.chapters[0]?.publishedAt ?? null,
@@ -150,7 +165,7 @@ export type FeaturedTitle = TitleSummary & { description: string };
 
 /** The newest visible titles of one type, with their descriptions. */
 export async function listNewest(
-  type: "COMIC" | "VIDEO",
+  type: TitleTypeValue,
   limit: number,
 ): Promise<FeaturedTitle[]> {
   const rows = await db.title.findMany({
@@ -164,7 +179,24 @@ export async function listNewest(
 }
 
 /**
- * One visible title with its visible chapters, or its video.
+ * A READY photo as readers get it. The database guarantees its files and size;
+ * this only tells TypeScript, and leaves out a photo that broke the rule.
+ */
+function toAlbumPhoto(photo: {
+  id: string;
+  imageKey: string | null;
+  thumbKey: string | null;
+  width: number | null;
+  height: number | null;
+}): AlbumPhoto[] {
+  const { id, imageKey, thumbKey, width, height } = photo;
+  return imageKey && thumbKey && width && height
+    ? [{ id, imageKey, thumbKey, width, height }]
+    : [];
+}
+
+/**
+ * One visible title with its visible chapters, its video or its photos.
  *
  * @returns `null` when the title does not exist or is not published.
  * @throws {ZodError} When `slugValue` is not a valid slug.
@@ -186,6 +218,7 @@ export async function getTitleBySlug(
       video: {
         select: { durationSec: true, status: true, bunnyVideoId: true },
       },
+      photos: readyPhotos,
     },
   });
   if (!row) return null;
@@ -198,13 +231,14 @@ export async function getTitleBySlug(
     slug: row.slug,
     name: row.name,
     type: row.type,
-    coverKey: row.coverKey,
+    ...cardArt(row),
     ageRating: row.ageRating,
     genres: row.genres.map((g) => g.genre.name),
     tags: row.genres.map((g) => g.genre),
     category: row.category,
     latestNumber: chapters[chapters.length - 1]?.number ?? null,
     durationSec: row.video?.durationSec ?? null,
+    photoCount: row.type === "ALBUM" ? row._count.photos : null,
     fresh: freshness({
       publishedAt: row.publishedAt,
       latestChapterAt: row.chapters.at(-1)?.publishedAt ?? null,
@@ -213,6 +247,7 @@ export async function getTitleBySlug(
     description: row.description,
     rightsNote: row.rightsNote,
     chapters,
+    photos: row.photos.flatMap(toAlbumPhoto),
   };
 }
 
@@ -324,7 +359,7 @@ export async function listCategories(): Promise<
  * only counting titles of one type or category.
  */
 export async function listGenres(
-  filter: { type?: "COMIC" | "VIDEO"; category?: string } = {},
+  filter: { type?: TitleTypeValue; category?: string } = {},
 ): Promise<{ slug: string; name: string }[]> {
   const { type, category } = filter;
   return db.genre.findMany({

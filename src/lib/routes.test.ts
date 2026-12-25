@@ -34,6 +34,9 @@ describe("routes.browseWith and routes.searchWith", () => {
     );
     expect(routes.browseWith({})).toBe("/browse");
     expect(routes.browseWith({ cursor: "abc" })).toBe("/browse?cursor=abc");
+    expect(routes.albumsWith({ genre: "mystery", cursor: "c1" })).toBe(
+      "/albums?genre=mystery&cursor=c1",
+    );
     expect(routes.searchWith("a b")).toBe("/search?q=a+b");
     expect(routes.searchWith("a", "c1")).toBe("/search?q=a&cursor=c1");
   });
