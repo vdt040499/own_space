@@ -1,13 +1,10 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
-import type { PersonInput } from "@/lib/auth-schemas";
+import type { LoginDetails, PersonInput } from "@/lib/auth-schemas";
 import { generatePassword } from "@/server/auth/generate-password";
 import { hashPassword } from "@/server/auth/password";
 import { isNotFound, isUniqueViolation } from "./genres";
-
-/** What the owner sends to a friend. The password is not stored anywhere. */
-export type LoginDetails = { name: string; email: string; password: string };
 
 export type Person = {
   id: string;

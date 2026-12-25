@@ -44,6 +44,7 @@ export const routes = {
     library: (show?: string): string => withQuery(ADMIN_BASE, { show }),
     genres: `${ADMIN_BASE}/genres`,
     categories: `${ADMIN_BASE}/categories`,
+    people: `${ADMIN_BASE}/people`,
     newTitle: `${ADMIN_BASE}/titles/new`,
     title: (id: string): string =>
       `${ADMIN_BASE}/titles/${encodeURIComponent(id)}`,

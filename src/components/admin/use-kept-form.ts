@@ -3,10 +3,7 @@
 import { startTransition, useActionState, type FormEvent } from "react";
 import type { ActionResult } from "@/lib/action-result";
 
-type Action = (
-  first: unknown,
-  second?: unknown,
-) => Promise<ActionResult<unknown>>;
+type Action<T> = (first: unknown, second?: unknown) => Promise<ActionResult<T>>;
 
 /**
  * `useActionState` for forms that keep what was typed. React resets a form
@@ -14,9 +11,9 @@ type Action = (
  * `<select>` back to the old value. Submitting by hand avoids that; `action`
  * stays on the form so it still posts without JavaScript.
  */
-export function useKeptForm(action: Action) {
+export function useKeptForm<T>(action: Action<T>) {
   const [state, formAction, pending] = useActionState<
-    ActionResult<unknown> | null,
+    ActionResult<T> | null,
     FormData
   >(action, null);
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {

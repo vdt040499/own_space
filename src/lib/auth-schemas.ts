@@ -31,3 +31,6 @@ export type UserUpsertInput = z.infer<typeof userUpsertInput>;
 /** "Add a friend" on the People page. The server makes the password. */
 export const personInput = userUpsertInput.pick({ name: true, email: true });
 export type PersonInput = z.infer<typeof personInput>;
+
+/** What the owner sends to a friend. The password is not stored anywhere. */
+export type LoginDetails = PersonInput & { password: string };
