@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { countLabel } from "../src/lib/count-label";
+import { PROGRESS_STORAGE_KEY } from "../src/lib/reading-progress";
 import { messages } from "../src/messages/en";
 import { LOGGED_OUT_STATE } from "./support/accounts";
 
@@ -32,6 +33,16 @@ const pathAndHash = (page: Page) => {
   const { pathname, hash } = new URL(page.url());
   return `${pathname}${hash}`;
 };
+
+/**
+ * Waits until the album page runs its own code. The photos are already in the
+ * server's HTML, so seeing them is not enough; the saved visit is the sign.
+ */
+const albumRuns = (page: Page) =>
+  page.waitForFunction(
+    ([key, slug]) => localStorage.getItem(key!)?.includes(slug!),
+    [PROGRESS_STORAGE_KEY, ALBUM.split("/").at(-1)!],
+  );
 
 test("the albums page lists albums and filters by genre", async ({ page }) => {
   await page.goto("/albums");
@@ -103,6 +114,7 @@ test("photos stand in straight rows across the page", async ({ page }) => {
 test("Back closes the open photo and stays in the album", async ({ page }) => {
   await page.goto("/albums");
   await card(page, NAME).click();
+  await albumRuns(page);
   await photos(page).nth(4).click();
 
   await expect(shownPhoto(page, 5)).toBeVisible();
@@ -132,6 +144,7 @@ test("Back closes the open photo and stays in the album", async ({ page }) => {
 test("the close button leaves no extra step behind", async ({ page }) => {
   await page.goto("/albums");
   await card(page, NAME).click();
+  await albumRuns(page);
   await photos(page).first().click();
   await expect(shownPhoto(page, 1)).toBeVisible();
   await viewerOf(page).getByRole("button", { name: viewer.close }).click();
@@ -195,7 +208,7 @@ test.describe("on a touch screen", () => {
 
 test("an album joins the recently viewed row", async ({ page }) => {
   await page.goto(ALBUM);
-  await expect(photos(page)).toHaveCount(PHOTO_COUNT);
+  await albumRuns(page);
   await page.goto("/");
   const recent = page
     .getByRole("region", { name: messages.home.recentlyViewed })
