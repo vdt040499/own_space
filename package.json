@@ -22,6 +22,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "user:upsert": "tsx scripts/user-upsert.ts",
+    "icons": "tsx scripts/make-icons.ts",
     "backup:upload": "tsx scripts/backup-upload.ts",
     "db:seed": "prisma db seed"
   },
