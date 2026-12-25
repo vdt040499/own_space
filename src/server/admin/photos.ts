@@ -204,7 +204,11 @@ async function withLockedPhoto<T>(
       where: { id },
       include: { title: true },
     });
-    return photo ? change(photo, tx) : { ok: false, error: "not_found" };
+    // Deleted, or moved to an album that is not locked, while this waited.
+    if (!photo || photo.titleId !== found?.titleId) {
+      return { ok: false, error: "not_found" };
+    }
+    return change(photo, tx);
   });
 }
 

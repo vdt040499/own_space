@@ -8,6 +8,7 @@ import { newPhotoUploadKey, newUploadKey } from "@/server/storage/keys";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import type { StorageService } from "@/server/storage/types";
 import { cleanDatabase } from "../../../test/clean-database";
+import { lockTitle } from "./lock-title";
 import {
   addPhotos,
   deletePhoto,
@@ -456,6 +457,23 @@ describe("movePhoto", () => {
       error: "last_photo",
     });
     expect(await order(source.id)).toEqual(["p2", "new"]);
+  });
+
+  it("stops a delete that was waiting while the photo moved away", async () => {
+    const { source, target } = await twoAlbums(2);
+    let waiting: ReturnType<typeof deletePhoto> | undefined;
+    await db.$transaction(async (tx) => {
+      await lockTitle(tx, source.id);
+      waiting = deletePhoto({ id: "p1" }, db, storage);
+      // Long enough for the delete to read the photo and ask for the lock.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await tx.photo.update({
+        where: { id: "p1" },
+        data: { titleId: target.id, position: 8 },
+      });
+    });
+    expect(await waiting).toEqual({ ok: false, error: "not_found" });
+    expect(await order(target.id)).toEqual(["theirs", "p1"]);
   });
 
   it("empties an album that is not published", async () => {
