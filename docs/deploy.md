@@ -148,6 +148,8 @@ Running it again with the same email changes the password. This is also the way 
 
 Then log in, open **Admin > People** and add one account per friend. The site makes the password and shows it once; **Copy login details** copies the address, email and password as one message.
 
+A new account can look but not download. **Allow downloads** on the People page lets that friend download photos, albums and videos; **Stop downloads** takes it back at once. The owner's account always can. Videos need one setting at Bunny first ([bunny-setup.md](bunny-setup.md) section 3).
+
 ### Moving friends to their own accounts
 
 Only for a site that already had one shared `READER` account before personal accounts (Phase 9).
@@ -256,4 +258,4 @@ Do these in order. They need the live site.
 
    They only read: they log in, open pages and check headers, and upload nothing. They need at least one published comic with a chapter and one published video, which steps 4 and 5 give.
 7. **Backups**: section 7 of this guide, including `deploy/restore-check.sh`.
-8. **Caps**: B2 caps and Bunny limits ([b2-setup.md](b2-setup.md) section 9, [bunny-setup.md](bunny-setup.md) section 9).
+8. **Caps**: B2 caps and Bunny limits ([b2-setup.md](b2-setup.md) section 9, [bunny-setup.md](bunny-setup.md) section 9). Album downloads read from B2 directly, so many of them count toward its download cap.
