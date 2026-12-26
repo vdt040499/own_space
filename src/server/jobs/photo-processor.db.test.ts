@@ -11,6 +11,7 @@ import { createLocalDriver } from "@/server/storage/local-driver";
 import type { StorageService } from "@/server/storage/types";
 import { cleanDatabase } from "../../../test/clean-database";
 import { makeImage } from "../../../test/fixtures/images";
+import { waitForDeletions } from "./deletions";
 import { processPhoto } from "./photo-processor";
 import { failInterruptedPhotos } from "./recover";
 
@@ -116,6 +117,7 @@ describe("processPhoto", () => {
     });
 
     await deletePhoto({ id }, db, storage);
+    await waitForDeletions();
     expect(await storage.head("private", imageKey!)).toBeNull();
     expect(await storage.head("private", thumbKey!)).toBeNull();
   });

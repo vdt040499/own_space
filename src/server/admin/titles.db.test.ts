@@ -3,9 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
+import { retryDeletions, waitForDeletions } from "@/server/jobs/deletions";
+import { log } from "@/server/log";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import { newCoverUploadKey } from "@/server/storage/keys";
-import type { StorageService } from "@/server/storage/types";
+import { StorageError, type StorageService } from "@/server/storage/types";
 import { makeImage } from "../../../test/fixtures/images";
 import { fakeVideo } from "../../../test/fixtures/fake-video";
 import { cleanDatabase } from "../../../test/clean-database";
@@ -29,7 +31,12 @@ beforeEach(async () => {
     secret: "s".repeat(32),
   });
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(async () => {
+  // Nothing stays on the list when storage works.
+  await waitForDeletions();
+  expect(await db.pendingDeletion.count()).toBe(0);
+  await rm(root, { recursive: true, force: true });
+});
 
 const base = {
   type: "COMIC" as const,
@@ -204,20 +211,129 @@ describe("an owner-only title", () => {
 });
 
 describe("deleteTitle", () => {
-  it("refuses a title that has chapters, and deletes an empty one", async () => {
-    const { id } = await makeTitle();
-    await db.chapter.create({ data: { titleId: id, number: 1 } });
-    expect(
-      await deleteTitle(id, db, storage, fakeVideo().service),
-    ).toMatchObject({
-      ok: false,
-      error: "conflict",
+  type File = { bucket: "private" | "public"; key: string };
+
+  /** A comic with a cover and a ready, a failed and a processing chapter. */
+  async function makeComic(slug: string, ownerOnly = false) {
+    const { id } = await makeTitle({
+      name: slug,
+      slug,
+      ageRating: "ALL",
+      rightsNote: "Original work by the owner",
     });
-    await db.chapter.deleteMany();
-    expect(
-      await deleteTitle(id, db, storage, fakeVideo().service),
-    ).toMatchObject({ ok: true });
+    const bucket = ownerOnly ? "private" : "public";
+    const cover = `covers/${id}/c.webp`;
+    const pages = [1, 2].map((n) => `comics/${id}/ready/${n}.webp`);
+    const failed = `uploads/${id}/failed.png`;
+    const processing = `uploads/${id}/processing.png`;
+    await db.title.update({
+      where: { id },
+      data: {
+        ownerOnly,
+        status: ownerOnly ? "DRAFT" : "PUBLISHED",
+        coverKey: cover,
+        chapters: {
+          create: [
+            {
+              number: 1,
+              status: "READY",
+              pages: {
+                create: pages.map((imageKey, index) => ({
+                  position: index + 1,
+                  imageKey,
+                  width: 1,
+                  height: 1,
+                })),
+              },
+            },
+            { number: 2, status: "FAILED", sourceKeys: [failed] },
+            { number: 3, status: "PROCESSING", sourceKeys: [processing] },
+          ],
+        },
+      },
+    });
+    const files: File[] = [
+      ...[cover, ...pages].map((key) => ({ bucket, key }) as const),
+      ...[failed, processing].map(
+        (key) => ({ bucket: "private", key }) as const,
+      ),
+    ];
+    for (const file of files) {
+      await storage.put(
+        file.bucket,
+        file.key,
+        Buffer.from("x"),
+        "application/octet-stream",
+      );
+    }
+    return { id, files };
+  }
+  async function stored(files: File[]): Promise<string[]> {
+    const found: string[] = [];
+    for (const { bucket, key } of files) {
+      if (await storage.head(bucket, key)) found.push(key);
+    }
+    return found;
+  }
+  const remove = (id: string) =>
+    deleteTitle(id, db, storage, fakeVideo().service);
+
+  it.each([
+    ["a published comic", false],
+    ["an owner-only comic", true],
+  ])("deletes %s with all its chapters and files", async (_name, mark) => {
+    const comic = await makeComic("one", mark);
+    const other = await makeComic("two", mark);
+    expect(await stored(comic.files)).toHaveLength(5);
+
+    expect(await remove(comic.id)).toEqual({ ok: true, data: null });
+    expect(await db.title.findMany({ select: { id: true } })).toEqual([
+      { id: other.id },
+    ]);
+    expect(await db.chapter.count()).toBe(3);
+    expect(await db.page.count()).toBe(2);
+
+    await waitForDeletions();
+    expect(await stored(comic.files)).toEqual([]);
+    expect(await stored(other.files)).toHaveLength(5);
+  });
+
+  it("reports a missing title", async () => {
+    expect(await remove("missing")).toEqual({ ok: false, error: "not_found" });
+  });
+
+  it("remembers files that storage could not delete", async () => {
+    vi.spyOn(log, "error").mockImplementation(() => {});
+    const { id, files } = await makeComic("one");
+    const broken = vi
+      .spyOn(storage, "delete")
+      .mockRejectedValue(new StorageError("request_failed"));
+    expect(await remove(id)).toMatchObject({ ok: true });
+    await waitForDeletions();
     expect(await db.title.count()).toBe(0);
+    expect(await db.pendingDeletion.count()).toBe(5);
+
+    broken.mockRestore();
+    const later = new Date(Date.now() + 11 * 60_000);
+    await retryDeletions({ db, storage, now: () => later });
+    expect(await stored(files)).toEqual([]);
+  });
+
+  it("deletes nothing when the rows cannot be deleted", async () => {
+    const { id, files } = await makeComic("one");
+    const failing = db.$extends({
+      query: {
+        pendingDeletion: {
+          createMany: () => Promise.reject(new Error("no space left")),
+        },
+      },
+    }) as unknown as typeof db;
+    await expect(
+      deleteTitle(id, failing, storage, fakeVideo().service),
+    ).rejects.toThrow("no space left");
+    expect(await db.title.count()).toBe(1);
+    expect(await db.chapter.count()).toBe(3);
+    expect(await stored(files)).toHaveLength(5);
   });
 });
 
@@ -237,6 +353,7 @@ describe("setCover", () => {
     const key = await upload(id, await makeImage({ width: 900, height: 1200 }));
     const result = await setCover(id, key, db, storage);
     expect(result).toMatchObject({ ok: true });
+    await waitForDeletions();
     const { coverKey } = await db.title.findUniqueOrThrow({ where: { id } });
     expect(coverKey).toMatch(new RegExp(`^covers/${id}/[0-9a-f-]{36}\\.webp$`));
     expect(await storage.head("public", coverKey!)).not.toBeNull();
@@ -253,11 +370,13 @@ describe("setCover", () => {
     };
     const first = await set();
     const second = await set();
+    await waitForDeletions();
     expect(await storage.head("private", first)).toBeNull();
     expect(await storage.head("private", second)).not.toBeNull();
     expect(await storage.head("public", second)).toBeNull();
 
     await deleteTitle(id, db, storage, fakeVideo().service);
+    await waitForDeletions();
     expect(await storage.head("private", second)).toBeNull();
   });
 
@@ -297,6 +416,7 @@ describe("setCover", () => {
     const second = (await db.title.findUniqueOrThrow({ where: { id } }))
       .coverKey!;
     expect(second).not.toBe(first);
+    await waitForDeletions();
     expect(await storage.head("public", first)).toBeNull();
     expect(await storage.head("public", second)).not.toBeNull();
   });
@@ -447,13 +567,11 @@ describe("an album", () => {
       data: null,
     });
     expect(await db.photo.count()).toBe(0);
-    // The files go in the background.
-    await vi.waitFor(async () => {
-      for (const key of files) {
-        expect(await storage.head("public", key)).toBeNull();
-      }
-      expect(await storage.head("private", "uploads/o")).toBeNull();
-    });
+    await waitForDeletions();
+    for (const key of files) {
+      expect(await storage.head("public", key)).toBeNull();
+    }
+    expect(await storage.head("private", "uploads/o")).toBeNull();
   });
 
   it("does not take an uploaded cover: its cover is one of its photos", async () => {

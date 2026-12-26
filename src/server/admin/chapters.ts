@@ -11,12 +11,17 @@ import {
   MAX_UPLOADS_PER_REQUEST,
 } from "@/lib/image-limits";
 import type { UploadTicket } from "@/lib/upload-client";
-import { deleteQuietly } from "@/server/storage/delete-quietly";
+import {
+  listDeletions,
+  startDeletions,
+  type StoredFile,
+} from "@/server/jobs/deletions";
 import { imageBucket } from "@/server/storage/image-bucket";
 import { isUploadKeyFor, newUploadKey } from "@/server/storage/keys";
 import { signUploads } from "@/server/storage/sign-uploads";
 import type { StorageService } from "@/server/storage/types";
-import { isNotFound, isUniqueViolation } from "./genres";
+import { isMissingParent, isNotFound, isUniqueViolation } from "./genres";
+import { lockTitle } from "./lock-title";
 
 /** Statuses from which a chapter may start (or restart) processing. */
 const STARTABLE = ["DRAFT", "READY", "FAILED"] as const;
@@ -79,6 +84,8 @@ export async function createChapter(
     if (isUniqueViolation(error)) {
       return { ok: false, error: "conflict", fieldErrors: { number: "taken" } };
     }
+    // The comic was deleted after it was found above.
+    if (isMissingParent(error)) return { ok: false, error: "not_found" };
     throw error;
   }
 }
@@ -103,36 +110,52 @@ export async function updateChapter(
   }
 }
 
+/** Everything stored for one chapter, whatever its status. */
+export function chapterFiles(
+  title: { ownerOnly: boolean },
+  chapter: { sourceKeys: string[]; pages: { imageKey: string }[] },
+): StoredFile[] {
+  const store = imageBucket(title);
+  return [
+    ...chapter.sourceKeys.map((key) => ({ store: "private", key }) as const),
+    ...chapter.pages.map((page) => ({ store, key: page.imageKey })),
+  ];
+}
+
 /**
- * Deletes a chapter in any status. The rows go at once; the stored files are
- * removed afterwards, best effort (a failed delete only leaves a stray file).
+ * Deletes a chapter in any status. The rows go at once; the stored files go
+ * after the answer. Under the title's lock nothing can take off "Only me" and
+ * move the pages meanwhile.
  */
 export async function deleteChapter(
   id: string,
   db: PrismaClient,
   storage: StorageService,
 ): Promise<ActionResult<{ titleId: string }>> {
-  const chapter = await db.chapter.findUnique({
-    where: { id },
-    select: {
-      titleId: true,
-      sourceKeys: true,
-      title: { select: { ownerOnly: true } },
-      pages: { select: { imageKey: true } },
-    },
+  const deleted = await db.$transaction(async (tx) => {
+    const found = await tx.chapter.findUnique({
+      where: { id },
+      select: { titleId: true },
+    });
+    if (!found) return null;
+    await lockTitle(tx, found.titleId);
+    const chapter = await tx.chapter.findUnique({
+      where: { id },
+      select: {
+        sourceKeys: true,
+        title: { select: { ownerOnly: true } },
+        pages: { select: { imageKey: true } },
+      },
+    });
+    // Deleted while this waited for the lock.
+    if (!chapter) return null;
+    await tx.chapter.delete({ where: { id } });
+    const files = chapterFiles(chapter.title, chapter);
+    return { ...found, listed: await listDeletions(tx, files) };
   });
-  if (!chapter) return { ok: false, error: "not_found" };
-  await db.chapter.delete({ where: { id } });
-
-  const bucket = imageBucket(chapter.title);
-  const removals = [
-    ...chapter.sourceKeys.map((key) => deleteQuietly(storage, "private", key)),
-    ...chapter.pages.map((page) =>
-      deleteQuietly(storage, bucket, page.imageKey),
-    ),
-  ];
-  void Promise.all(removals);
-  return { ok: true, data: { titleId: chapter.titleId } };
+  if (!deleted) return { ok: false, error: "not_found" };
+  startDeletions(deleted.listed, { db, storage });
+  return { ok: true, data: { titleId: deleted.titleId } };
 }
 
 /**

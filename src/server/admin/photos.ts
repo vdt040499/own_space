@@ -12,25 +12,23 @@ import type { AlbumChoice } from "@/lib/photo-review";
 import type { UploadTicket } from "@/lib/upload-client";
 import { toAlbumPhoto } from "@/server/catalog/queries";
 import { readyPhotos } from "@/server/catalog/visibility";
-import { mapLimit } from "@/server/jobs/map-limit";
-import { deleteQuietly } from "@/server/storage/delete-quietly";
+import {
+  listDeletions,
+  startDeletions,
+  type StoredFile,
+} from "@/server/jobs/deletions";
 import { imageBucket } from "@/server/storage/image-bucket";
 import { isPhotoUploadKeyFor, newPhotoUploadKey } from "@/server/storage/keys";
 import { signUploads } from "@/server/storage/sign-uploads";
-import type { Bucket, StorageService } from "@/server/storage/types";
+import type { StorageService } from "@/server/storage/types";
 import { isUniqueViolation } from "./genres";
 import { lockTitle } from "./lock-title";
-
-/** Files of one album deleted at the same time. */
-const DELETE_CONCURRENCY = 8;
 
 export interface PhotoDeps {
   db: PrismaClient;
   /** Puts a photo on the background queue. */
   enqueue: (photoId: string) => void;
 }
-
-type StoredFile = { bucket: Bucket; key: string | null };
 
 /** Everything stored for one photo, whatever its status. */
 export function photoFiles(
@@ -41,22 +39,12 @@ export function photoFiles(
     thumbKey: string | null;
   },
 ): StoredFile[] {
-  const bucket = imageBucket(title);
+  const store = imageBucket(title);
   return [
-    { bucket: "private", key: photo.sourceKey },
-    { bucket, key: photo.imageKey },
-    { bucket, key: photo.thumbKey },
+    { store: "private", key: photo.sourceKey },
+    { store, key: photo.imageKey },
+    { store, key: photo.thumbKey },
   ];
-}
-
-/** Deletes files best effort, a few at a time. Never rejects. */
-export async function deletePhotoFiles(
-  storage: StorageService,
-  files: StoredFile[],
-): Promise<void> {
-  await mapLimit(files, DELETE_CONCURRENCY, ({ bucket, key }) =>
-    deleteQuietly(storage, bucket, key),
-  );
 }
 
 /** The album's photo count, or `null` when there is no such album. */
@@ -215,13 +203,14 @@ export async function fillAlbum(
       })),
       select: { id: true, position: true },
     });
-    return { added, files: old.flatMap((photo) => photoFiles(album, photo)) };
+    const files = old.flatMap((photo) => photoFiles(album, photo));
+    return { added, listed: await listDeletions(tx, files) };
   });
   if (typeof result === "string") return { ok: false, error: result };
   result.added
     .sort((a, b) => a.position - b.position)
     .forEach((photo) => enqueue(photo.id));
-  await deletePhotoFiles(storage, result.files);
+  startDeletions(result.listed, { db, storage });
   return { ok: true, data: null };
 }
 
@@ -295,11 +284,13 @@ export async function deletePhoto(
     }
     await tx.photo.delete({ where: { id } });
     await forgetCover(photo, tx);
-    return { ok: true, data: photo };
+    const listed = await listDeletions(tx, photoFiles(photo.title, photo));
+    return { ok: true, data: { titleId: photo.titleId, listed } };
   });
   if (!result.ok) return result;
-  await deletePhotoFiles(storage, photoFiles(result.data.title, result.data));
-  return { ok: true, data: { titleId: result.data.titleId } };
+  const { titleId, listed } = result.data;
+  startDeletions(listed, { db, storage });
+  return { ok: true, data: { titleId } };
 }
 
 /** Makes a processed photo the album's cover. */

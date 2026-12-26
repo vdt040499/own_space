@@ -1,8 +1,12 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
-import { deleteVideoQuietly } from "@/server/jobs/video-sync";
-import { deleteQuietly } from "@/server/storage/delete-quietly";
+import {
+  discardFiles,
+  listDeletions,
+  startDeletions,
+  type ListedFile,
+} from "@/server/jobs/deletions";
 import { imageBucket } from "@/server/storage/image-bucket";
 import { isAutoCoverKey } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
@@ -45,7 +49,7 @@ export async function prepareVideoUpload(
   const row = await db.video.findUnique({
     where: { titleId },
     include: {
-      title: { select: { name: true, status: true, ownerOnly: true } },
+      title: { select: { name: true, status: true } },
     },
   });
   if (!row) return { ok: false, error: "not_found" };
@@ -79,16 +83,17 @@ export async function prepareVideoUpload(
 
     const videoId = await video.create(row.title.name);
     // Claim the row only if nothing changed while the video was being made.
-    let claimed = 0;
-    let oldCover: string | null = null;
+    const deps = { db, storage, video };
+    let listed: ListedFile[] | null = null;
     try {
-      claimed = await db.$transaction(async (tx) => {
+      listed = await db.$transaction(async (tx) => {
         // Publishing takes the same lock, so it cannot slip in between.
         await lockTitle(tx, titleId);
-        const unpublished = await tx.title.count({
+        const title = await tx.title.findUnique({
           where: { id: titleId, status: "DRAFT" },
+          select: { coverKey: true, ownerOnly: true },
         });
-        if (!unpublished) return 0;
+        if (!title) return null;
         const changed = await tx.video.updateMany({
           where: { titleId, bunnyVideoId, status },
           data: {
@@ -98,27 +103,25 @@ export async function prepareVideoUpload(
             durationSec: null,
           },
         });
-        if (changed.count > 0) {
-          const { coverKey } = await tx.title.findUniqueOrThrow({
+        if (changed.count === 0) return null;
+        const { coverKey } = title;
+        const oldCover = coverKey && isAutoCoverKey(coverKey) ? coverKey : null;
+        if (oldCover) {
+          await tx.title.update({
             where: { id: titleId },
-            select: { coverKey: true },
+            data: { coverKey: null },
           });
-          if (coverKey && isAutoCoverKey(coverKey)) {
-            const removed = await tx.title.updateMany({
-              where: { id: titleId, coverKey },
-              data: { coverKey: null },
-            });
-            if (removed.count > 0) oldCover = coverKey;
-          }
         }
-        return changed.count;
+        return listDeletions(tx, [
+          { store: "video", key: bunnyVideoId },
+          { store: imageBucket(title), key: oldCover },
+        ]);
       });
     } finally {
-      if (claimed === 0) await deleteVideoQuietly(video, videoId);
+      if (!listed) await discardFiles([{ store: "video", key: videoId }], deps);
     }
-    if (claimed === 0) return { ok: false, error: "wrong_status" };
-    if (bunnyVideoId) await deleteVideoQuietly(video, bunnyVideoId);
-    await deleteQuietly(storage, imageBucket(row.title), oldCover);
+    if (!listed) return { ok: false, error: "wrong_status" };
+    startDeletions(listed, deps);
     return { ok: true, data: { videoId, ...video.signUpload(videoId) } };
   } catch (error) {
     if (error instanceof VideoError) return { ok: false, error: "storage" };
