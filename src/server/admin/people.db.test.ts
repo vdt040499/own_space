@@ -12,6 +12,7 @@ import {
   deletePerson,
   listPeople,
   resetPassword,
+  setCanDownload,
   unblockPerson,
 } from "./people";
 
@@ -208,6 +209,38 @@ describe("the owner's account", () => {
   });
 });
 
+describe("setCanDownload", () => {
+  const column = async (id: string) =>
+    (await db.user.findUniqueOrThrow({ where: { id } })).canDownload;
+
+  it("is off for a new account, and goes on and off without a logout", async () => {
+    const { id } = await addMinh();
+    const { token } = await createSession(id);
+    expect(await column(id)).toBe(false);
+
+    expect(await setCanDownload({ id }, true, db)).toEqual({
+      ok: true,
+      data: null,
+    });
+    expect((await listPeople(db))[0]).toMatchObject({ canDownload: true });
+    expect((await findSessionUser(token))?.canDownload).toBe(true);
+
+    await setCanDownload({ id }, false, db);
+    expect((await findSessionUser(token))?.canDownload).toBe(false);
+  });
+
+  it("cannot change the owner's account or a missing one", async () => {
+    const owner = await addOwner();
+    for (const id of [owner.id, "missing"]) {
+      expect(await setCanDownload({ id }, true, db)).toEqual({
+        ok: false,
+        error: "not_found",
+      });
+    }
+    expect(await column(owner.id)).toBe(false);
+  });
+});
+
 describe("listPeople", () => {
   it("lists the friends by name, without the owner", async () => {
     await addOwner();
@@ -221,6 +254,7 @@ describe("listPeople", () => {
       id,
       ...minh,
       shared: false,
+      canDownload: false,
       blocked: true,
       lastActiveAt: null,
       devices: 0,

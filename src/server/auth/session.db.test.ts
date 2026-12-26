@@ -44,8 +44,28 @@ describe("sessions", () => {
       name: "Reader",
       role: "READER",
       shared: false,
+      canDownload: false,
     });
     expect(found).not.toHaveProperty("passwordHash");
+  });
+
+  it("lets the ADMIN download always, a friend only when allowed", async () => {
+    const friend = await makeUser();
+    const { token } = await createSession(friend.id);
+    expect((await findSessionUser(token))?.canDownload).toBe(false);
+
+    await db.user.update({
+      where: { id: friend.id },
+      data: { canDownload: true },
+    });
+    expect((await findSessionUser(token))?.canDownload).toBe(true);
+
+    // The owner's column stays false; the role is enough.
+    await db.user.update({
+      where: { id: friend.id },
+      data: { role: "ADMIN", canDownload: false },
+    });
+    expect((await findSessionUser(token))?.canDownload).toBe(true);
   });
 
   it("treats forged and missing tokens as logged out", async () => {

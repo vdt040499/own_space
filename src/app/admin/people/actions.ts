@@ -10,6 +10,7 @@ import {
   blockPerson,
   deletePerson,
   resetPassword,
+  setCanDownload,
   unblockPerson,
 } from "@/server/admin/people";
 import { db } from "@/server/db/client";
@@ -34,6 +35,18 @@ export const blockPersonAction = adminAction(idInput, async (input) => {
 
 export const unblockPersonAction = adminAction(idInput, async (input) => {
   const result = await unblockPerson(input, db);
+  if (result.ok) revalidatePath(routes.admin.people);
+  return result;
+});
+
+export const allowDownloadsAction = adminAction(idInput, async (input) => {
+  const result = await setCanDownload(input, true, db);
+  if (result.ok) revalidatePath(routes.admin.people);
+  return result;
+});
+
+export const stopDownloadsAction = adminAction(idInput, async (input) => {
+  const result = await setCanDownload(input, false, db);
   if (result.ok) revalidatePath(routes.admin.people);
   return result;
 });

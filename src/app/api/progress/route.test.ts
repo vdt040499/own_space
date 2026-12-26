@@ -37,6 +37,7 @@ const friend = {
   name: "A",
   role: "READER",
   shared: false,
+  canDownload: false,
 };
 const entry = {
   slug: "wind-knight",

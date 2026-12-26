@@ -274,6 +274,9 @@ export const messages = {
         "Make a new password? The old one stops working and this person is logged out everywhere.",
       block: "Block",
       unblock: "Unblock",
+      canDownload: "Can download",
+      allowDownloads: "Allow downloads",
+      stopDownloads: "Stop downloads",
       confirmDelete:
         "Delete this account and its history? This cannot be undone.",
     },

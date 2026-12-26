@@ -45,6 +45,8 @@ model User {
   blockedAt    DateTime?
   /// Several people use this login, so its progress never leaves the browser.
   shared       Boolean    @default(false)
+  /// May download photos, albums and videos. The ADMIN always may.
+  canDownload  Boolean    @default(false)
   sessions     Session[]
   progress     Progress[]
 }

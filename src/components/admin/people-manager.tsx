@@ -30,6 +30,7 @@ export type PersonRow = {
   name: string;
   email: string;
   shared: boolean;
+  canDownload: boolean;
   blocked: boolean;
   /** "today", "3 weeks ago"; null when there is no sign of life. */
   lastActive: string | null;
@@ -142,6 +143,8 @@ function PersonItem({
   resetAction,
   blockAction,
   unblockAction,
+  allowDownloadsAction,
+  stopDownloadsAction,
   deleteAction,
 }: {
   person: PersonRow;
@@ -149,6 +152,8 @@ function PersonItem({
   resetAction: Action<Details>;
   blockAction: Action<null>;
   unblockAction: Action<null>;
+  allowDownloadsAction: Action<null>;
+  stopDownloadsAction: Action<null>;
   deleteAction: Action<null>;
 }) {
   const [resetState, resetForm, resetting] = useActionState<
@@ -163,7 +168,11 @@ function PersonItem({
     ActionResult<null> | null,
     FormData
   >(deleteAction, null);
-  const pending = resetting || blocking || deleting;
+  const [downloadState, downloadForm, changingDownloads] = useActionState<
+    ActionResult<null> | null,
+    FormData
+  >(person.canDownload ? stopDownloadsAction : allowDownloadsAction, null);
+  const pending = resetting || blocking || deleting || changingDownloads;
 
   return (
     <li className="flex flex-col gap-3 p-4 md:px-5">
@@ -172,6 +181,9 @@ function PersonItem({
           <h3 className="min-w-0 font-medium break-words">{person.name}</h3>
           {person.shared ? (
             <Badge variant="secondary">{peoplePage.shared}</Badge>
+          ) : null}
+          {person.canDownload ? (
+            <Badge variant="outline">{peoplePage.canDownload}</Badge>
           ) : null}
           {person.blocked ? (
             <Badge variant="destructive">{peoplePage.blocked}</Badge>
@@ -203,6 +215,19 @@ function PersonItem({
             {peoplePage.newPassword}
           </Button>
         </RowAction>
+        <RowAction id={person.id} action={downloadForm}>
+          <Button
+            type="submit"
+            variant="outline"
+            size="lg"
+            disabled={pending}
+            className={ROW_BUTTON_CLASS}
+          >
+            {person.canDownload
+              ? peoplePage.stopDownloads
+              : peoplePage.allowDownloads}
+          </Button>
+        </RowAction>
         <RowAction id={person.id} action={blockForm}>
           <Button
             type="submit"
@@ -231,6 +256,7 @@ function PersonItem({
         </RowAction>
       </div>
       <ActionError state={resetState} />
+      <ActionError state={downloadState} />
       <ActionError state={blockState} />
       <ActionError state={deleteState} />
       {resetState?.ok ? (
@@ -244,7 +270,7 @@ function PersonItem({
   );
 }
 
-/** Friends' accounts: add one, make a new password, block, delete. */
+/** Friends' accounts: add one, make a new password, allow downloads, block, delete. */
 export function PeopleManager({
   people,
   siteUrl,
@@ -258,6 +284,8 @@ export function PeopleManager({
   resetAction: Action<Details>;
   blockAction: Action<null>;
   unblockAction: Action<null>;
+  allowDownloadsAction: Action<null>;
+  stopDownloadsAction: Action<null>;
   deleteAction: Action<null>;
 }) {
   return (
