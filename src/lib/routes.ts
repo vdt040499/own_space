@@ -81,6 +81,15 @@ export const routes = {
     `${API_BASE}/recent-titles?${new URLSearchParams(
       slugs.map((slug) => ["slug", slug]),
     )}`,
+  /** Files, for a plain `<a>`: a `<Link>` would download while prefetching. */
+  downloads: {
+    photo: (id: string): string =>
+      `${API_BASE}/downloads/photos/${encodeURIComponent(id)}`,
+    album: (slug: string): string =>
+      `${API_BASE}/downloads/albums/${encodeURIComponent(slug)}`,
+    video: (slug: string): string =>
+      `${API_BASE}/downloads/videos/${encodeURIComponent(slug)}`,
+  },
   title: (slug: string): string => `/titles/${encodeURIComponent(slug)}`,
   /** Reader path; `page` adds the anchor the reader scrolls to. */
   chapter: (slug: string, number: number, page?: number): string =>

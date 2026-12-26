@@ -48,6 +48,7 @@ function BarButton({
  * photo is open and makes the changes.
  */
 export function PhotoReview({
+  slug,
   albumName,
   ownerOnly,
   photos,
@@ -60,6 +61,8 @@ export function PhotoReview({
   onCover,
   onDelete,
 }: {
+  /** For the names of downloaded photos. */
+  slug: string;
   albumName: string;
   ownerOnly: boolean;
   /** Every tile, also those that cannot be opened. */
@@ -90,6 +93,7 @@ export function PhotoReview({
     <PhotoViewer
       albumName={albumName}
       ownerOnly={ownerOnly}
+      downloadSlug={slug}
       photos={files}
       index={tile === null ? null : slide}
       onShow={(shown) => {

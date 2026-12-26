@@ -12,6 +12,8 @@ export type SessionUser = {
   role: "ADMIN" | "READER";
   /** Several people use this login (see `User.shared`). */
   shared: boolean;
+  /** May download. Decided only here; nothing else reads the column. */
+  canDownload: boolean;
 };
 
 /** The database stores this, never the raw cookie token. */
@@ -62,6 +64,7 @@ export async function findSessionUser(
     name: user.displayName,
     role: user.role,
     shared: user.shared,
+    canDownload: user.role === "ADMIN" || user.canDownload,
   };
 }
 

@@ -12,6 +12,9 @@ export type SignedVideoUpload = {
   headers: Record<string, string>;
 };
 
+/** The headers with which a browser continues a download after a break. */
+export type FilePart = { range?: string | null; ifRange?: string | null };
+
 /** Everything the app needs from a video provider. Server only. */
 export interface VideoService {
   /** Creates an empty video and returns the provider's id for it. */
@@ -21,6 +24,13 @@ export interface VideoService {
   get(videoId: string): Promise<VideoInfo | null>;
   /** The picture the provider made from the video, or `null` without one. */
   thumbnail(videoId: string): Promise<Buffer | null>;
+  /** Height of the best MP4 file, such as 720; `null` when there is none. */
+  mp4Height(videoId: string): Promise<number | null>;
+  /**
+   * Opens that file: 200 with all of it, 206 with the part asked for, or 416.
+   * `null` when there is none.
+   */
+  openMp4(videoId: string, part?: FilePart): Promise<Response | null>;
   /** A missing video is not an error. */
   delete(videoId: string): Promise<void>;
   /** The player's address. It expires, so build it on every request. */

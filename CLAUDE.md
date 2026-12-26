@@ -53,6 +53,7 @@ Folder names inside `src` may be adjusted in Phase 0. Server-only code must neve
 - B2 and Bunny keys exist only in server-only code. Never expose them through a `NEXT_PUBLIC_` variable.
 - The whole site requires login and sends `noindex`. Every admin page, server action and route handler needs an authentication check and an `ADMIN` role check on the server, not only in the UI.
 - There is one `ADMIN` (the owner) and one `READER` account per friend. The `ADMIN` account is created by a command, `READER` accounts on the admin People page. There is no default password: generated ones are random and shown once.
+- Downloads need `requireDownloader`: the `ADMIN` always may, a `READER` only with `canDownload`. Link to them with a plain `<a>`, never `<Link>`, which would prefetch the file.
 - The import API (`/api/import`) has no session: every route there is built with `importRoute`, which checks a device token. A token can create owner-only drafts and upload their files. It never publishes, changes or deletes a title.
 - Images of owner-only titles never go to the public bucket. Ask `imageBucket` where an image belongs, and `titleImageUrl` for its address.
 - Files upload directly from the browser to storage. After an upload, the server checks the real size and file type (not the file extension).

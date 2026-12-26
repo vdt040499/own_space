@@ -8,9 +8,11 @@ import { db } from "@/server/db/client";
 import { env } from "@/server/env";
 import {
   addPersonAction,
+  allowDownloadsAction,
   blockPersonAction,
   deletePersonAction,
   resetPasswordAction,
+  stopDownloadsAction,
   unblockPersonAction,
 } from "./actions";
 
@@ -31,6 +33,8 @@ export default async function AdminPeoplePage() {
         resetAction={resetPasswordAction}
         blockAction={blockPersonAction}
         unblockAction={unblockPersonAction}
+        allowDownloadsAction={allowDownloadsAction}
+        stopDownloadsAction={stopDownloadsAction}
         deleteAction={deletePersonAction}
       />
     </div>

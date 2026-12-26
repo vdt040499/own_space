@@ -263,6 +263,24 @@ Notes:
 - Checked with the `local` storage driver and drawn photos. Still to do by the owner after deploying: open an album on a real phone, swipe and zoom in the full-screen view, and move one photo.
 - This phase has no migration and no new environment variable. The steps "Before deploying" of Phase 10 still apply.
 
+### Phase 12: Downloads
+Design: `docs/superpowers/specs/2026-12-26-downloads-design.md`.
+Plan: `docs/superpowers/plans/2026-12-26-phase-12-downloads.md`.
+
+- [x] A download permission for each account, off until the owner turns it on; the `ADMIN` always may
+- [x] Download one photo, or a whole album as a ZIP file
+- [x] Download a video as an MP4 file from Bunny
+- [x] Buttons for accounts that may download, on the reader and admin pages
+- [x] Unit, database and e2e tests, and the guides for Bunny and deploying
+
+**Done when (verified 2026-12-26 in the test browser, not on the live site):** all tests pass, and a friend with the permission downloads a photo, an album and a video, while one without it is refused.
+
+Notes:
+- 645 unit tests, 343 database tests and the e2e suite pass (315 tests over three widths, 21 for admin content), and the production build works.
+- Checked with the `local` storage and video drivers. The code that reads MP4 files from Bunny was only tested with made-up answers, so try it on the live site first.
+- The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds a column.
+- Still to do by the owner after deploying: turn on MP4 fallback at Bunny (`docs/bunny-setup.md` section 3), allow downloads for the friends who should have it, then try a photo, an album and a video on a real iPhone and Android phone, also from the home screen icon.
+
 ## 6. Environment variables
 
 ```bash
@@ -296,5 +314,5 @@ Only `NEXT_PUBLIC_CDN_URL` reaches the browser, and it holds no secret.
 | Video delivery cost grows quickly | Limit the maximum quality, check usage weekly, set alerts |
 | Slow loading on Vietnamese networks | Owner tests on their own phone in Phase 3; keep providers replaceable |
 | Image processing fails halfway | Processing is safe to run again; errors and a Retry button show in admin |
-| A friend's login leaks | Block it or make a new password on the People page; a `READER` can only read, so nothing can be changed or deleted |
+| A friend's login leaks | Block it or make a new password on the People page; a `READER` can only read, and download if allowed, so nothing can be changed or deleted |
 | No durable job queue | Stuck chapters are marked `FAILED` on startup and can be retried |

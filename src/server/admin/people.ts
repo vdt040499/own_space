@@ -13,6 +13,8 @@ export type Person = {
   email: string;
   /** Several people use this login. */
   shared: boolean;
+  /** May download photos, albums and videos. */
+  canDownload: boolean;
   blocked: boolean;
   lastActiveAt: Date | null;
   /** Logins that still work. */
@@ -49,6 +51,7 @@ export async function listPeople(
       displayName: true,
       email: true,
       shared: true,
+      canDownload: true,
       blockedAt: true,
       sessions: {
         where: { expiresAt: { gt: now } },
@@ -67,6 +70,7 @@ export async function listPeople(
     name: user.displayName,
     email: user.email,
     shared: user.shared,
+    canDownload: user.canDownload,
     blocked: user.blockedAt !== null,
     lastActiveAt: newest(
       user.sessions[0]?.createdAt,
@@ -152,6 +156,21 @@ export async function unblockPerson(
       where: { id, ...FRIENDS },
       data: { blockedAt: null },
     });
+    return { ok: true, data: null };
+  } catch (error) {
+    if (isNotFound(error)) return { ok: false, error: "not_found" };
+    throw error;
+  }
+}
+
+/** Lets a friend download, or stops it. Works from their next request. */
+export async function setCanDownload(
+  { id }: { id: string },
+  canDownload: boolean,
+  db: PrismaClient,
+): Promise<ActionResult<null>> {
+  try {
+    await db.user.update({ where: { id, ...FRIENDS }, data: { canDownload } });
     return { ok: true, data: null };
   } catch (error) {
     if (isNotFound(error)) return { ok: false, error: "not_found" };

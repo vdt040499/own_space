@@ -155,6 +155,7 @@ export default async function AdminTitlePage({
           {title.video ? (
             <VideoSection
               titleId={title.id}
+              slug={title.slug}
               titleName={title.name}
               published={published}
               video={title.video}
@@ -164,6 +165,7 @@ export default async function AdminTitlePage({
           {title.type === "ALBUM" ? (
             <PhotosSection
               titleId={title.id}
+              slug={title.slug}
               albumName={title.name}
               ownerOnly={title.ownerOnly}
               coverKey={cardArt(title).coverKey}

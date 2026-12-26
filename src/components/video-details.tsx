@@ -3,6 +3,7 @@ import { FrameCard } from "@/components/frame-card";
 import { FreshBadge } from "@/components/fresh-badge";
 import { SaveViewed } from "@/components/save-viewed";
 import { Badge } from "@/components/ui/badge";
+import { VideoDownload } from "@/components/video-download";
 import { VideoPlayer } from "@/components/video-player";
 import { toCardTitle } from "@/lib/card-title";
 import type { TitleDetail, TitleSummary } from "@/lib/catalog-schemas";
@@ -16,11 +17,14 @@ const LINK_CLASS = "rounded-md hover:opacity-80";
 /** The page of one video: the player, then what it is. */
 export function VideoDetails({
   account,
+  canDownload,
   title,
   similar,
 }: {
   /** From `progressAccount()`. */
   account: string | null;
+  /** This account may download. */
+  canDownload: boolean;
   title: TitleDetail;
   similar: TitleSummary[];
 }) {
@@ -83,6 +87,10 @@ export function VideoDetails({
               </li>
             ))}
           </ul>
+        ) : null}
+
+        {canDownload && title.videoId ? (
+          <VideoDownload slug={title.slug} videoId={title.videoId} />
         ) : null}
 
         <p className="max-w-prose text-base leading-relaxed text-foreground/85">

@@ -18,6 +18,11 @@ export const REQUEST_LIMITS = {
   import: { max: 120, windowMs: ONE_MINUTE_MS },
   /** New drafts through the import API, per device. */
   importDraft: { max: 60, windowMs: 60 * ONE_MINUTE_MS },
+  /** Downloads, per account. The ADMIN has no limit. */
+  downloadAlbum: { max: 10, windowMs: 60 * ONE_MINUTE_MS },
+  downloadPhoto: { max: 300, windowMs: 60 * ONE_MINUTE_MS },
+  /** Continuing a video after a break is a request of its own. */
+  downloadVideo: { max: 30, windowMs: 60 * ONE_MINUTE_MS },
 } as const;
 
 /** Key for requests with no X-Forwarded-For in production. */

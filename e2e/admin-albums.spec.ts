@@ -1,8 +1,14 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { countLabel } from "../src/lib/count-label";
 import { slugify } from "../src/lib/slug";
 import { messages } from "../src/messages/en";
-import { FIXTURES_DIR, READER_STATE } from "./support/accounts";
+import { READER_STATE } from "./support/accounts";
+import {
+  createAlbum,
+  photoThumbs as thumbs,
+  photoTiles as tiles,
+  pickPhotos as pick,
+} from "./support/albums";
 
 const { admin } = messages;
 const { photos: text } = admin;
@@ -10,30 +16,6 @@ const PROCESSING_TIMEOUT_MS = 30_000;
 
 // Each test creates an album first, then waits for its photos.
 test.describe.configure({ timeout: 90_000 });
-
-const fixture = (name: string) => `${FIXTURES_DIR}/${name}`;
-
-/** Creates a draft album with all details filled in, and stays on its page. */
-async function createAlbum(page: Page, base: string, info: TestInfo) {
-  const name = info.retry ? `${base} ${info.retry}` : base;
-  await page.goto("/admin/titles/new");
-  await page.getByLabel(messages.card.type.ALBUM, { exact: true }).check();
-  await page.getByLabel(admin.fields.name, { exact: true }).fill(name);
-  await page.getByLabel("Fantasy").check();
-  await page.getByLabel(admin.fields.ageRating).selectOption("ALL");
-  await page
-    .getByLabel(admin.fields.rightsNote)
-    .fill("Original work by the owner");
-  await page.getByRole("button", { name: admin.save }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  return name;
-}
-
-const pick = (page: Page, ...files: string[]) =>
-  page.getByTestId("photos-input").setInputFiles(files.map(fixture));
-
-const tiles = (page: Page) => page.getByTestId("photo-tile");
-const thumbs = (page: Page) => tiles(page).locator("img");
 
 const tileButton = (page: Page, label: string, number: number) =>
   page.getByRole("button", {

@@ -162,6 +162,102 @@ describe("thumbnail", () => {
   });
 });
 
+describe("MP4 files", () => {
+  const FOLDER = "https://vz-1.b-cdn.net/vid";
+  const VIDEO = {
+    hasMP4Fallback: true,
+    availableResolutions: "360p,720p,480p",
+    thumbnailUrl: `${FOLDER}/thumbnail.jpg?v=2`,
+  };
+  const withFile = (file: () => Response, video: object = VIDEO) =>
+    fake((call) =>
+      call.url.startsWith(FOLDER) ? file() : Response.json(video),
+    );
+
+  it.each([
+    ["the best quality", {}, 720],
+    ["nothing above 1080p", { availableResolutions: "1080p,2160p" }, 1080],
+    ["none without the fallback", { hasMP4Fallback: false }, null],
+    ["none without a quality", { availableResolutions: null }, null],
+    ["none without an address", { thumbnailUrl: null }, null],
+  ])("knows %s", async (_, change, height) => {
+    const { impl } = withFile(() => new Response(), { ...VIDEO, ...change });
+    expect(await driver(impl).mp4Height("vid")).toBe(height);
+  });
+
+  it("gives null for a missing video or file", async () => {
+    const noVideo = fake(() => new Response(null, { status: 404 }));
+    expect(await driver(noVideo.impl).mp4Height("vid")).toBeNull();
+    expect(await driver(noVideo.impl).openMp4("vid")).toBeNull();
+    const noFile = withFile(() => new Response(null, { status: 404 }));
+    expect(await driver(noFile.impl).openMp4("vid")).toBeNull();
+  });
+
+  it("opens the file as the site, without sending the API key to the CDN", async () => {
+    const sent: { url: string; headers: Headers }[] = [];
+    // Read from the init: `new Request` moves Referer out of `headers`.
+    const impl = (async (url: string, init?: RequestInit) => {
+      sent.push({ url, headers: new Headers(init?.headers) });
+      return url.startsWith(FOLDER)
+        ? new Response("mp4", { headers: { etag: '"1"' } })
+        : Response.json(VIDEO);
+    }) as typeof fetch;
+    const file = await driver(impl).openMp4("vid");
+    expect(await file?.text()).toBe("mp4");
+    expect(file?.headers.get("etag")).toBe('"1"');
+    expect(sent[1]?.url).toBe(`${FOLDER}/play_720p.mp4`);
+    expect(sent[1]?.headers.get("referer")).toBe("https://site.example/");
+    expect(sent[1]?.headers.get("accesskey")).toBeNull();
+    expect(sent[1]?.headers.get("range")).toBeNull();
+  });
+
+  it("asks for a part when the browser continues a download", async () => {
+    const { impl, calls } = withFile(
+      () =>
+        new Response("4", {
+          status: 206,
+          headers: { "content-range": "bytes 3-3/4" },
+        }),
+    );
+    const file = await driver(impl).openMp4("vid", {
+      range: "bytes=3-",
+      ifRange: '"1"',
+    });
+    expect(file?.status).toBe(206);
+    expect(file?.headers.get("content-range")).toBe("bytes 3-3/4");
+    expect(calls[1]?.headers.get("range")).toBe("bytes=3-");
+    expect(calls[1]?.headers.get("if-range")).toBe('"1"');
+  });
+
+  it("says a part is past the end, without the length of a body it drops", async () => {
+    const { impl } = withFile(
+      () =>
+        new Response("<html>", {
+          status: 416,
+          headers: { "content-range": "bytes */4", "content-length": "6" },
+        }),
+    );
+    const file = await driver(impl).openMp4("vid", { range: "bytes=9-" });
+    expect(file?.status).toBe(416);
+    expect(Object.fromEntries(file!.headers)).toEqual({
+      "content-range": "bytes */4",
+    });
+  });
+
+  it("does not pass on a strange Range", async () => {
+    const { impl, calls } = withFile(() => new Response("mp4"));
+    await driver(impl).openMp4("vid", { range: "bytes=0-1,5-9" });
+    expect(calls[1]?.headers.get("range")).toBeNull();
+  });
+
+  it("reports a refusal", async () => {
+    const { impl } = withFile(() => new Response(null, { status: 403 }));
+    await expect(driver(impl).openMp4("vid")).rejects.toThrow(
+      "file answered 403",
+    );
+  });
+});
+
 describe("embedUrl", () => {
   it("signs an expiring token and leaks no secret", () => {
     const url = new URL(driver().embedUrl("vid", NOW));

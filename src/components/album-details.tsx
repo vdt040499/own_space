@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DownloadLink } from "@/components/download-link";
 import { FreshBadge } from "@/components/fresh-badge";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { SaveViewed } from "@/components/save-viewed";
@@ -12,10 +13,13 @@ import { messages } from "@/messages/en";
 /** The page of one album: what it is, then all its photos. */
 export function AlbumDetails({
   account,
+  canDownload,
   title,
 }: {
   /** From `progressAccount()`. */
   account: string | null;
+  /** This account may download. */
+  canDownload: boolean;
   title: TitleDetail;
 }) {
   return (
@@ -64,12 +68,23 @@ export function AlbumDetails({
               {messages.titleDetail.rights}: {title.rightsNote}
             </p>
           ) : null}
+          {canDownload && title.photos.length > 0 ? (
+            <div className="mt-6 flex">
+              <DownloadLink href={routes.downloads.album(title.slug)}>
+                {messages.album.download}
+              </DownloadLink>
+            </div>
+          ) : null}
         </div>
       </header>
 
       {/* On a phone the photos go almost to the edge of the screen. */}
       <div className="mx-auto max-w-6xl px-1 md:px-8">
-        <PhotoGallery albumName={title.name} photos={title.photos} />
+        <PhotoGallery
+          albumName={title.name}
+          photos={title.photos}
+          downloadSlug={canDownload ? title.slug : undefined}
+        />
       </div>
       <SaveViewed
         account={account}

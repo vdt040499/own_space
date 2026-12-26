@@ -33,6 +33,7 @@ type StoredPhoto = {
 /** An album's photos: upload, order, cover and what went wrong. */
 export function PhotosSection({
   titleId,
+  slug,
   albumName,
   ownerOnly,
   coverKey,
@@ -40,6 +41,8 @@ export function PhotosSection({
   albums,
 }: {
   titleId: string;
+  /** For the names of downloaded photos. */
+  slug: string;
   albumName: string;
   ownerOnly: boolean;
   /** The cover shown to readers: the chosen photo's, or the first one's. */
@@ -80,6 +83,7 @@ export function PhotosSection({
       ) : null}
       <PhotoManager
         titleId={titleId}
+        slug={slug}
         albumName={albumName}
         ownerOnly={ownerOnly}
         photos={photos.map((photo) => {

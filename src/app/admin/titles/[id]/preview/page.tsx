@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { OwnerOnlyBadge } from "@/components/admin/owner-only";
 import { PageHeading } from "@/components/admin/page-heading";
+import { DownloadLink } from "@/components/download-link";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
@@ -26,11 +27,17 @@ export default async function AdminAlbumPreviewPage({
           label: messages.admin.photos.backToAlbum,
         }}
         badge={album.ownerOnly ? <OwnerOnlyBadge /> : null}
+        action={
+          <DownloadLink href={routes.downloads.album(album.slug)}>
+            {messages.album.download}
+          </DownloadLink>
+        }
       />
       <PhotoGallery
         albumName={album.name}
         photos={album.photos}
         ownerOnly={album.ownerOnly}
+        downloadSlug={album.slug}
       />
     </div>
   );

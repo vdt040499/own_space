@@ -76,6 +76,7 @@ function TileButton({
  */
 export function PhotoManager({
   titleId,
+  slug,
   albumName,
   ownerOnly,
   photos,
@@ -87,6 +88,8 @@ export function PhotoManager({
   retryAction,
 }: {
   titleId: string;
+  /** For the names of downloaded photos. */
+  slug: string;
   albumName: string;
   /** The images are private, and so are the albums a photo can go to. */
   ownerOnly: boolean;
@@ -333,6 +336,7 @@ export function PhotoManager({
         </>
       )}
       <PhotoReview
+        slug={slug}
         albumName={albumName}
         ownerOnly={ownerOnly}
         photos={shown}

@@ -3,11 +3,14 @@
 import { useMemo, type ReactNode } from "react";
 import Lightbox from "yet-another-react-lightbox";
 import Counter from "yet-another-react-lightbox/plugins/counter";
+import Download from "yet-another-react-lightbox/plugins/download";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import type { AlbumPhoto } from "@/lib/catalog-schemas";
+import { photoFileName } from "@/lib/download-names";
 import { titleImageUrl } from "@/lib/image-url";
+import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
 
 const text = messages.album.viewer;
@@ -18,10 +21,12 @@ const LABELS = {
   Close: text.close,
   "Zoom in": text.zoomIn,
   "Zoom out": text.zoomOut,
+  Download: text.download,
   "{index} of {total}": text.position,
 };
 
 const PLUGINS = [Counter, Zoom];
+const PLUGINS_WITH_DOWNLOAD = [Counter, Download, Zoom];
 
 /** Each neighbour is a large file; one on each side is enough to swipe. */
 const CAROUSEL = { finite: true, preload: 1, padding: 0 } as const;
@@ -45,6 +50,7 @@ export function PhotoViewer({
   albumName,
   photos,
   ownerOnly,
+  downloadSlug,
   index,
   onShow,
   onClose,
@@ -53,6 +59,8 @@ export function PhotoViewer({
   albumName: string;
   photos: readonly AlbumPhoto[];
   ownerOnly: boolean;
+  /** The album's slug when this account may download; otherwise no button. */
+  downloadSlug?: string;
   /** The open photo, from 0, or `null` when closed. */
   index: number | null;
   onShow: (index: number) => void;
@@ -63,13 +71,21 @@ export function PhotoViewer({
   // The library restarts when it gets a new array, so keep the same one.
   const slides = useMemo(
     () =>
-      photos.map(({ imageKey, width, height }, i) => ({
+      photos.map(({ id, imageKey, width, height }, i) => ({
         src: titleImageUrl({ ownerOnly }, imageKey),
         alt: `${albumName}, ${messages.album.photo} ${i + 1}`,
         width,
         height,
+        ...(downloadSlug
+          ? {
+              download: {
+                url: routes.downloads.photo(id),
+                filename: photoFileName(downloadSlug, i + 1),
+              },
+            }
+          : {}),
       })),
-    [albumName, photos, ownerOnly],
+    [albumName, photos, ownerOnly, downloadSlug],
   );
   const single = photos.length === 1;
 
@@ -80,7 +96,7 @@ export function PhotoViewer({
       slides={slides}
       close={onClose}
       on={{ view: ({ index: shown }) => onShow(shown) }}
-      plugins={PLUGINS}
+      plugins={downloadSlug ? PLUGINS_WITH_DOWNLOAD : PLUGINS}
       labels={{ ...LABELS, Lightbox: albumName, "Photo gallery": albumName }}
       carousel={CAROUSEL}
       controller={CONTROLLER}

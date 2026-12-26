@@ -32,6 +32,10 @@ const FAKE_THUMBNAIL = {
   background: "#3b4a6b",
 } as const;
 
+/** Stands in for an MP4 file; the numbers show which part was sent. */
+const FAKE_MP4 = Buffer.from(Array.from({ length: 1024 }, (_, i) => i % 256));
+const FAKE_MP4_HEIGHT = 720;
+
 export function createLocalVideoStore(rootDir: string) {
   const path = (id: string) => join(rootDir, `${id}.json`);
 
@@ -153,6 +157,28 @@ export function createLocalVideoDriver({
     async thumbnail(videoId) {
       if (!(await store.read(videoId))) return null;
       return sharp({ create: FAKE_THUMBNAIL }).jpeg().toBuffer();
+    },
+
+    // Also for the seed's videos, which have no state file.
+    mp4Height: async (videoId) =>
+      SAFE_ID.test(videoId) ? FAKE_MP4_HEIGHT : null,
+
+    async openMp4(videoId, { range } = {}) {
+      if (!SAFE_ID.test(videoId)) return null;
+      const size = FAKE_MP4.length;
+      const start = Number(/^bytes=(\d+)-$/.exec(range ?? "")?.[1] ?? 0);
+      const file = new Uint8Array(FAKE_MP4.subarray(start));
+      return new Response(file, {
+        status: start > 0 ? 206 : 200,
+        headers: {
+          "Accept-Ranges": "bytes",
+          "Content-Length": String(file.length),
+          ETag: '"local"',
+          ...(start > 0
+            ? { "Content-Range": `bytes ${start}-${size - 1}/${size}` }
+            : {}),
+        },
+      });
     },
 
     delete: (videoId) => store.remove(videoId),

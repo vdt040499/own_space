@@ -3,9 +3,11 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import {
   EMBED_TOKEN_SECONDS,
+  MP4_MAX_HEIGHT,
   UPLOAD_SIGNATURE_SECONDS,
 } from "@/lib/video-limits";
 import { BUNNY_API_ORIGIN, BUNNY_PLAYER_ORIGIN } from "@/lib/video-hosts";
+import { withIdleLimit } from "@/server/http/idle-limit";
 import { VideoError, type VideoInfo, type VideoService } from "./types";
 
 export interface BunnyConfig {
@@ -33,6 +35,14 @@ const videoBody = z.object({ status: z.int(), length: z.number().default(0) });
 const thumbnailBody = z.object({
   thumbnailUrl: z.url({ protocol: /^https$/ }).nullish(),
 });
+const mp4Body = z.object({
+  hasMP4Fallback: z.boolean().nullish(),
+  /** Such as "240p,360p,720p". */
+  availableResolutions: z.string().nullish(),
+  thumbnailUrl: z.url({ protocol: /^https$/ }).nullish(),
+});
+/** One part of a file, the only kind a continued download asks for. */
+const ONE_RANGE = /^bytes=(\d+-\d*|-\d+)$/;
 const webhookBody = z.object({
   VideoLibraryId: z.number(),
   VideoGuid: z.string().min(1),
@@ -131,6 +141,55 @@ export function createBunnyDriver(
     return parsed.data;
   }
 
+  /**
+   * "Block Direct URL File Access" refuses a request to the CDN without the
+   * Referer of an allowed domain.
+   */
+  const asSite = { Referer: `${new URL(config.siteOrigin).origin}/` };
+
+  /** The best MP4 file. It stands in the same folder as the thumbnail. */
+  async function findMp4(
+    videoId: string,
+  ): Promise<{ height: number; url: string } | null> {
+    const response = await send(videoUrl(videoId), "GET");
+    if (response.status === 404) return null;
+    const video = await read(response, mp4Body);
+    const heights = (video.availableResolutions ?? "")
+      .split(",")
+      .map((name) => Number.parseInt(name, 10))
+      .filter((height) => height > 0 && height <= MP4_MAX_HEIGHT);
+    if (!video.hasMP4Fallback || !video.thumbnailUrl || heights.length === 0) {
+      return null;
+    }
+    const height = Math.max(...heights);
+    const url = new URL(`play_${height}p.mp4`, video.thumbnailUrl);
+    return { height, url: url.toString() };
+  }
+
+  /**
+   * A file from the CDN. Unlike `request`, only the wait for the answer and
+   * for each piece is limited, never the whole transfer.
+   */
+  async function openFile(
+    url: string,
+    headers: Record<string, string>,
+  ): Promise<Response> {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      return await fetchImpl(url, {
+        headers: { ...headers, ...asSite },
+        signal: abort.signal,
+        // Next.js would otherwise keep a copy of what it fetches.
+        cache: "no-store",
+      });
+    } catch {
+      throw new VideoError("network error");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   return {
     async create(title) {
       // Never retried: a repeat could create a second video.
@@ -168,13 +227,7 @@ export function createBunnyDriver(
       if (response.status === 404) return null;
       const { thumbnailUrl } = await read(response, thumbnailBody);
       if (!thumbnailUrl) return null;
-      // "Block Direct URL File Access" refuses a request without the Referer
-      // of an allowed domain.
-      const image = await request(
-        thumbnailUrl,
-        { headers: { Referer: `${new URL(config.siteOrigin).origin}/` } },
-        ATTEMPTS,
-      );
+      const image = await request(thumbnailUrl, { headers: asSite }, ATTEMPTS);
       if (image.status === 404) return null;
       if (!image.ok) {
         throw new VideoError(`thumbnail answered ${image.status}`);
@@ -187,6 +240,39 @@ export function createBunnyDriver(
         throw new VideoError("network error");
       });
       return Buffer.from(bytes);
+    },
+
+    async mp4Height(videoId) {
+      return (await findMp4(videoId))?.height ?? null;
+    },
+
+    async openMp4(videoId, { range, ifRange } = {}) {
+      const mp4 = await findMp4(videoId);
+      if (!mp4) return null;
+      const part: Record<string, string> = {};
+      if (range && ONE_RANGE.test(range)) {
+        part.Range = range;
+        if (ifRange) part["If-Range"] = ifRange;
+      }
+      const file = await openFile(mp4.url, part);
+      if (file.ok && file.body) {
+        return new Response(withIdleLimit(file.body, REQUEST_TIMEOUT_MS), {
+          status: file.status,
+          headers: file.headers,
+        });
+      }
+      await file.body?.cancel();
+      if (file.status === 404) return null;
+      if (file.status === 416) {
+        // Not all headers: a length without its body would leave the browser
+        // waiting.
+        const size = file.headers.get("content-range");
+        return new Response(null, {
+          status: 416,
+          headers: size ? { "Content-Range": size } : {},
+        });
+      }
+      throw new VideoError(`file answered ${file.status}`);
     },
 
     async delete(videoId) {
