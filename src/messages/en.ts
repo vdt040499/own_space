@@ -87,18 +87,21 @@ export const messages = {
     tags: "Genres",
     similar: "Similar videos",
     empty: "No videos yet.",
+    download: "Download video",
   },
   album: {
     genres: "Genres",
     photos: "Photos",
     photo: "Photo",
     empty: "No albums yet.",
+    download: "Download album",
     viewer: {
       previous: "Previous photo",
       next: "Next photo",
       close: "Close",
       zoomIn: "Zoom in",
       zoomOut: "Zoom out",
+      download: "Download photo",
       /** {index} and {total} are filled in by the viewer. */
       position: "Photo {index} of {total}",
     },
@@ -149,7 +152,7 @@ export const messages = {
     title: "Terms and contact",
     paragraphs: [
       "Own Space is a private site. The comics, videos and photos here are the owner's work or used with their creator's permission, and shared only with invited friends.",
-      "Please do not share the account, download the content or repost it elsewhere.",
+      "Please do not share the account or repost the content elsewhere. Download only if the owner has allowed it for your account.",
       "The site stores your name, your email address and what you opened, so you can continue on another device. The owner's pages show when you were last active, not what you opened.",
     ],
     contact: "Contact:",

@@ -19,7 +19,8 @@ export default async function TitlePage({
   params,
 }: PageProps<"/titles/[slug]">) {
   const { slug } = await params;
-  const account = progressAccount(await requireUser(routes.title(slug)));
+  const user = await requireUser(routes.title(slug));
+  const account = progressAccount(user);
 
   const title = await getTitleBySlug(slug).catch((error: unknown) => {
     // An invalid slug in the URL is just "not found", not a server error.
@@ -31,13 +32,20 @@ export default async function TitlePage({
     return (
       <VideoDetails
         account={account}
+        canDownload={user.canDownload}
         title={title}
         similar={await similarVideos(title)}
       />
     );
   }
   if (title.type === "ALBUM")
-    return <AlbumDetails account={account} title={title} />;
+    return (
+      <AlbumDetails
+        account={account}
+        canDownload={user.canDownload}
+        title={title}
+      />
+    );
 
   return (
     <article>

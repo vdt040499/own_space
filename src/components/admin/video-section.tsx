@@ -1,3 +1,4 @@
+import { VideoDownload } from "@/components/video-download";
 import { VideoPlayer } from "@/components/video-player";
 import { parseVideoError } from "@/lib/video-error";
 import { messages } from "@/messages/en";
@@ -13,11 +14,13 @@ import { VideoUploader } from "./video-uploader";
 /** A video title's file: processing status, preview and upload. */
 export function VideoSection({
   titleId,
+  slug,
   titleName,
   published,
   video,
 }: {
   titleId: string;
+  slug: string;
   titleName: string;
   published: boolean;
   video: {
@@ -45,6 +48,7 @@ export function VideoSection({
             src={getVideoService().embedUrl(bunnyVideoId)}
             title={titleName}
           />
+          <VideoDownload slug={slug} videoId={bunnyVideoId} />
         </Panel>
       ) : null}
 

@@ -440,7 +440,7 @@ export async function reorderPhotos(
 export async function getAlbumPreview(titleId: string, db: PrismaClient) {
   const album = await db.title.findUnique({
     where: { id: titleId, type: "ALBUM" },
-    select: { name: true, ownerOnly: true, photos: readyPhotos },
+    select: { name: true, slug: true, ownerOnly: true, photos: readyPhotos },
   });
   return album && { ...album, photos: album.photos.flatMap(toAlbumPhoto) };
 }

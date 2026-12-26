@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Browser, type Page } from "@playwright/test";
+import {
+  expect,
+  type Browser,
+  type Page,
+  type ViewportSize,
+} from "@playwright/test";
 import { messages } from "../../src/messages/en";
 import { ADMIN_STATE, LOGGED_OUT_STATE, type Account } from "./accounts";
 import { submitLogin } from "./login";
@@ -65,9 +70,27 @@ export async function addFriend(
   return account;
 }
 
-/** A new, separate browser where this account has just logged in. */
-export async function logInElsewhere(browser: Browser, account: Account) {
-  const context = await browser.newContext({ storageState: LOGGED_OUT_STATE });
+/** Turns the download permission on, on the open People page. */
+export async function allowDownloads(page: Page, { email }: Account) {
+  const row = page.getByRole("listitem").filter({ hasText: email });
+  await row.getByRole("button", { name: peoplePage.allowDownloads }).click();
+  await expect(row).toContainText(peoplePage.canDownload);
+}
+
+/**
+ * A new, separate browser where this account has just logged in.
+ *
+ * @param viewport - From the test, when it looks at the layout.
+ */
+export async function logInElsewhere(
+  browser: Browser,
+  account: Account,
+  viewport?: ViewportSize | null,
+) {
+  const context = await browser.newContext({
+    storageState: LOGGED_OUT_STATE,
+    ...(viewport ? { viewport } : {}),
+  });
   const page = await context.newPage();
   await page.goto("/login");
   await submitLogin(page, account);

@@ -40,11 +40,14 @@ export function PhotoGallery({
   albumName,
   photos,
   ownerOnly = false,
+  downloadSlug,
 }: {
   albumName: string;
   photos: readonly AlbumPhoto[];
   /** Only the ADMIN sees the album, and its images are private. */
   ownerOnly?: boolean;
+  /** The album's slug when this account may download; otherwise no button. */
+  downloadSlug?: string;
 }) {
   const { index, open, show, close } = useOpenPhoto(photos.length);
 
@@ -92,6 +95,7 @@ export function PhotoGallery({
         albumName={albumName}
         photos={photos}
         ownerOnly={ownerOnly}
+        downloadSlug={downloadSlug}
         index={index}
         onShow={show}
         onClose={close}
