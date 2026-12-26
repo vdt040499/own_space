@@ -57,6 +57,25 @@ describe("local video driver", () => {
     expect(await video.thumbnail("unknown")).toBeNull();
   });
 
+  it("has a small MP4 file for every video, whole or in part", async () => {
+    const video = driver();
+    expect(await video.mp4Height("seed-video")).toBe(720);
+    expect(await video.mp4Height("../x")).toBeNull();
+    expect(await video.openMp4("../x")).toBeNull();
+
+    const whole = await video.openMp4("seed-video");
+    expect(whole?.status).toBe(200);
+    const bytes = Buffer.from(await whole!.arrayBuffer());
+    expect(bytes.length).toBe(1024);
+
+    const rest = await video.openMp4("seed-video", { range: "bytes=1000-" });
+    expect(rest?.status).toBe(206);
+    expect(rest?.headers.get("content-range")).toBe("bytes 1000-1023/1024");
+    expect(Buffer.from(await rest!.arrayBuffer())).toEqual(
+      bytes.subarray(1000),
+    );
+  });
+
   it("refuses a wrong offset", async () => {
     const video = driver();
     const store = createLocalVideoStore(root);

@@ -1,9 +1,17 @@
-import type { VideoInfo, VideoService } from "../../src/server/video/types";
+import type {
+  FilePart,
+  VideoInfo,
+  VideoService,
+} from "../../src/server/video/types";
 
 /** An in-memory video provider whose answers each test sets. */
 export function fakeVideo() {
   const videos = new Map<string, VideoInfo>();
   const thumbnails = new Map<string, Buffer>();
+  const mp4s = new Map<
+    string,
+    { height: number; open: (part?: FilePart) => Response }
+  >();
   let next = 0;
   const calls = { create: 0, get: 0, thumbnail: 0, deleted: [] as string[] };
   const service: VideoService = {
@@ -25,6 +33,8 @@ export function fakeVideo() {
       calls.thumbnail += 1;
       return thumbnails.get(videoId) ?? null;
     },
+    mp4Height: async (videoId) => mp4s.get(videoId)?.height ?? null,
+    openMp4: async (videoId, part) => mp4s.get(videoId)?.open(part) ?? null,
     async delete(videoId) {
       calls.deleted.push(videoId);
       videos.delete(videoId);
@@ -32,5 +42,5 @@ export function fakeVideo() {
     embedUrl: (videoId) => `https://player.example/${videoId}`,
     readWebhook: () => null,
   };
-  return { service, videos, thumbnails, calls };
+  return { service, videos, thumbnails, mp4s, calls };
 }
