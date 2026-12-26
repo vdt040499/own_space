@@ -231,3 +231,27 @@ model Progress {
   @@index([userId, viewedAt])
   @@index([titleId])
 }
+
+/// Where a file waiting for deletion is: a B2 bucket, or Bunny.
+enum DeletionStore {
+  PRIVATE
+  PUBLIC
+  VIDEO
+}
+
+/// A stored file that nothing refers to any more. Written by the transaction
+/// that dropped it and removed once the file is gone, so a restart or a
+/// provider that is down never leaves it behind (src/server/jobs/deletions.ts).
+model PendingDeletion {
+  id        String        @id @default(cuid())
+  store     DeletionStore
+  /// Object key or the provider's video id, never a URL.
+  key       String
+  /// Failed tries so far.
+  attempts  Int           @default(0)
+  nextTryAt DateTime
+  createdAt DateTime      @default(now())
+
+  @@unique([store, key])
+  @@index([nextTryAt])
+}

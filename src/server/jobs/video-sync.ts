@@ -131,29 +131,3 @@ export async function recheckVideos(deps: SyncDeps): Promise<void> {
   }
   await addMissingVideoCovers(deps);
 }
-
-/**
- * Calls `run` every `seconds`, skipping a turn while the last one is going.
- *
- * @returns Stops the timer.
- */
-export function startVideoRecheck(
-  run: () => Promise<void>,
-  seconds: number,
-): () => void {
-  let running = false;
-  const timer = setInterval(async () => {
-    if (running) return;
-    running = true;
-    try {
-      await run();
-    } catch (error) {
-      log.error("video.recheck_failed", { error });
-    } finally {
-      running = false;
-    }
-  }, seconds * 1000);
-  // Do not keep the process alive just for this.
-  timer.unref?.();
-  return () => clearInterval(timer);
-}

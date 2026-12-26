@@ -1,3 +1,6 @@
+/** How often files that are still to be deleted are looked for. */
+const DELETION_RETRY_SECONDS = 60;
+
 /**
  * Runs once when the Next.js server starts.
  * - Loading the env module makes a missing or invalid variable stop startup
@@ -6,6 +9,7 @@
  *   process; they are marked FAILED so the admin can retry them.
  * - Videos still waiting for the provider are checked on a timer, in case a
  *   webhook is missed. The same check makes missing video covers.
+ * - Files that could not be deleted are tried again on a second timer.
  */
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -20,21 +24,35 @@ export async function register(): Promise<void> {
     const photos = await recover.failInterruptedPhotos(db);
     if (photos > 0) log.warn("photo.interrupted", { count: photos });
 
-    const [{ env }, { getVideoService }, { getStorage }, sync] =
-      await Promise.all([
-        import("@/server/env"),
-        import("@/server/video"),
-        import("@/server/storage"),
-        import("@/server/jobs/video-sync"),
-      ]);
-    sync.startVideoRecheck(
-      () =>
-        sync.recheckVideos({
-          db,
-          video: getVideoService(),
-          storage: getStorage(),
-        }),
+    const [
+      { env },
+      { getVideoService },
+      { getStorage },
+      sync,
+      deletions,
+      { startRepeating },
+    ] = await Promise.all([
+      import("@/server/env"),
+      import("@/server/video"),
+      import("@/server/storage"),
+      import("@/server/jobs/video-sync"),
+      import("@/server/jobs/deletions"),
+      import("@/server/jobs/repeat"),
+    ]);
+    const services = () => ({
+      db,
+      video: getVideoService(),
+      storage: getStorage(),
+    });
+    startRepeating(
+      "video.recheck",
+      () => sync.recheckVideos(services()),
       env.VIDEO_RECHECK_SECONDS,
+    );
+    startRepeating(
+      "deletion.retry",
+      () => deletions.retryDeletions(services()),
+      DELETION_RETRY_SECONDS,
     );
   }
 }
