@@ -45,6 +45,7 @@ Folder names inside `src` may be adjusted in Phase 0. Server-only code must neve
 - Validate all input of server actions and route handlers with Zod schemas from `src/lib`.
 - Keep storage code behind `StorageService` and video code behind `VideoService`, so providers can be changed.
 - Store object keys in the database, never full URLs. Build URLs from environment variables.
+- Delete stored files and videos only through `src/server/jobs/deletions.ts`. List them in the transaction that drops the last reference, after its rows have changed, and start the deletion after the commit. Files that never got a row go through `discardFiles`.
 - All UI text is English and lives in one messages file (`src/messages/en.ts`). Code, comments and commits are in English.
 
 ## Security rules
