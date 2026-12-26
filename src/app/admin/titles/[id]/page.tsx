@@ -48,6 +48,13 @@ export default async function AdminTitlePage({
   const otherAlbums =
     title.type === "ALBUM" ? await listOtherAlbums(title, db) : [];
   const published = title.status === "PUBLISHED";
+  const { photos, chapters } = title;
+  const confirmDelete =
+    chapters.length > 0
+      ? countLabel(chapters.length, messages.admin.chapters.deletedWithComic)
+      : photos.length > 0
+        ? `${countLabel(photos.length, messages.title.photoCount)} ${messages.admin.photos.deletedWithAlbum}`
+        : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -93,11 +100,7 @@ export default async function AdminTitlePage({
               ownerOnly={title.ownerOnly}
               publishAction={setTitlePublishedAction}
               deleteAction={deleteTitleAction}
-              confirmDelete={
-                title.photos.length > 0
-                  ? `${countLabel(title.photos.length, messages.title.photoCount)} ${messages.admin.photos.deletedWithAlbum}`
-                  : undefined
-              }
+              confirmDelete={confirmDelete}
             />
           </Panel>
           {/* An album's cover is one of its photos. */}

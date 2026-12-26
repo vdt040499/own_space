@@ -125,6 +125,49 @@ test("publishes a 30-page chapter that readers can read", async ({
   await reader.close();
 });
 
+test("deletes a published comic for readers, with its files", async ({
+  page,
+  browser,
+}, testInfo) => {
+  const name = titleName("E2E Deleted Comic", testInfo);
+  await createPublishedComic(page, name);
+  const titlePage = page.url();
+  await addChapter(page);
+  await page
+    .getByTestId("pages-input")
+    .setInputFiles(["1.png", "2.png"].map(fixture));
+  await expect(uploadedItems(page)).toHaveCount(2);
+  await processButton(page).click();
+  await expect(statusBadge(page, admin.status.READY)).toBeVisible({
+    timeout: PROCESSING_TIMEOUT_MS,
+  });
+  await page.getByRole("button", { name: admin.publish, exact: true }).click();
+  await expect(statusBadge(page, admin.status.PUBLISHED)).toBeVisible();
+
+  const reader = await browser.newContext({ storageState: READER_STATE });
+  const readerPage = await reader.newPage();
+  const slug = name.toLowerCase().replaceAll(" ", "-");
+  await readerPage.goto(`/titles/${slug}/chapters/1`);
+  const image = readerPage.getByTestId("reader-page").first().locator("img");
+  await expect(image).toHaveAttribute("src", /\/dev-storage\/public\/comics\//);
+  const address = (await image.getAttribute("src"))!;
+  const imageStatus = async () => (await reader.request.get(address)).status();
+  expect(await imageStatus()).toBe(200);
+
+  await page.goto(titlePage);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: admin.delete, exact: true }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+
+  for (const path of [`/titles/${slug}`, `/titles/${slug}/chapters/1`]) {
+    await readerPage.goto(path);
+    await expect(readerPage.getByText(messages.notFound.title)).toBeVisible();
+  }
+  // The files go after the answer.
+  await expect.poll(imageStatus).toBe(404);
+  await reader.close();
+});
+
 test("rejects a fake image and keeps the chapter from readers", async ({
   page,
   browser,

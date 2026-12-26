@@ -60,6 +60,18 @@ async function prepare(): Promise<void> {
         },
       },
     });
+    // Two files that storage would not delete. The far date keeps the job
+    // away, so the admin home mentions them during the whole run.
+    const HOUR_MS = 3_600_000;
+    await db.pendingDeletion.createMany({
+      data: ["e2e/left-1.webp", "e2e/left-2.webp"].map((key) => ({
+        store: "PUBLIC" as const,
+        key,
+        attempts: 5,
+        createdAt: new Date(Date.now() - 2 * HOUR_MS),
+        nextTryAt: new Date(Date.now() + 24 * HOUR_MS),
+      })),
+    });
     const accounts: E2eAccounts = {
       reader: { email: "e2e-reader@example.com", password: newPassword() },
       admin: { email: "e2e-admin@example.com", password: newPassword() },

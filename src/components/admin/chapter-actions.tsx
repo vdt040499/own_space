@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
 import { messages } from "@/messages/en";
 import { ActionError } from "./action-message";
+import { useHydrated } from "./use-hydrated";
 
 type Action = (
   first: unknown,
@@ -24,6 +25,7 @@ export function ChapterActions({
   publishAction: Action;
   deleteAction: Action;
 }) {
+  const canAsk = useHydrated();
   const [publishState, publishForm, publishing] = useActionState<
     State,
     FormData
@@ -66,7 +68,7 @@ export function ChapterActions({
             type="submit"
             variant="destructive"
             size="lg"
-            disabled={deleting}
+            disabled={deleting || !canAsk}
           >
             {deleting ? messages.admin.deleting : messages.admin.delete}
           </Button>

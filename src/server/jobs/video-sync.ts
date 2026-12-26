@@ -3,7 +3,7 @@ import type { ContentStatus } from "@/generated/prisma/client";
 import type { VideoErrorCode } from "@/lib/video-error";
 import { PROCESSING_LIMIT_MS, UNUSED_VIDEO_MS } from "@/lib/video-limits";
 import { log } from "@/server/log";
-import type { VideoInfo, VideoService } from "@/server/video/types";
+import type { VideoInfo } from "@/server/video/types";
 import { listDeletions, runDeletions } from "./deletions";
 import {
   addMissingVideoCovers,
