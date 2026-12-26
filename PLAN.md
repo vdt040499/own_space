@@ -298,6 +298,19 @@ Notes:
 - Deployed on 2026-12-26. The owner deleted a comic, an album and a video on the live site, and their files were gone from B2 and Bunny. B2 keeps a hidden version for about a day.
 - Files left behind before this phase are only in the logs and are not cleaned up.
 
+### Phase 14: Choosing and framing a cover
+Design: `docs/superpowers/specs/2026-12-26-cover-editor-design.md`.
+
+- [x] Drag and zoom a picture in the cover's shape before saving; the server cuts out that part
+- [x] Go back to Bunny's thumbnail, or one of its other stills, at any time
+- [x] Choose any second of a video with an MP4 file, with its frame on screen
+- [x] Unit, database and e2e tests, and the Bunny guide
+- [ ] Owner: try a real MP4 file from Bunny on the live site, on a computer and an iPhone
+
+Notes:
+- 661 unit tests, 369 database tests and the e2e suite pass, and the production build works. In the full e2e run the four `admin-video` tests needed a retry while the computer was very busy; all 25 admin tests then passed without retries.
+- No migration and no new dependency. Reading Bunny's stills was tried with a real video; a frame from a real MP4 file was not, since that video has none.
+
 ## 6. Environment variables
 
 ```bash

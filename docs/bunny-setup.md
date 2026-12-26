@@ -29,13 +29,13 @@ The library → **Encoding** ([encoding](https://bunny.net/docs/stream/encoding.
 |---|---|---|
 | Enabled resolutions | 360p, 480p, 720p | Enough for phones; each extra one adds storage |
 | Early-Play | off | It exposes the original file to the public |
-| MP4 fallback | on | Makes the files behind "Download video". Adds storage. Off means no download button |
+| MP4 fallback | on | Makes the files behind "Download video" and "Choose a second" for a cover. Adds storage. Off means neither is shown |
 | Premium / JIT encoding | off | Billed per minute; standard encoding is free |
 | Keep original files | on, if you may need to encode again | Needed to make MP4 files for a video later, and is stored and billed |
 
 ### Videos uploaded before MP4 fallback was on
 
-MP4 files are made only while encoding, so these videos have no download button yet ([MP4 downloads](https://bunny.net/docs/stream/mp4-downloads.md), read on 2026-12-26).
+MP4 files are made only while encoding, so these videos have no download button yet, and a cover can only be made from Bunny's own pictures ([MP4 downloads](https://bunny.net/docs/stream/mp4-downloads.md), read on 2026-12-26).
 
 - **The original file was kept:** encode the video again with Bunny's [Reencode Video](https://bunny.net/docs/api-reference/stream/manage-videos/reencode-video.md) request. Try one video first and play it on the site meanwhile: Bunny does not say whether it stays playable. The site keeps showing it as published.
 - **It was not kept:** Bunny answers `400` with `Original file is missing`. Unpublish the video, upload it again and publish it.
@@ -90,7 +90,8 @@ A paused or broken upload can be continued for 24 hours. After that the same fil
 6. Open the player URL with its `token` changed. It must be refused.
 7. After deploying: check that a webhook arrives (the status changes well before 60 seconds), and that the player is refused on a domain not in the list.
 8. Download a video with an account that may. Turn the network off and on halfway: the browser should be able to continue. Bunny does not promise this for MP4 files; if it cannot, the download starts again.
-9. Restore the security settings and remove `localhost`.
+9. On the admin page of a video with an MP4 file, press "Choose from video", move the slider and save the frame as the cover. Try it on an iPhone too.
+10. Restore the security settings and remove `localhost`.
 
 ## 8. Cost
 
