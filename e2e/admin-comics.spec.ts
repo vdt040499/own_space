@@ -63,6 +63,7 @@ test("publishes a 30-page chapter that readers can read", async ({
   const titlePage = page.url();
 
   await page.getByTestId("cover-input").setInputFiles(fixture("cover.png"));
+  await page.getByRole("button", { name: admin.cover.save }).click();
   await expect(page.getByText(admin.cover.done)).toBeVisible();
 
   await page.goto(titlePage);

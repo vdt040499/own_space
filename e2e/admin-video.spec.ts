@@ -1,55 +1,18 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { countLabel } from "../src/lib/count-label";
-import { slugify } from "../src/lib/slug";
+import { expect, test } from "@playwright/test";
 import { messages } from "../src/messages/en";
-import { FIXTURES_DIR, READER_STATE } from "./support/accounts";
+import { READER_STATE } from "./support/accounts";
+import {
+  READY_TIMEOUT_MS,
+  createVideo,
+  pick,
+  ready,
+  shown,
+} from "./support/videos";
 
 const { admin } = messages;
-/** The local provider "encodes" for 3 s and the server checks every second. */
-const READY_TIMEOUT_MS = 30_000;
 
 // Each test creates a title first, so the wait for READY needs room of its own.
 test.describe.configure({ timeout: 90_000 });
-
-const fixture = (name: string) => `${FIXTURES_DIR}/${name}`;
-
-/** Next keeps the page you came from in the DOM, hidden, so match what shows. */
-const shown = (page: Page, text: string) =>
-  page.getByText(text, { exact: true }).filter({ visible: true });
-
-/** Creates a draft video title with a new category, and stays on its page. */
-async function createVideo(page: Page, base: string, info: TestInfo) {
-  const name = info.retry ? `${base} ${info.retry}` : base;
-  await page.goto("/admin/categories");
-  await page.getByLabel(admin.categoriesPage.name).first().fill(name);
-  await page.getByRole("button", { name: admin.categoriesPage.add }).click();
-  // Other tests add categories at the same time, so match this one by slug.
-  await expect(
-    page.getByText(
-      `${slugify(name)} · ${countLabel(0, admin.categoriesPage.inUse)}`,
-    ),
-  ).toBeVisible();
-
-  await page.goto("/admin/titles/new");
-  await page.getByLabel(messages.card.type.VIDEO, { exact: true }).check();
-  await page.getByLabel(admin.fields.name, { exact: true }).fill(name);
-  await page.getByLabel(admin.fields.category).selectOption({ label: name });
-  await page.getByLabel(admin.fields.ageRating).selectOption("ALL");
-  await page
-    .getByLabel(admin.fields.rightsNote)
-    .fill("Original work by the owner");
-  await page.getByRole("button", { name: admin.save }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  return name;
-}
-
-const pick = (page: Page, file: string) =>
-  page.getByTestId("video-input").setInputFiles(fixture(file));
-
-const ready = (page: Page) =>
-  expect(shown(page, admin.status.READY)).toBeVisible({
-    timeout: READY_TIMEOUT_MS,
-  });
 
 test("an upload becomes READY with no webhook", async ({ page }, testInfo) => {
   const name = await createVideo(page, "E2E Clip", testInfo);

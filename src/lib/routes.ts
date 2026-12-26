@@ -56,6 +56,11 @@ export const routes = {
     newTitle: `${ADMIN_BASE}/titles/new`,
     title: (id: string): string =>
       `${ADMIN_BASE}/titles/${encodeURIComponent(id)}`,
+    /** The pictures a video's cover can be made from, and its MP4 file. */
+    stills: (titleId: string): string =>
+      `${ADMIN_BASE}/titles/${encodeURIComponent(titleId)}/stills`,
+    videoFile: (titleId: string): string =>
+      `${ADMIN_BASE}/titles/${encodeURIComponent(titleId)}/video-file`,
     newChapter: (titleId: string): string =>
       `${ADMIN_BASE}/titles/${encodeURIComponent(titleId)}/chapters/new`,
     chapter: (id: string): string =>

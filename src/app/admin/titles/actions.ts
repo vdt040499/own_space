@@ -114,8 +114,11 @@ export const requestCoverUploadAction = adminAction(
 /** Step 2: the server checks the uploaded original and makes the cover. */
 export const processCoverAction = adminAction(
   coverProcessInput,
-  async ({ titleId, key }) => {
-    const result = await setCover(titleId, key, db, getStorage());
+  async ({ titleId, key, crop, fromVideo }) => {
+    const result = await setCover(titleId, key, db, getStorage(), {
+      crop,
+      fromVideo,
+    });
     if (result.ok) {
       revalidatePath(routes.admin.title(titleId));
       revalidatePath(routes.admin.home);

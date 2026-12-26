@@ -111,6 +111,7 @@ export default async function AdminTitlePage({
                 title.coverKey ? titleImageUrl(title, title.coverKey) : null
               }
               wide={title.type === "VIDEO"}
+              hasVideo={title.video?.status === "READY"}
               requestUpload={requestCoverUploadAction}
               processCover={processCoverAction}
             />

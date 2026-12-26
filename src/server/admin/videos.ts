@@ -128,3 +128,15 @@ export async function prepareVideoUpload(
     throw error;
   }
 }
+
+/** The provider's id of a title's finished video, also of a draft. */
+export async function readyVideoId(
+  titleId: string,
+  db: PrismaClient,
+): Promise<string | null> {
+  const video = await db.video.findFirst({
+    where: { titleId, status: "READY" },
+    select: { bunnyVideoId: true },
+  });
+  return video?.bunnyVideoId ?? null;
+}

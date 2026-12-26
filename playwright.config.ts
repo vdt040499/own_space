@@ -4,7 +4,8 @@ import { ADMIN_STATE, READER_STATE } from "./e2e/support/accounts";
 import { E2E_CONTACT_EMAIL } from "./e2e/support/contact";
 
 const PORT = 3200;
-const ADMIN_CONTENT = /admin-(albums|comics|video|import|downloads)\.spec\.ts/;
+const ADMIN_CONTENT =
+  /admin-(albums|comics|cover|video|import|downloads)\.spec\.ts/;
 
 /** The three widths from PLAN.md section 4. */
 const WIDTHS = [

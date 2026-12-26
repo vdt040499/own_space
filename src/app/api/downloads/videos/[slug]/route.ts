@@ -1,19 +1,15 @@
 import { slug as slugInput } from "@/lib/catalog-schemas";
 import { requireDownloader } from "@/server/auth/require";
 import { db } from "@/server/db/client";
-import { fileHeaders, refuse, unavailable } from "@/server/downloads/answers";
+import {
+  fileHeaders,
+  passOnVideo,
+  refuse,
+  unavailable,
+} from "@/server/downloads/answers";
 import { findVideo } from "@/server/downloads/find";
 import { countDownload } from "@/server/downloads/limits";
 import { getVideoService } from "@/server/video";
-
-/** What a browser needs to show progress and to continue after a break. */
-const PASSED_ON = [
-  "accept-ranges",
-  "content-length",
-  "content-range",
-  "etag",
-  "last-modified",
-];
 
 /** A video as an MP4 file, passed on from the provider without storing it. */
 export async function GET(
@@ -34,12 +30,7 @@ export async function GET(
       ifRange: request.headers.get("if-range"),
     });
     if (!file) return refuse(404);
-    const headers = new Headers(fileHeaders(`${video.slug}.mp4`, "video/mp4"));
-    for (const name of PASSED_ON) {
-      const value = file.headers.get(name);
-      if (value) headers.set(name, value);
-    }
-    return new Response(file.body, { status: file.status, headers });
+    return passOnVideo(file, fileHeaders(`${video.slug}.mp4`, "video/mp4"));
   } catch (error) {
     return unavailable("video", error);
   }
