@@ -15,7 +15,6 @@ import { getStorage } from "@/server/storage";
 import { getVideoService } from "@/server/video";
 
 const MAX_BODY_BYTES = 64 * 1024;
-const TOO_LARGE = () => new Response(null, { status: 413 });
 
 /** The webhook is outside the proxy, so it keeps its own budget per sender. */
 const webhookLimiter = createSlidingWindow({
@@ -35,11 +34,8 @@ export async function POST(request: Request): Promise<Response> {
     return tooManyRequests(webhookLimiter);
   }
   webhookLimiter.add(sender);
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
-    return TOO_LARGE();
-  }
   const rawBody = await readLimited(request, MAX_BODY_BYTES);
-  if (rawBody === null) return TOO_LARGE();
+  if (rawBody === null) return new Response(null, { status: 413 });
 
   const video = getVideoService();
   const event = video.readWebhook(rawBody, request.headers);

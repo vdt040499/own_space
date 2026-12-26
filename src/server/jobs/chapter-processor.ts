@@ -5,8 +5,10 @@ import {
   encodeProcessingError,
   type ProcessingError,
 } from "@/lib/processing-error";
+import { lockTitle } from "@/server/admin/lock-title";
 import { convertPage, type ConvertedImage } from "@/server/images/convert";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { imageBucket } from "@/server/storage/image-bucket";
 import { pageKey } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
 import { mapLimit } from "./map-limit";
@@ -33,13 +35,15 @@ export interface ProcessorDeps {
  *
  * The chapter must be PROCESSING (set by `startProcessing`); anything else is
  * ignored. For each original the server checks the real size, then the real
- * file type, then decodes and converts it. Public files go under a new run id,
- * so they never change once written. In one transaction the old `Page` rows are
- * replaced and the chapter becomes READY; then the originals and the previous
- * run's files are deleted (best effort).
+ * file type, then decodes and converts it. Pages go under a new run id, so they
+ * never change once written, and into the private bucket for an owner-only
+ * title. In one transaction the old `Page` rows are replaced and the chapter
+ * becomes READY; then the originals and the previous run's files are deleted
+ * (best effort). If the title stopped being owner-only meanwhile, the job
+ * fails, because its pages are in the wrong bucket.
  *
  * On any error the chapter becomes FAILED with a coded error, the originals
- * are kept for a retry, and the public files written so far are removed.
+ * are kept for a retry, and the pages written so far are removed.
  */
 export async function processChapter(
   chapterId: string,
@@ -51,9 +55,16 @@ export async function processChapter(
 
   const chapter = await db.chapter.findUnique({
     where: { id: chapterId },
-    select: { status: true, titleId: true, sourceKeys: true },
+    select: {
+      status: true,
+      titleId: true,
+      sourceKeys: true,
+      title: { select: { ownerOnly: true } },
+    },
   });
   if (!chapter || chapter.status !== "PROCESSING") return;
+  const { ownerOnly } = chapter.title;
+  const bucket = imageBucket(chapter.title);
 
   const written: string[] = [];
   try {
@@ -78,11 +89,16 @@ export async function processChapter(
     }));
     await mapLimit(slices, PAGE_CONCURRENCY, async (slice, index) => {
       const key = pages[index]!.imageKey;
-      await storage.put("public", key, slice.data, CONVERTED_CONTENT_TYPE);
+      await storage.put(bucket, key, slice.data, CONVERTED_CONTENT_TYPE);
       written.push(key);
     });
 
     const previousKeys = await db.$transaction(async (tx) => {
+      await lockTitle(tx, chapter.titleId);
+      const unchanged = await tx.title.count({
+        where: { id: chapter.titleId, ownerOnly },
+      });
+      if (unchanged === 0) throw new ProcessingFailure("unknown");
       const claimed = await tx.chapter.updateMany({
         where: { id: chapterId, status: "PROCESSING" },
         data: { status: "READY", error: null, sourceKeys: [] },
@@ -103,7 +119,7 @@ export async function processChapter(
       ...chapter.sourceKeys.map((key) =>
         deleteQuietly(storage, "private", key),
       ),
-      ...previousKeys.map((key) => deleteQuietly(storage, "public", key)),
+      ...previousKeys.map((key) => deleteQuietly(storage, bucket, key)),
     ]);
   } catch (error) {
     const detail: ProcessingError = toFailure(error).detail;
@@ -112,7 +128,7 @@ export async function processChapter(
       data: { status: "FAILED", error: encodeProcessingError(detail) },
     });
     await Promise.all(
-      written.map((key) => deleteQuietly(storage, "public", key)),
+      written.map((key) => deleteQuietly(storage, bucket, key)),
     );
   }
 }

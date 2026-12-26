@@ -3,6 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
 import { deleteVideoQuietly } from "@/server/jobs/video-sync";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { imageBucket } from "@/server/storage/image-bucket";
 import { isAutoCoverKey } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
 import {
@@ -31,20 +32,28 @@ export function listAttentionVideos(db: PrismaClient) {
  * Otherwise a new video is made and the old one deleted. A published title
  * keeps its file: unpublish it first. A cover made from the old video goes with
  * it; one the admin picked stays.
+ *
+ * @param options.replace - False refuses once the title has a finished file.
  */
 export async function prepareVideoUpload(
   titleId: string,
   db: PrismaClient,
   video: VideoService,
   storage: StorageService,
+  { replace = true }: { replace?: boolean } = {},
 ): Promise<ActionResult<{ videoId: string } & SignedVideoUpload>> {
   const row = await db.video.findUnique({
     where: { titleId },
-    include: { title: { select: { name: true, status: true } } },
+    include: {
+      title: { select: { name: true, status: true, ownerOnly: true } },
+    },
   });
   if (!row) return { ok: false, error: "not_found" };
   const { status, bunnyVideoId } = row;
   if (row.title.status === "PUBLISHED" || status === "PROCESSING") {
+    return { ok: false, error: "wrong_status" };
+  }
+  if (status === "READY" && !replace) {
     return { ok: false, error: "wrong_status" };
   }
 
@@ -109,7 +118,7 @@ export async function prepareVideoUpload(
     }
     if (claimed === 0) return { ok: false, error: "wrong_status" };
     if (bunnyVideoId) await deleteVideoQuietly(video, bunnyVideoId);
-    await deleteQuietly(storage, "public", oldCover);
+    await deleteQuietly(storage, imageBucket(row.title), oldCover);
     return { ok: true, data: { videoId, ...video.signUpload(videoId) } };
   } catch (error) {
     if (error instanceof VideoError) return { ok: false, error: "storage" };

@@ -53,6 +53,8 @@ Folder names inside `src` may be adjusted in Phase 0. Server-only code must neve
 - B2 and Bunny keys exist only in server-only code. Never expose them through a `NEXT_PUBLIC_` variable.
 - The whole site requires login and sends `noindex`. Every admin page, server action and route handler needs an authentication check and an `ADMIN` role check on the server, not only in the UI.
 - There is one `ADMIN` (the owner) and one `READER` account per friend. The `ADMIN` account is created by a command, `READER` accounts on the admin People page. There is no default password: generated ones are random and shown once.
+- The import API (`/api/import`) has no session: every route there is built with `importRoute`, which checks a device token. A token can create owner-only drafts and upload their files. It never publishes, changes or deletes a title.
+- Images of owner-only titles never go to the public bucket. Ask `imageBucket` where an image belongs, and `titleImageUrl` for its address.
 - Files upload directly from the browser to storage. After an upload, the server checks the real size and file type (not the file extension).
 - Do not trust webhook data. Use it only as a signal, then fetch the real status from the provider's API.
 
@@ -60,6 +62,6 @@ Folder names inside `src` may be adjusted in Phase 0. Server-only code must neve
 
 - Only admins can upload. There are no public uploads in this version.
 - Every title needs a rights note (owner, license or permission) and an age rating before it can be published. For the owner's own work, a short line such as "Original work by the owner" is enough.
-- No explicit sexual content.
-- Do not build scrapers or import content from other comic or video sites. Use original placeholder content for seed data.
+- No explicit sexual content for readers. Titles marked owner-only are visible to the ADMIN only.
+- Do not build scrapers. The import API accepts only drafts of the owner's own work or work used with the creator's permission, each with a rights note. Use original placeholder content for seed data.
 - If you reuse code from a template, check its license and record it in `THIRD_PARTY.md`.

@@ -97,6 +97,11 @@ export function isAutoCoverKey(key: string): boolean {
   return key.split("/").at(-1)!.startsWith(AUTO_COVER_PREFIX);
 }
 
+/** True for a converted cover, page or photo, never for an uploaded original. */
+export function isImageKey(key: string): boolean {
+  return isSafeKey(key) && /^(covers|comics|albums)\/.+\.webp$/.test(key);
+}
+
 /**
  * Rejects keys that could escape a storage root or confuse a signature:
  * empty, absolute, `..` segments, backslashes, drive letters and control

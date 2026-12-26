@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useOpenPhoto } from "@/components/use-open-photo";
 import type { ActionResult } from "@/lib/action-result";
 import type { AlbumPhoto } from "@/lib/catalog-schemas";
-import { imageUrl } from "@/lib/image-url";
+import { titleImageUrl } from "@/lib/image-url";
 import { moveItem } from "@/lib/page-order";
 import { photoHash } from "@/lib/photo-hash";
 import { tileAfterRemoval, type AlbumChoice } from "@/lib/photo-review";
@@ -77,6 +77,7 @@ function TileButton({
 export function PhotoManager({
   titleId,
   albumName,
+  ownerOnly,
   photos,
   albums,
   reorderAction,
@@ -87,8 +88,10 @@ export function PhotoManager({
 }: {
   titleId: string;
   albumName: string;
+  /** The images are private, and so are the albums a photo can go to. */
+  ownerOnly: boolean;
   photos: ManagedPhoto[];
-  /** The other albums. */
+  /** The albums a photo can go to. */
   albums: AlbumChoice[];
   reorderAction: Action;
   coverAction: Action;
@@ -244,7 +247,7 @@ export function PhotoManager({
                         box. Already a small file on the CDN; see TitleCover. */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={imageUrl(file.thumbKey)}
+                          src={titleImageUrl({ ownerOnly }, file.thumbKey)}
                           alt=""
                           loading="lazy"
                           decoding="async"
@@ -331,6 +334,7 @@ export function PhotoManager({
       )}
       <PhotoReview
         albumName={albumName}
+        ownerOnly={ownerOnly}
         photos={shown}
         openTile={openTile}
         albums={choices}

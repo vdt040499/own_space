@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { OwnerOnlyBadge } from "@/components/admin/owner-only";
 import { PageHeading } from "@/components/admin/page-heading";
 import { Panel } from "@/components/admin/panel";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -192,6 +193,7 @@ export default async function AdminHomePage({
                       {describe(title)}
                     </span>
                   </span>
+                  {title.ownerOnly ? <OwnerOnlyBadge /> : null}
                   <StatusBadge
                     status={
                       title.video && title.status !== "PUBLISHED"

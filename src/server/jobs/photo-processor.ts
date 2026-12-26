@@ -2,8 +2,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { encodeProcessingError } from "@/lib/processing-error";
+import { lockTitle } from "@/server/admin/lock-title";
 import { convertPhoto } from "@/server/images/convert";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { imageBucket } from "@/server/storage/image-bucket";
 import { photoKeys } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
 import {
@@ -32,13 +34,20 @@ export async function processPhoto(
 ): Promise<void> {
   const photo = await db.photo.findUnique({
     where: { id: photoId },
-    select: { status: true, titleId: true, sourceKey: true },
+    select: {
+      status: true,
+      titleId: true,
+      sourceKey: true,
+      title: { select: { ownerOnly: true } },
+    },
   });
   if (!photo || photo.status !== "PROCESSING") return;
 
+  const { ownerOnly } = photo.title;
+  const bucket = imageBucket(photo.title);
   const keys = photoKeys(photo.titleId, photoId, randomUUID());
   const put = (key: string, data: Buffer) =>
-    storage.put("public", key, data, CONVERTED_CONTENT_TYPE);
+    storage.put(bucket, key, data, CONVERTED_CONTENT_TYPE);
   try {
     if (!photo.sourceKey) throw new ProcessingFailure("missing_upload");
     const { large, thumb } = await convertPhoto(
@@ -46,16 +55,20 @@ export async function processPhoto(
     );
     await put(keys.imageKey, large.data);
     await put(keys.thumbKey, thumb.data);
-    const saved = await db.photo.updateMany({
-      where: { id: photoId, status: "PROCESSING" },
-      data: {
-        ...keys,
-        width: large.width,
-        height: large.height,
-        status: "READY",
-        error: null,
-        sourceKey: null,
-      },
+    const saved = await db.$transaction(async (tx) => {
+      // If the mark came off meanwhile, the files are in the wrong bucket.
+      await lockTitle(tx, photo.titleId);
+      return tx.photo.updateMany({
+        where: { id: photoId, status: "PROCESSING", title: { ownerOnly } },
+        data: {
+          ...keys,
+          width: large.width,
+          height: large.height,
+          status: "READY",
+          error: null,
+          sourceKey: null,
+        },
+      });
     });
     if (saved.count === 0) throw new ProcessingFailure("unknown");
     await deleteQuietly(storage, "private", photo.sourceKey);
@@ -67,7 +80,7 @@ export async function processPhoto(
         error: encodeProcessingError(toFailure(error).detail),
       },
     });
-    await deleteQuietly(storage, "public", keys.imageKey);
-    await deleteQuietly(storage, "public", keys.thumbKey);
+    await deleteQuietly(storage, bucket, keys.imageKey);
+    await deleteQuietly(storage, bucket, keys.thumbKey);
   }
 }

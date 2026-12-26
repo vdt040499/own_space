@@ -141,7 +141,7 @@ export const messages = {
     link: "Terms and contact",
     title: "Terms and contact",
     paragraphs: [
-      "Own Space is a private site. The comics, videos and photos here are the owner's work, shared only with invited friends.",
+      "Own Space is a private site. The comics, videos and photos here are the owner's work or used with their creator's permission, and shared only with invited friends.",
       "Please do not share the account, download the content or repost it elsewhere.",
       "The site stores your name, your email address and what you opened, so you can continue on another device. The owner's pages show when you were last active, not what you opened.",
     ],
@@ -159,6 +159,7 @@ export const messages = {
     genres: "Genres",
     categories: "Categories",
     people: "People",
+    devices: "Apps",
     backToSite: "View site",
     newTitle: "Add title",
     editTitle: "Details",
@@ -211,6 +212,14 @@ export const messages = {
     unpublish: "Unpublish",
     publishing: "Updating",
     publishHeading: "Publishing",
+    ownerOnly: {
+      badge: "Only me",
+      hint: "Only the admin account can see this. To publish it, take off “Only me” first.",
+      release: "Take off “Only me”",
+      releasing: "Moving the images",
+      confirm:
+        "After this, it can be published for your friends, and its images move to public storage. This cannot be undone. Continue?",
+    },
     checklist: {
       label: "Needed before publishing",
       done: "Done",
@@ -275,6 +284,24 @@ export const messages = {
       rename: "Rename",
       inUse: { one: "video", many: "videos" },
       empty: "No categories yet.",
+    },
+    devicesPage: {
+      title: "Connected apps",
+      intro:
+        "Each code lets one of your apps send drafts here. An app cannot publish, change or delete anything.",
+      name: "Name, for example: MacBook",
+      add: "Create code",
+      code: "Connection code",
+      codeHint:
+        "Paste this code into the app. It is shown only this once. If you lose it, revoke it and create a new one.",
+      copy: "Copy",
+      created: "Created",
+      lastUsed: "last used",
+      neverUsed: "not used yet",
+      revoke: "Revoke",
+      confirmRevoke:
+        "Revoke this code? The app can no longer send drafts. Drafts it already sent stay.",
+      empty: "No apps are connected yet.",
     },
     chapters: {
       heading: "Chapters",
@@ -342,6 +369,8 @@ export const messages = {
     },
     photos: {
       heading: "Photos",
+      preview: "Preview",
+      backToAlbum: "Back to the album",
       choose: "Choose photos",
       hint: "JPEG, PNG or WebP, up to 30 MB each. You can pick many at once. iPhone HEIC photos must be saved as JPEG first.",
       uploading: "Uploading",
@@ -362,7 +391,9 @@ export const messages = {
         actions: "Photo actions",
         move: "Move to album",
         choose: "Move to which album?",
-        noOtherAlbum: "There is no other album yet.",
+        onlyMeHint:
+          "Only albums marked “Only me” are listed. To move photos to other albums, take the mark off this album first.",
+        noOtherAlbum: "There is no other album this photo can go to.",
         full: "Full",
         cancel: "Cancel",
         confirmPublished:
@@ -401,8 +432,11 @@ export const messages = {
         "Add a rights note and an age rating before publishing.",
       video_publish_requirements:
         "A video needs a category, a rights note, an age rating and a processed file.",
+      owner_only: "This is marked “Only me”. Take that off before publishing.",
       album_publish_requirements:
         "An album needs a rights note, an age rating and at least one processed photo.",
+      album_kind:
+        "A photo cannot move between an “Only me” album and other albums.",
       last_photo:
         "A published album needs at least one photo. Unpublish it first.",
       too_many_photos: "An album can have up to 300 photos.",

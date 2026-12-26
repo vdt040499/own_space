@@ -494,6 +494,45 @@ describe("movePhoto", () => {
     expect(await order(source.id)).toEqual(["p1"]);
   });
 
+  it("never moves a photo between an owner-only album and another", async () => {
+    const refused = { ok: false, error: "album_kind" };
+    const { source, target } = await twoAlbums(2);
+    const mark = (id: string, ownerOnly: boolean) =>
+      db.title.update({ where: { id }, data: { ownerOnly } });
+    await mark(source.id, true);
+    expect(await move("p1", target.id)).toEqual(refused);
+    await mark(source.id, false);
+    await mark(target.id, true);
+    expect(await move("p1", target.id)).toEqual(refused);
+    expect(await order(source.id)).toEqual(["p1", "p2"]);
+  });
+
+  it("moves a private photo between owner-only albums, and deletes it there", async () => {
+    const source = await makeAlbum({ ownerOnly: true });
+    const target = await makeAlbum({ name: "B", slug: "b", ownerOnly: true });
+    const files = { imageKey: "albums/x-l", thumbKey: "albums/x-t" };
+    for (const key of Object.values(files)) {
+      await storage.put("private", key, Buffer.from("x"), "image/webp");
+    }
+    await db.photo.create({
+      data: {
+        id: "x",
+        titleId: source.id,
+        position: 1,
+        status: "READY",
+        width: 3,
+        height: 2,
+        ...files,
+      },
+    });
+    expect((await move("x", target.id)).ok).toBe(true);
+    expect(await storage.head("private", files.imageKey)).not.toBeNull();
+    expect((await deletePhoto({ id: "x" }, db, storage)).ok).toBe(true);
+    for (const key of Object.values(files)) {
+      expect(await storage.head("private", key)).toBeNull();
+    }
+  });
+
   it("refuses the photo's own album", async () => {
     const { source } = await twoAlbums(1);
     expect(await move("p1", source.id)).toMatchObject({
@@ -551,7 +590,7 @@ describe("movePhoto", () => {
 });
 
 describe("listOtherAlbums", () => {
-  it("lists the other albums, newest first, with every photo counted", async () => {
+  it("lists the other albums of the same kind, newest first", async () => {
     const day = (n: number) => new Date(Date.UTC(2026, 0, n));
     const own = await makeAlbum({ createdAt: day(1) });
     const old = await makeAlbum({
@@ -568,7 +607,20 @@ describe("listOtherAlbums", () => {
     await db.title.create({ data: { type: "COMIC", name: "C", slug: "c" } });
     await addReady(old.id, 1);
     await db.photo.create({ data: { titleId: old.id, position: 2 } });
-    expect(await listOtherAlbums(own.id, db)).toEqual([
+    const secret = await makeAlbum({
+      name: "Secret",
+      slug: "secret",
+      ownerOnly: true,
+    });
+    const hidden = await makeAlbum({
+      name: "Hidden",
+      slug: "hidden",
+      ownerOnly: true,
+    });
+    expect(await listOtherAlbums(secret, db)).toEqual([
+      { id: hidden.id, name: "Hidden", published: false, photoCount: 0 },
+    ]);
+    expect(await listOtherAlbums(own, db)).toEqual([
       { id: recent.id, name: "Recent", published: false, photoCount: 0 },
       { id: old.id, name: "Old", published: true, photoCount: 2 },
     ]);

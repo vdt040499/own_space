@@ -2,6 +2,7 @@ import { ExternalLink, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CoverUpload } from "@/components/admin/cover-upload";
+import { OwnerOnlyBadge, ReleaseTitle } from "@/components/admin/owner-only";
 import { PageHeading } from "@/components/admin/page-heading";
 import { Panel } from "@/components/admin/panel";
 import { PhotosSection } from "@/components/admin/photos-section";
@@ -14,7 +15,7 @@ import { EmptyState } from "@/components/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { cardArt } from "@/lib/album-art";
 import { countLabel } from "@/lib/count-label";
-import { imageUrl } from "@/lib/image-url";
+import { titleImageUrl } from "@/lib/image-url";
 import { publishChecklist } from "@/lib/publish-checklist";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
@@ -27,6 +28,7 @@ import { db } from "@/server/db/client";
 import {
   deleteTitleAction,
   processCoverAction,
+  releaseTitleAction,
   requestCoverUploadAction,
   setTitlePublishedAction,
   updateTitleAction,
@@ -44,7 +46,7 @@ export default async function AdminTitlePage({
   ]);
   if (!title) notFound();
   const otherAlbums =
-    title.type === "ALBUM" ? await listOtherAlbums(title.id, db) : [];
+    title.type === "ALBUM" ? await listOtherAlbums(title, db) : [];
   const published = title.status === "PUBLISHED";
 
   return (
@@ -53,12 +55,15 @@ export default async function AdminTitlePage({
         title={title.name}
         back={{ href: routes.admin.home, label: messages.admin.titles }}
         badge={
-          // An unpublished video shows how far its file is.
-          <StatusBadge
-            status={
-              title.video && !published ? title.video.status : title.status
-            }
-          />
+          <>
+            {/* An unpublished video shows how far its file is. */}
+            <StatusBadge
+              status={
+                title.video && !published ? title.video.status : title.status
+              }
+            />
+            {title.ownerOnly ? <OwnerOnlyBadge /> : null}
+          </>
         }
         action={
           published ? (
@@ -76,12 +81,16 @@ export default async function AdminTitlePage({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <aside className="flex flex-col gap-6 lg:order-last">
           <Panel id="publish" heading={messages.admin.publishHeading}>
+            {title.ownerOnly ? (
+              <ReleaseTitle id={title.id} releaseAction={releaseTitleAction} />
+            ) : null}
             {published ? null : (
               <PublishChecklist items={publishChecklist(title)} />
             )}
             <TitleActions
               id={title.id}
               published={published}
+              ownerOnly={title.ownerOnly}
               publishAction={setTitlePublishedAction}
               deleteAction={deleteTitleAction}
               confirmDelete={
@@ -95,7 +104,9 @@ export default async function AdminTitlePage({
           {title.type === "ALBUM" ? null : (
             <CoverUpload
               titleId={title.id}
-              coverUrl={title.coverKey ? imageUrl(title.coverKey) : null}
+              coverUrl={
+                title.coverKey ? titleImageUrl(title, title.coverKey) : null
+              }
               wide={title.type === "VIDEO"}
               requestUpload={requestCoverUploadAction}
               processCover={processCoverAction}
@@ -154,6 +165,7 @@ export default async function AdminTitlePage({
             <PhotosSection
               titleId={title.id}
               albumName={title.name}
+              ownerOnly={title.ownerOnly}
               coverKey={cardArt(title).coverKey}
               photos={title.photos}
               albums={otherAlbums}

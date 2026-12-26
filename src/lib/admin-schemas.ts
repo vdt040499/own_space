@@ -12,7 +12,8 @@ import { TITLE_TYPES } from "./title-type";
 const NAME_MAX_LENGTH = 200;
 const GENRE_NAME_MAX_LENGTH = 50;
 const DESCRIPTION_MAX_LENGTH = 2000;
-const RIGHTS_NOTE_MAX_LENGTH = 300;
+/** Long enough to name everyone whose work is in a merged video. */
+export const RIGHTS_NOTE_MAX_LENGTH = 2000;
 const FILE_NAME_MAX_LENGTH = 255;
 const KEY_MAX_LENGTH = 1024;
 
@@ -39,6 +40,10 @@ export const genreInput = z.object({
 });
 export const renameGenreInput = genreInput.extend({ id: z.string().min(1) });
 export type GenreInput = z.output<typeof genreInput>;
+
+/** A name for one of the owner's apps, such as "MacBook". */
+export const deviceInput = genreInput;
+export type DeviceInput = z.output<typeof deviceInput>;
 
 export const AGE_RATINGS = ["ALL", "AGE_13", "AGE_16", "AGE_18"] as const;
 

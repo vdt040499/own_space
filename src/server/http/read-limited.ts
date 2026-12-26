@@ -5,6 +5,9 @@ export async function readLimited(
   request: Request,
   maxBytes: number,
 ): Promise<string | null> {
+  if (Number(request.headers.get("content-length") ?? 0) > maxBytes) {
+    return null;
+  }
   const chunks: Uint8Array[] = [];
   let size = 0;
   const reader = request.body?.getReader();

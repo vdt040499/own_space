@@ -268,6 +268,66 @@ describe("processChapter", () => {
     );
   });
 
+  describe("of an owner-only title", () => {
+    async function ownerOnlyChapter() {
+      const { title, chapter } = await setup();
+      await db.title.update({
+        where: { id: title.id },
+        data: { ownerOnly: true },
+      });
+      return { title, chapter };
+    }
+    const pagesOf = (chapterId: string) =>
+      db.page.findMany({ where: { chapterId }, orderBy: { position: "asc" } });
+    const small = () => makeImage({ width: 100, height: 100 });
+
+    it("writes pages to the private bucket only, also when run again", async () => {
+      const { chapter } = await ownerOnlyChapter();
+      await start(chapter.id, [await upload(chapter.id, await small())]);
+      await processChapter(chapter.id, processorDeps());
+      const [first] = await pagesOf(chapter.id);
+      expect(first!.imageKey).toMatch(/^comics\//);
+      expect(await storage.head("private", first!.imageKey)).not.toBeNull();
+
+      await start(chapter.id, [await upload(chapter.id, await small())]);
+      await processChapter(chapter.id, processorDeps());
+      const [second] = await pagesOf(chapter.id);
+      expect(await storage.head("private", second!.imageKey)).not.toBeNull();
+      expect(await storage.head("private", first!.imageKey)).toBeNull();
+      expect(await publicFiles()).toEqual([]);
+    });
+
+    it("fails, and can be retried, when the mark goes away meanwhile", async () => {
+      const { title, chapter } = await ownerOnlyChapter();
+      await start(chapter.id, [await upload(chapter.id, await small())]);
+      const releasing: StorageService = {
+        ...storage,
+        put: async (...args) => {
+          await db.title.update({
+            where: { id: title.id },
+            data: { ownerOnly: false },
+          });
+          return storage.put(...args);
+        },
+      };
+      const put = vi.spyOn(storage, "put");
+      await processChapter(chapter.id, { db, storage: releasing });
+
+      const [bucket, key] = put.mock.calls[0]!;
+      expect(bucket).toBe("private");
+      expect(await storage.head("private", key)).toBeNull();
+      const row = await db.chapter.findUniqueOrThrow({
+        where: { id: chapter.id },
+      });
+      expect(row.status).toBe("FAILED");
+
+      await retryProcessing({ id: chapter.id }, { db, enqueue: () => {} });
+      await processChapter(chapter.id, processorDeps());
+      const [page] = await pagesOf(chapter.id);
+      expect(await storage.head("public", page!.imageKey)).not.toBeNull();
+    });
+  });
+
   it("does nothing for a chapter that is not PROCESSING", async () => {
     const { chapter } = await setup();
     await processChapter(chapter.id, processorDeps());

@@ -12,6 +12,7 @@ import {
 } from "@/lib/admin-schemas";
 import { routes } from "@/lib/routes";
 import { adminAction } from "@/server/admin/action";
+import { releaseTitle } from "@/server/admin/release";
 import {
   createTitle,
   deleteTitle,
@@ -57,6 +58,15 @@ export const setTitlePublishedAction = adminAction(
     return result;
   },
 );
+
+export const releaseTitleAction = adminAction(idInput, async ({ id }) => {
+  const result = await releaseTitle(id, db, getStorage());
+  if (result.ok) {
+    revalidatePath(routes.admin.home);
+    revalidatePath(routes.admin.title(id));
+  }
+  return result;
+});
 
 export const deleteTitleAction = adminAction(idInput, async ({ id }) => {
   const result = await deleteTitle(id, db, getStorage(), getVideoService());

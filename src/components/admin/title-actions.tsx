@@ -12,16 +12,18 @@ type Action = (
 ) => Promise<ActionResult<unknown>>;
 type State = ActionResult<unknown> | null;
 
-/** Publish or unpublish, and delete, for one title. */
+/** Publish or unpublish, and delete, for one title. An owner-only one has no publish button. */
 export function TitleActions({
   id,
   published,
+  ownerOnly,
   publishAction,
   deleteAction,
   confirmDelete = messages.admin.confirmDelete,
 }: {
   id: string;
   published: boolean;
+  ownerOnly: boolean;
   publishAction: Action;
   deleteAction: Action;
   /** The question before deleting; says what goes with the title. */
@@ -38,22 +40,24 @@ export function TitleActions({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-3">
-        <form action={publishForm}>
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="published" value={String(!published)} />
-          <Button
-            type="submit"
-            variant={published ? "outline" : "default"}
-            size="lg"
-            disabled={publishing}
-          >
-            {publishing
-              ? messages.admin.publishing
-              : published
-                ? messages.admin.unpublish
-                : messages.admin.publish}
-          </Button>
-        </form>
+        {ownerOnly ? null : (
+          <form action={publishForm}>
+            <input type="hidden" name="id" value={id} />
+            <input type="hidden" name="published" value={String(!published)} />
+            <Button
+              type="submit"
+              variant={published ? "outline" : "default"}
+              size="lg"
+              disabled={publishing}
+            >
+              {publishing
+                ? messages.admin.publishing
+                : published
+                  ? messages.admin.unpublish
+                  : messages.admin.publish}
+            </Button>
+          </form>
+        )}
         <form
           action={deleteForm}
           onSubmit={(event) => {

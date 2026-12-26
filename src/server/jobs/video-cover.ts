@@ -4,6 +4,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { convertCover } from "@/server/images/convert";
 import { log } from "@/server/log";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { imageBucket } from "@/server/storage/image-bucket";
 import { autoCoverKey } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
 import { VideoError, type VideoService } from "@/server/video/types";
@@ -38,23 +39,31 @@ export async function addVideoCover(
   try {
     const title = await db.title.findFirst({
       where: { id: titleId, ...NEEDS_COVER },
-      select: { video: { select: { bunnyVideoId: true } } },
+      select: { ownerOnly: true, video: { select: { bunnyVideoId: true } } },
     });
     const videoId = title?.video?.bunnyVideoId;
     if (!videoId) return true;
+    const { ownerOnly } = title;
+    const bucket = imageBucket(title);
 
     const thumbnail = await video.thumbnail(videoId);
     if (!thumbnail) throw new VideoError("the video has no thumbnail");
     const cover = await convertCover(thumbnail);
     const coverKey = autoCoverKey(titleId, randomUUID());
-    await storage.put("public", coverKey, cover.data, COVER_CONTENT_TYPE);
+    await storage.put(bucket, coverKey, cover.data, COVER_CONTENT_TYPE);
 
-    // Meanwhile the admin may have picked a cover or replaced the video.
+    // Meanwhile the admin may have picked a cover, replaced the video or let
+    // others see the title. The next periodic check makes a new cover then.
     const saved = await db.title.updateMany({
-      where: { id: titleId, coverKey: null, video: { bunnyVideoId: videoId } },
+      where: {
+        id: titleId,
+        ownerOnly,
+        coverKey: null,
+        video: { bunnyVideoId: videoId },
+      },
       data: { coverKey },
     });
-    if (saved.count === 0) await deleteQuietly(storage, "public", coverKey);
+    if (saved.count === 0) await deleteQuietly(storage, bucket, coverKey);
     return true;
   } catch (error) {
     log.error("video.cover_failed", { titleId, error });

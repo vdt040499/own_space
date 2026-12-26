@@ -10,9 +10,11 @@ import type {
 import { MAX_PHOTOS_PER_ALBUM } from "@/lib/image-limits";
 import type { AlbumChoice } from "@/lib/photo-review";
 import type { UploadTicket } from "@/lib/upload-client";
+import { toAlbumPhoto } from "@/server/catalog/queries";
 import { readyPhotos } from "@/server/catalog/visibility";
 import { mapLimit } from "@/server/jobs/map-limit";
 import { deleteQuietly } from "@/server/storage/delete-quietly";
+import { imageBucket } from "@/server/storage/image-bucket";
 import { isPhotoUploadKeyFor, newPhotoUploadKey } from "@/server/storage/keys";
 import { signUploads } from "@/server/storage/sign-uploads";
 import type { Bucket, StorageService } from "@/server/storage/types";
@@ -31,15 +33,19 @@ export interface PhotoDeps {
 type StoredFile = { bucket: Bucket; key: string | null };
 
 /** Everything stored for one photo, whatever its status. */
-export function photoFiles(photo: {
-  sourceKey: string | null;
-  imageKey: string | null;
-  thumbKey: string | null;
-}): StoredFile[] {
+export function photoFiles(
+  title: { ownerOnly: boolean },
+  photo: {
+    sourceKey: string | null;
+    imageKey: string | null;
+    thumbKey: string | null;
+  },
+): StoredFile[] {
+  const bucket = imageBucket(title);
   return [
     { bucket: "private", key: photo.sourceKey },
-    { bucket: "public", key: photo.imageKey },
-    { bucket: "public", key: photo.thumbKey },
+    { bucket, key: photo.imageKey },
+    { bucket, key: photo.thumbKey },
   ];
 }
 
@@ -163,6 +169,68 @@ export async function addPhotos(
   }
 }
 
+/**
+ * Gives an album all its photos at once, for the import API. Only an album
+ * without photos takes them, or one in which some failed: then they replace
+ * what is there. `wrong_status` means that it has its photos already, also when
+ * the same keys come in twice.
+ */
+export async function fillAlbum(
+  { titleId, keys }: AddPhotosInput,
+  { db, storage, enqueue }: PhotoDeps & { storage: StorageService },
+): Promise<ActionResult<null>> {
+  if (
+    keys.length < 1 ||
+    keys.length > MAX_PHOTOS_PER_ALBUM ||
+    new Set(keys).size !== keys.length ||
+    !keys.every((key) => isPhotoUploadKeyFor(titleId, key))
+  ) {
+    return { ok: false, error: "invalid", fieldErrors: { keys: "invalid" } };
+  }
+  const result = await db.$transaction(async (tx) => {
+    await lockTitle(tx, titleId);
+    const album = await tx.title.findUnique({
+      where: { id: titleId, type: "ALBUM" },
+      select: { ownerOnly: true, photos: true },
+    });
+    if (!album) return "not_found" as const;
+    const old = album.photos;
+    if (
+      !takesPhotos(old) ||
+      old.some(({ sourceKey }) => sourceKey && keys.includes(sourceKey))
+    ) {
+      return "wrong_status" as const;
+    }
+    await tx.photo.deleteMany({ where: { titleId } });
+    // The chosen cover was one of them.
+    await tx.title.update({
+      where: { id: titleId },
+      data: { coverKey: null },
+    });
+    const added = await tx.photo.createManyAndReturn({
+      data: keys.map((sourceKey, index) => ({
+        titleId,
+        sourceKey,
+        position: index + 1,
+      })),
+      select: { id: true, position: true },
+    });
+    return { added, files: old.flatMap((photo) => photoFiles(album, photo)) };
+  });
+  if (typeof result === "string") return { ok: false, error: result };
+  result.added
+    .sort((a, b) => a.position - b.position)
+    .forEach((photo) => enqueue(photo.id));
+  await deletePhotoFiles(storage, result.files);
+  return { ok: true, data: null };
+}
+
+/** Whether `fillAlbum` may still fill an album with these photos. */
+export const takesPhotos = (photos: readonly { status: string }[]): boolean =>
+  photos.length === 0 ||
+  (photos.some(({ status }) => status === "FAILED") &&
+    photos.every(({ status }) => status !== "PROCESSING"));
+
 /** Converts a FAILED photo again from the original it kept. */
 export async function retryPhoto(
   { id }: { id: string },
@@ -230,7 +298,7 @@ export async function deletePhoto(
     return { ok: true, data: photo };
   });
   if (!result.ok) return result;
-  await deletePhotoFiles(storage, photoFiles(result.data));
+  await deletePhotoFiles(storage, photoFiles(result.data.title, result.data));
   return { ok: true, data: { titleId: result.data.titleId } };
 }
 
@@ -251,7 +319,9 @@ export async function setCoverPhoto(
 
 /**
  * Moves a processed photo to the end of another album. Its files stay where
- * they are: they are always found by the keys saved on the photo.
+ * they are: they are always found by the keys saved on the photo, in the bucket
+ * for the album's kind. So an owner-only album only exchanges photos with
+ * another one, and a private image never ends up in a public album.
  */
 export async function movePhoto(
   { id, titleId: targetId }: MovePhotoInput,
@@ -282,9 +352,15 @@ export async function movePhoto(
     // Deleted or moved while this request waited for the locks.
     if (photo?.titleId !== fromId) return { ok: false, error: "not_found" };
     if (photo.status !== "READY") return { ok: false, error: "wrong_status" };
-    const count = await countPhotos(targetId, tx);
-    if (count === null) return { ok: false, error: "not_found" };
-    if (count >= MAX_PHOTOS_PER_ALBUM) {
+    const target = await tx.title.findUnique({
+      where: { id: targetId, type: "ALBUM" },
+      select: { ownerOnly: true, _count: { select: { photos: true } } },
+    });
+    if (!target) return { ok: false, error: "not_found" };
+    if (target.ownerOnly !== photo.title.ownerOnly) {
+      return { ok: false, error: "album_kind" };
+    }
+    if (target._count.photos >= MAX_PHOTOS_PER_ALBUM) {
       return { ok: false, error: "too_many_photos" };
     }
     if (await isLastForReaders(photo, tx)) {
@@ -299,13 +375,16 @@ export async function movePhoto(
   });
 }
 
-/** The albums a photo of this album can go to, newest first. */
+/**
+ * The albums a photo of this album can go to, newest first: the others that
+ * keep their images in the same bucket.
+ */
 export async function listOtherAlbums(
-  titleId: string,
+  { id: ownId, ownerOnly }: { id: string; ownerOnly: boolean },
   db: PrismaClient,
 ): Promise<AlbumChoice[]> {
   const albums = await db.title.findMany({
-    where: { type: "ALBUM", id: { not: titleId } },
+    where: { type: "ALBUM", ownerOnly, id: { not: ownId } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
@@ -355,6 +434,15 @@ export async function reorderPhotos(
       WHERE p."id" = o."id" AND p."titleId" = ${titleId}`;
     return { ok: true, data: null };
   });
+}
+
+/** An album in any status with its processed photos, for the ADMIN. */
+export async function getAlbumPreview(titleId: string, db: PrismaClient) {
+  const album = await db.title.findUnique({
+    where: { id: titleId, type: "ALBUM" },
+    select: { name: true, ownerOnly: true, photos: readyPhotos },
+  });
+  return album && { ...album, photos: album.photos.flatMap(toAlbumPhoto) };
 }
 
 /** Albums with photos that failed or are still being processed. */

@@ -49,6 +49,7 @@ function BarButton({
  */
 export function PhotoReview({
   albumName,
+  ownerOnly,
   photos,
   openTile,
   albums,
@@ -60,6 +61,7 @@ export function PhotoReview({
   onDelete,
 }: {
   albumName: string;
+  ownerOnly: boolean;
   /** Every tile, also those that cannot be opened. */
   photos: readonly ManagedPhoto[];
   /** The open tile, from 0, or `null`. */
@@ -87,6 +89,7 @@ export function PhotoReview({
   return (
     <PhotoViewer
       albumName={albumName}
+      ownerOnly={ownerOnly}
       photos={files}
       index={tile === null ? null : slide}
       onShow={(shown) => {
@@ -130,6 +133,7 @@ export function PhotoReview({
             <AlbumPicker
               ref={picker}
               albums={albums}
+              ownerOnly={ownerOnly}
               onPick={(album) => onMove(tile, album)}
             />
           </div>

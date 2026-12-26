@@ -21,11 +21,14 @@ const stop = (event: SyntheticEvent) => event.stopPropagation();
 export function AlbumPicker({
   ref,
   albums,
+  ownerOnly,
   onPick,
 }: {
   /** Open it with `showModal()`. */
   ref: RefObject<HTMLDialogElement | null>;
   albums: readonly AlbumChoice[];
+  /** The photo is in an album that only the ADMIN sees. */
+  ownerOnly: boolean;
   onPick: (album: AlbumChoice) => void;
 }) {
   const headingId = useId();
@@ -48,6 +51,11 @@ export function AlbumPicker({
         <h2 id={headingId} className="p-4 font-heading text-base font-medium">
           {text.choose}
         </h2>
+        {ownerOnly ? (
+          <p className="px-4 pb-4 text-sm text-muted-foreground">
+            {text.onlyMeHint}
+          </p>
+        ) : null}
         {albums.length === 0 ? (
           <EmptyState message={text.noOtherAlbum} />
         ) : (

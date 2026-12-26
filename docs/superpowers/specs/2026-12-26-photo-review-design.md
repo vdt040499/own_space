@@ -57,7 +57,11 @@ cover** and **Delete**. Readers never see it.
 
 - The button opens a list of the other albums with name, number of photos and
   status. The album used last on this page visit is first; the rest are newest
-  first. With no other album, the list says so.
+  first. With no album to choose, the list says so.
+- Only albums of the same kind are listed: an "Only me" album exchanges photos
+  with other "Only me" albums, and the rest among themselves (agreed with the
+  owner on 2026-12-26, when the import from the desktop app was merged). Their
+  images are in different buckets. In an "Only me" album the list says so.
 - An album that is already full is shown but cannot be chosen.
 - Choosing an unpublished album moves the photo at once. For a published album
   the page asks first, because readers see the photo immediately.
@@ -71,6 +75,7 @@ cover** and **Delete**. Readers never see it.
 | Photo or target album does not exist, or the target is not an album | `not_found` |
 | Target is the photo's own album | `invalid` |
 | Photo is not `READY` | `wrong_status` |
+| One album is "Only me" and the other is not | `album_kind` |
 | Target already has 300 photos (`MAX_PHOTOS_PER_ALBUM`) | `too_many_photos` |
 | Last processed photo of a published album | `last_photo` |
 

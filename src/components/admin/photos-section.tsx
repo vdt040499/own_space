@@ -1,3 +1,5 @@
+import { Eye } from "lucide-react";
+import Link from "next/link";
 import {
   addPhotosAction,
   deletePhotoAction,
@@ -9,6 +11,8 @@ import {
 } from "@/app/admin/albums/actions";
 import type { AlbumChoice } from "@/lib/photo-review";
 import { parseProcessingError } from "@/lib/processing-error";
+import { routes } from "@/lib/routes";
+import { buttonVariants } from "@/components/ui/button";
 import { messages } from "@/messages/en";
 import { Panel } from "./panel";
 import { PhotoManager } from "./photo-manager";
@@ -30,21 +34,37 @@ type StoredPhoto = {
 export function PhotosSection({
   titleId,
   albumName,
+  ownerOnly,
   coverKey,
   photos,
   albums,
 }: {
   titleId: string;
   albumName: string;
+  ownerOnly: boolean;
   /** The cover shown to readers: the chosen photo's, or the first one's. */
   coverKey: string | null;
   photos: StoredPhoto[];
-  /** The other albums, where a photo can go. */
+  /** Where a photo can go. */
   albums: AlbumChoice[];
 }) {
   const processing = photos.some((photo) => photo.status === "PROCESSING");
   return (
-    <Panel id="photos" heading={messages.admin.photos.heading}>
+    <Panel
+      id="photos"
+      heading={messages.admin.photos.heading}
+      action={
+        photos.some((photo) => photo.status === "READY") ? (
+          <Link
+            href={routes.admin.albumPreview(titleId)}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
+            <Eye aria-hidden="true" />
+            {messages.admin.photos.preview}
+          </Link>
+        ) : null
+      }
+    >
       <PhotoUploader
         titleId={titleId}
         requestUploads={requestPhotoUploadsAction}
@@ -61,6 +81,7 @@ export function PhotosSection({
       <PhotoManager
         titleId={titleId}
         albumName={albumName}
+        ownerOnly={ownerOnly}
         photos={photos.map((photo) => {
           const { id, status, error, sourceKey } = photo;
           const { imageKey, thumbKey, width, height } = photo;
