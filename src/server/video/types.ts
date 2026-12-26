@@ -24,6 +24,8 @@ export interface VideoService {
   get(videoId: string): Promise<VideoInfo | null>;
   /** The picture the provider made from the video, or `null` without one. */
   thumbnail(videoId: string): Promise<Buffer | null>;
+  /** Every different still the provider made, the default one first. May be empty. */
+  thumbnails(videoId: string): Promise<Buffer[]>;
   /** Height of the best MP4 file, such as 720; `null` when there is none. */
   mp4Height(videoId: string): Promise<number | null>;
   /**

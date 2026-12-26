@@ -159,6 +159,11 @@ export function createLocalVideoDriver({
       return sharp({ create: FAKE_THUMBNAIL }).jpeg().toBuffer();
     },
 
+    async thumbnails(videoId) {
+      const still = await this.thumbnail(videoId);
+      return still ? [still] : [];
+    },
+
     // Also for the seed's videos, which have no state file.
     mp4Height: async (videoId) =>
       SAFE_ID.test(videoId) ? FAKE_MP4_HEIGHT : null,

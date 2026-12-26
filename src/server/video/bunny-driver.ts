@@ -29,6 +29,11 @@ const RETRY_DELAY_MS = 500;
 const REQUEST_TIMEOUT_MS = 30_000;
 /** Bunny's are far smaller; this only stops something unexpected. */
 const MAX_THUMBNAIL_BYTES = 10 * 1024 * 1024;
+/**
+ * More stills in the thumbnail's folder. Bunny does not say that all exist.
+ * https://bunny.net/docs/stream/storage-structure.md
+ */
+const STILL_NUMBERS = [1, 2, 3, 4, 5];
 
 const createdBody = z.object({ guid: z.string().min(1) });
 const videoBody = z.object({ status: z.int(), length: z.number().default(0) });
@@ -190,6 +195,29 @@ export function createBunnyDriver(
     }
   }
 
+  async function thumbnailAddress(videoId: string): Promise<string | null> {
+    const response = await send(videoUrl(videoId), "GET");
+    if (response.status === 404) return null;
+    return (await read(response, thumbnailBody)).thumbnailUrl ?? null;
+  }
+
+  /** One still from the CDN, or `null` when it does not exist. */
+  async function loadStill(url: string): Promise<Buffer | null> {
+    const image = await request(url, { headers: asSite }, ATTEMPTS);
+    if (image.status === 404) return null;
+    if (!image.ok) {
+      throw new VideoError(`thumbnail answered ${image.status}`);
+    }
+    if (Number(image.headers.get("content-length")) > MAX_THUMBNAIL_BYTES) {
+      await image.body?.cancel();
+      throw new VideoError("thumbnail is too large");
+    }
+    const bytes = await image.arrayBuffer().catch(() => {
+      throw new VideoError("network error");
+    });
+    return Buffer.from(bytes);
+  }
+
   return {
     async create(title) {
       // Never retried: a repeat could create a second video.
@@ -223,23 +251,22 @@ export function createBunnyDriver(
     },
 
     async thumbnail(videoId) {
-      const response = await send(videoUrl(videoId), "GET");
-      if (response.status === 404) return null;
-      const { thumbnailUrl } = await read(response, thumbnailBody);
-      if (!thumbnailUrl) return null;
-      const image = await request(thumbnailUrl, { headers: asSite }, ATTEMPTS);
-      if (image.status === 404) return null;
-      if (!image.ok) {
-        throw new VideoError(`thumbnail answered ${image.status}`);
-      }
-      if (Number(image.headers.get("content-length")) > MAX_THUMBNAIL_BYTES) {
-        await image.body?.cancel();
-        throw new VideoError("thumbnail is too large");
-      }
-      const bytes = await image.arrayBuffer().catch(() => {
-        throw new VideoError("network error");
-      });
-      return Buffer.from(bytes);
+      const address = await thumbnailAddress(videoId);
+      return address ? loadStill(address) : null;
+    },
+
+    async thumbnails(videoId) {
+      const address = await thumbnailAddress(videoId);
+      if (!address) return [];
+      const others = STILL_NUMBERS.map((n) =>
+        new URL(`thumbnail_${n}.jpg`, address).toString(),
+      );
+      const stills = await Promise.all([address, ...others].map(loadStill));
+      const found = stills.filter((still) => still !== null);
+      // The default still is usually a copy of a numbered one.
+      return found.filter(
+        (still, i) => found.findIndex((other) => other.equals(still)) === i,
+      );
     },
 
     async mp4Height(videoId) {

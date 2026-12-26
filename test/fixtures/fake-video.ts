@@ -33,6 +33,10 @@ export function fakeVideo() {
       calls.thumbnail += 1;
       return thumbnails.get(videoId) ?? null;
     },
+    async thumbnails(videoId) {
+      const still = thumbnails.get(videoId);
+      return still ? [still] : [];
+    },
     mp4Height: async (videoId) => mp4s.get(videoId)?.height ?? null,
     openMp4: async (videoId, part) => mp4s.get(videoId)?.open(part) ?? null,
     async delete(videoId) {

@@ -162,6 +162,52 @@ describe("thumbnail", () => {
   });
 });
 
+describe("thumbnails", () => {
+  const FOLDER = "https://vz-1.b-cdn.net/vid";
+
+  it("collects the stills that exist, the default one first", async () => {
+    const { impl, calls } = fake((call) => {
+      if (!call.url.startsWith(FOLDER)) {
+        return Response.json({ thumbnailUrl: `${FOLDER}/thumbnail.jpg` });
+      }
+      return /_[45]\.jpg$/.test(call.url)
+        ? new Response(null, { status: 404 })
+        : new Response(call.url.split("/").at(-1));
+    });
+    const stills = await driver(impl).thumbnails("vid");
+    expect(stills.map(String)).toEqual([
+      "thumbnail.jpg",
+      "thumbnail_1.jpg",
+      "thumbnail_2.jpg",
+      "thumbnail_3.jpg",
+    ]);
+    expect(calls).toHaveLength(7);
+  });
+
+  it("gives a still once when the default one is a numbered one", async () => {
+    const { impl } = fake((call) => {
+      if (!call.url.startsWith(FOLDER)) {
+        return Response.json({ thumbnailUrl: `${FOLDER}/thumbnail.jpg` });
+      }
+      const name = call.url.split("/").at(-1);
+      return new Response(name === "thumbnail.jpg" ? "thumbnail_3.jpg" : name);
+    });
+    const stills = await driver(impl).thumbnails("vid");
+    expect(stills.map(String)).toEqual([
+      "thumbnail_3.jpg",
+      "thumbnail_1.jpg",
+      "thumbnail_2.jpg",
+      "thumbnail_4.jpg",
+      "thumbnail_5.jpg",
+    ]);
+  });
+
+  it("gives none for a video without a thumbnail", async () => {
+    const none = fake(() => Response.json({ thumbnailUrl: null }));
+    expect(await driver(none.impl).thumbnails("vid")).toEqual([]);
+  });
+});
+
 describe("MP4 files", () => {
   const FOLDER = "https://vz-1.b-cdn.net/vid";
   const VIDEO = {
