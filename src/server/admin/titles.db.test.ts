@@ -1,12 +1,13 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
 import { retryDeletions, waitForDeletions } from "@/server/jobs/deletions";
 import { log } from "@/server/log";
 import { createLocalDriver } from "@/server/storage/local-driver";
-import { newCoverUploadKey } from "@/server/storage/keys";
+import { isAutoCoverKey, newCoverUploadKey } from "@/server/storage/keys";
 import { StorageError, type StorageService } from "@/server/storage/types";
 import { makeImage } from "../../../test/fixtures/images";
 import { fakeVideo } from "../../../test/fixtures/fake-video";
@@ -358,6 +359,20 @@ describe("setCover", () => {
     expect(coverKey).toMatch(new RegExp(`^covers/${id}/[0-9a-f-]{36}\\.webp$`));
     expect(await storage.head("public", coverKey!)).not.toBeNull();
     expect(await storage.head("private", key)).toBeNull();
+  });
+
+  it("keeps only the chosen part, and marks a cover from the video", async () => {
+    const { id } = await makeTitle();
+    const key = await upload(id, await makeImage({ width: 900, height: 1200 }));
+    const crop = { left: 0.5, top: 0, width: 0.5, height: 0.25 };
+    await setCover(id, key, db, storage, { crop, fromVideo: true });
+    const row = await db.title.findUniqueOrThrow({ where: { id } });
+    expect(isAutoCoverKey(row.coverKey!)).toBe(true);
+    const cover = await storage.get("public", row.coverKey!, 10_000_000);
+    expect(await sharp(cover).metadata()).toMatchObject({
+      width: 450,
+      height: 300,
+    });
   });
 
   it("keeps the covers of an owner-only title private", async () => {

@@ -107,16 +107,21 @@ describe("cover inputs", () => {
     ).toBe(false);
   });
 
-  it("needs a title id and a key to process", () => {
-    expect(
-      coverProcessInput.safeParse({
-        titleId: "t1",
-        key: "uploads/covers/t1/a.png",
-      }).success,
-    ).toBe(true);
-    expect(
-      coverProcessInput.safeParse({ titleId: "t1", key: "" }).success,
-    ).toBe(false);
+  it("needs a title id, a key and a part inside the picture", () => {
+    const input = {
+      titleId: "t1",
+      key: "uploads/covers/t1/a.png",
+      crop: { left: 0, top: 0.25, width: 1, height: 0.5 },
+      fromVideo: false,
+    };
+    const accepts = (change: object) =>
+      coverProcessInput.safeParse({ ...input, ...change }).success;
+    expect(accepts({})).toBe(true);
+    expect(accepts({ key: "" })).toBe(false);
+    expect(accepts({ crop: undefined })).toBe(false);
+    expect(accepts({ crop: { ...input.crop, left: -0.1 } })).toBe(false);
+    expect(accepts({ crop: { ...input.crop, height: 0 } })).toBe(false);
+    expect(accepts({ crop: { ...input.crop, width: NaN } })).toBe(false);
   });
 });
 

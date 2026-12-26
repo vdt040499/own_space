@@ -1,4 +1,4 @@
-import sharp, { type ResizeOptions, type Sharp } from "sharp";
+import sharp, { type Region, type ResizeOptions, type Sharp } from "sharp";
 import {
   COVER_MAX_WIDTH,
   MAX_INPUT_PIXELS,
@@ -8,6 +8,7 @@ import {
   PHOTO_THUMB_EDGE,
   WEBP_QUALITY,
 } from "@/lib/image-limits";
+import type { Crop } from "@/lib/cover-crop";
 import { detectImageType, DETECT_BYTES } from "./detect-type";
 
 export type ImageErrorCode =
@@ -33,11 +34,8 @@ export interface ConvertedImage {
 /** sharp reports its pixel guard with this wording. */
 const PIXEL_LIMIT_MESSAGE = /pixel limit/i;
 
-/**
- * Opens an input with the safety limits every conversion shares, upright and
- * scaled down to `size` (never up).
- */
-function open(input: Buffer, size: ResizeOptions): Sharp {
+/** Opens an input with the safety limits every conversion shares, upright. */
+function openUpright(input: Buffer): Sharp {
   if (!detectImageType(input.subarray(0, DETECT_BYTES))) {
     throw new ImageError("invalid_type");
   }
@@ -45,9 +43,28 @@ function open(input: Buffer, size: ResizeOptions): Sharp {
     limitInputPixels: MAX_INPUT_PIXELS,
     failOn: "error",
     sequentialRead: true,
-  })
-    .rotate() // apply EXIF orientation; metadata is dropped on output
-    .resize({ ...size, withoutEnlargement: true });
+  }).rotate(); // apply EXIF orientation; metadata is dropped on output
+}
+
+/** Like `openUpright`, scaled down to `size` (never up). */
+const open = (input: Buffer, size: ResizeOptions): Sharp =>
+  openUpright(input).resize({ ...size, withoutEnlargement: true });
+
+/** The chosen part in whole pixels, at least one and inside the picture. */
+function toRegion(
+  crop: Crop,
+  image: { width: number; height: number },
+): Region {
+  const part = (start: number, size: number, total: number) => {
+    const from = Math.min(Math.round(start * total), total - 1);
+    return [
+      from,
+      Math.max(1, Math.min(Math.round(size * total), total - from)),
+    ] as const;
+  };
+  const [left, width] = part(crop.left, crop.width, image.width);
+  const [top, height] = part(crop.top, crop.height, image.height);
+  return { left, top, width, height };
 }
 
 function wrap(error: unknown): ImageError {
@@ -110,11 +127,20 @@ export async function convertPage(
 /**
  * Converts a cover to WebP, at most 600 px wide.
  *
+ * @param crop - The part to keep, of the upright picture. All of it without one.
  * @throws {ImageError} `invalid_type`, `decode_failed` or `too_many_pixels`.
  */
-export async function convertCover(input: Buffer): Promise<ConvertedImage> {
+export async function convertCover(
+  input: Buffer,
+  crop?: Crop,
+): Promise<ConvertedImage> {
   try {
-    const { data, info } = await open(input, { width: COVER_MAX_WIDTH })
+    const image = openUpright(input);
+    if (crop) {
+      image.extract(toRegion(crop, (await image.metadata()).autoOrient));
+    }
+    const { data, info } = await image
+      .resize({ width: COVER_MAX_WIDTH, withoutEnlargement: true })
       .webp({ quality: WEBP_QUALITY })
       .toBuffer({ resolveWithObject: true });
     return { data, width: info.width, height: info.height };

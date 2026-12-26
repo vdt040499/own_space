@@ -3,12 +3,17 @@ import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
 import type { TitleInput } from "@/lib/admin-schemas";
+import type { Crop } from "@/lib/cover-crop";
 import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
 import { slugify } from "@/lib/slug";
 import { ALBUM_ART_PHOTOS } from "@/lib/album-art";
 import { readyPhotos } from "@/server/catalog/visibility";
 import { ImageError, convertCover } from "@/server/images/convert";
-import { coverKey, isCoverUploadKeyFor } from "@/server/storage/keys";
+import {
+  autoCoverKey,
+  coverKey,
+  isCoverUploadKeyFor,
+} from "@/server/storage/keys";
 import {
   discardFiles,
   listDeletions,
@@ -336,12 +341,16 @@ export async function deleteTitle(
  * size and the real file type; nothing the browser said is trusted.
  *
  * @param uploadKey - A key from `newCoverUploadKey(titleId, …)`.
+ * @param options.crop - The part to keep; all of it without one.
+ * @param options.fromVideo - The picture comes from the title's own video, so
+ *   it goes when the video is replaced, like an automatic cover.
  */
 export async function setCover(
   titleId: string,
   uploadKey: string,
   db: PrismaClient,
   storage: StorageService,
+  { crop, fromVideo = false }: { crop?: Crop; fromVideo?: boolean } = {},
 ): Promise<ActionResult<{ coverKey: string }>> {
   const title = await db.title.findUnique({
     where: { id: titleId, type: { not: "ALBUM" } },
@@ -367,9 +376,9 @@ export async function setCover(
       };
     }
     const uploaded = await storage.get("private", uploadKey, MAX_UPLOAD_BYTES);
-    const cover = await convertCover(uploaded);
+    const cover = await convertCover(uploaded, crop);
 
-    const newKey = coverKey(titleId, randomUUID());
+    const newKey = (fromVideo ? autoCoverKey : coverKey)(titleId, randomUUID());
     await storage.put(bucket, newKey, cover.data, COVER_CONTENT_TYPE);
     const listed = await db.$transaction(async (tx) => {
       await lockTitle(tx, titleId);

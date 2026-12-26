@@ -82,9 +82,22 @@ export const coverUploadInput = z.object({
   file: uploadFileInfo,
 });
 
+const fraction = z.number().min(0).max(1);
+/** Smaller than any zoom allows, but never nothing. */
+const partSize = z.number().min(0.001).max(1);
+
 export const coverProcessInput = z.object({
   titleId: z.string().min(1),
   key: z.string().min(1).max(KEY_MAX_LENGTH),
+  /** The part to keep, as fractions of the upright picture. */
+  crop: z.object({
+    left: fraction,
+    top: fraction,
+    width: partSize,
+    height: partSize,
+  }),
+  /** A still or frame of the title's own video, not a file the admin chose. */
+  fromVideo: z.boolean(),
 });
 
 /** 1 to `max` different storage keys or ids. */

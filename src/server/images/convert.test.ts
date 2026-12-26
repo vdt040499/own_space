@@ -7,6 +7,32 @@ const isWebp = (data: Buffer) =>
   data.subarray(0, 4).toString("ascii") === "RIFF" &&
   data.subarray(8, 12).toString("ascii") === "WEBP";
 
+/** 1600 x 800: the left half red, the right half blue. */
+const halves = () =>
+  sharp({
+    create: { width: 1600, height: 800, channels: 3, background: "#f00" },
+  })
+    .composite([
+      {
+        input: {
+          create: { width: 800, height: 800, channels: 3, background: "#00f" },
+        },
+        left: 800,
+        top: 0,
+      },
+    ])
+    .jpeg()
+    .toBuffer();
+
+async function colourAt(data: Buffer, side: "left" | "right") {
+  const { data: raw, info } = await sharp(data)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const x = side === "left" ? 5 : info.width - 5;
+  const at = (Math.floor(info.height / 2) * info.width + x) * info.channels;
+  return raw[at]! > raw[at + 2]! ? "red" : "blue";
+}
+
 describe("convertPage", () => {
   it("converts a wide PNG to one WebP slice at most 1600 wide", async () => {
     const out = await convertPage(
@@ -94,6 +120,43 @@ describe("convertCover", () => {
     );
     expect(out).toMatchObject({ width: 600, height: 900 });
     expect(isWebp(out.data)).toBe(true);
+  });
+
+  it("cuts out the chosen part before scaling", async () => {
+    const out = await convertCover(await halves(), {
+      left: 0.5,
+      top: 0,
+      width: 0.5,
+      height: 1,
+    });
+    expect(out).toMatchObject({ width: 600, height: 600 });
+    expect(await colourAt(out.data, "left")).toBe("blue");
+    expect(await colourAt(out.data, "right")).toBe("blue");
+  });
+
+  it("cuts a photo turned by EXIF as it is seen, not as it is stored", async () => {
+    // Orientation 6: stored red | blue, seen red above blue.
+    const turned = await sharp(await halves())
+      .withMetadata({ orientation: 6 })
+      .jpeg()
+      .toBuffer();
+    const out = await convertCover(turned, {
+      left: 0,
+      top: 0.5,
+      width: 1,
+      height: 0.5,
+    });
+    expect(out).toMatchObject({ width: 600, height: 600 });
+    expect(await colourAt(out.data, "left")).toBe("blue");
+    expect(await colourAt(out.data, "right")).toBe("blue");
+  });
+
+  it("keeps a part that rounding pushes over the edge inside", async () => {
+    const image = await makeImage({ width: 333, height: 101 });
+    const crop = { left: 0.9999, top: 0.9999, width: 0.01, height: 0.01 };
+    const out = await convertCover(image, crop);
+    expect(out.width).toBeGreaterThan(0);
+    expect(out.height).toBeGreaterThan(0);
   });
 
   it("rejects non-images", async () => {
