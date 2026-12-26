@@ -241,8 +241,8 @@ Notes:
 - [x] Import API: create a draft, upload its file, ask for its state. Nothing else
 
 **Before deploying:**
-- [ ] The tested restore of Phase 6, and a fresh backup: the migrations change the live database
-- [ ] New lifecycle rules on the private bucket (`docs/b2-setup.md` section 4). With the old rule the images of owner-only titles disappear after 8 days
+- [x] The tested restore of Phase 6, and a fresh backup: the migrations change the live database
+- [x] New lifecycle rules on the private bucket (`docs/b2-setup.md` section 4). With the old rule the images of owner-only titles disappear after 8 days
 
 **Done when:** `e2e/admin-import.spec.ts` passes, and on the live site a draft sent from the app is visible to the owner and a `READER` gets 403 for its images.
 
