@@ -97,6 +97,8 @@ export function CoverUpload({
     open({ file, url: URL.createObjectURL(file), fromVideo });
 
   function onClosed() {
+    // The event comes a moment after closing; by then it may be open again.
+    if (dialog.current?.open) return;
     if (picture) URL.revokeObjectURL(picture.url);
     setStep(null);
   }

@@ -131,6 +131,28 @@ test("drag and zoom choose what the cover shows, then back to the video's thumbn
   expect(await edges(page)).toEqual(["blue", "blue"]);
   await expect(savedCover(page)).not.toHaveAttribute("src", /\/auto-/);
 
+  // Closed and opened again at once: the late "close" event of the first time
+  // must not empty the dialog.
+  await input.setInputFiles(file);
+  await page.getByLabel(cover.zoom).waitFor();
+  await page.evaluate(
+    ([cancel, from]) => {
+      const press = (name: string) =>
+        [...document.querySelectorAll("button")]
+          .find((button) => button.textContent === name)!
+          .click();
+      press(cancel!);
+      press(from!);
+    },
+    [cover.cancel, cover.fromVideo],
+  );
+  await expect(
+    page.getByRole("button", { name: cover.defaultStill }),
+  ).toBeVisible();
+  // The local provider's file is not a real video, and the page says so.
+  await expect(page.getByText(cover.frameFailed)).toBeVisible();
+  await page.getByRole("button", { name: cover.cancel }).click();
+
   // A change of mind: the provider's own thumbnail again.
   await page.getByRole("button", { name: cover.fromVideo }).click();
   await page.getByRole("button", { name: cover.defaultStill }).click();
