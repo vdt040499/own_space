@@ -291,12 +291,11 @@ Plan: `docs/superpowers/plans/2026-12-26-phase-13-deletion.md`.
 - [x] The delete buttons work only once the page can ask, and the admin home mentions files that stay for over an hour
 - [x] Unit, database and e2e tests, and the guide for deploying
 
-**Done when (verified 2026-12-26 with the `local` drivers, not on the live site):** all tests pass, a comic goes with its chapters and files, and files that storage could not delete go on a later try.
+**Done when (verified 2026-12-26):** all tests pass, a comic goes with its chapters and files, and files that storage could not delete go on a later try. The retry was tested with the `local` drivers only.
 
 Notes:
 - 647 unit tests, 368 database tests and the e2e suite pass (321 tests over three widths, 22 for admin content), and the production build works.
-- The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds a table.
-- Still to do by the owner after deploying: delete a small test comic, album and video, then check in the B2 and Bunny consoles that their files are gone. B2 keeps a hidden version for about a day.
+- Deployed on 2026-12-26. The owner deleted a comic, an album and a video on the live site, and their files were gone from B2 and Bunny. B2 keeps a hidden version for about a day.
 - Files left behind before this phase are only in the logs and are not cleaned up.
 
 ## 6. Environment variables
