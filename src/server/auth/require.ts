@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { forbidden, redirect, unauthorized } from "next/navigation";
 import { routes } from "@/lib/routes";
+import { refuse } from "@/server/downloads/answers";
 import { SESSION_COOKIE } from "./config";
 import { findSessionUser, type SessionUser } from "./session";
 
@@ -31,6 +32,16 @@ export async function requireUser(nextPath?: string): Promise<SessionUser> {
 /** Like requireUser for a JSON endpoint: answers 401 instead of a redirect. */
 export async function requireApiUser(): Promise<SessionUser> {
   return (await getSessionUser()) ?? unauthorized();
+}
+
+/**
+ * For the download routes. Unlike the others it returns the refusal, because
+ * the browser shows it to a person and `forbidden()` in a route is empty.
+ */
+export async function requireDownloader(): Promise<SessionUser | Response> {
+  const user = await getSessionUser();
+  if (!user) return refuse(401);
+  return user.canDownload ? user : refuse(403);
 }
 
 /** Like requireUser, and anyone who is not an ADMIN gets a 403. */

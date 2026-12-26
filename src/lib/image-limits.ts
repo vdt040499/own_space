@@ -4,6 +4,8 @@
 export const MAX_UPLOAD_BYTES = 30 * 1024 * 1024;
 export const MAX_PAGES_PER_CHAPTER = 300;
 export const MAX_PHOTOS_PER_ALBUM = 300;
+/** Converted photos are far smaller. 300 of these stay below a ZIP's 4 GB. */
+export const MAX_DOWNLOAD_PHOTO_BYTES = 10 * 1024 * 1024;
 /** Guards against decompression bombs: a small file that decodes huge. */
 export const MAX_INPUT_PIXELS = 100_000_000;
 export const PAGE_MAX_WIDTH = 1600;

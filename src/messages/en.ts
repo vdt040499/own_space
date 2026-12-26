@@ -137,6 +137,13 @@ export const messages = {
       "Several friends use this account, so only the owner can change its password.",
   },
   rateLimited: "Too many requests. Wait a few minutes, then try again.",
+  download: {
+    login: "Log in, then try again.",
+    notAllowed: "Your account may not download. Ask the owner.",
+    missing: "There is no such file.",
+    tooMany: "You have downloaded a lot in the last hour. Try again later.",
+    unavailable: "The file cannot be loaded right now. Try again later.",
+  },
   terms: {
     link: "Terms and contact",
     title: "Terms and contact",
