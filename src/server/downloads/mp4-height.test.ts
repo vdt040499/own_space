@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { VideoError } from "@/server/video/types";
+// The real one needs a complete .env, which CI does not have.
+vi.mock("@/server/env", () => ({ env: {} }));
+
 import { createMp4Check } from "./mp4-height";
 
 const MINUTE = 60_000;
