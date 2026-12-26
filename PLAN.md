@@ -258,9 +258,10 @@ Plan: `docs/superpowers/plans/2026-12-26-phase-11-photo-review.md`.
 **Done when (verified 2026-12-26 in the test browser, not on the live site):** all tests pass, and the full-screen view looks right at 360, 768 and 1280 px.
 
 Notes:
-- 577 unit tests, 267 database tests and the e2e suite pass (303 tests over three widths, 17 for admin content). One logout test at 360 px needed its retry.
+- After merging Phase 10: 619 unit tests, 319 database tests and the e2e suite pass (306 tests over three widths, 20 for admin content).
+- A photo only moves between two "Only me" albums or two albums without that mark. Their images are in different buckets.
 - Checked with the `local` storage driver and drawn photos. Still to do by the owner after deploying: open an album on a real phone, swipe and zoom in the full-screen view, and move one photo.
-- No migration and no new environment variable, so the next deployment needs nothing extra for this phase.
+- This phase has no migration and no new environment variable. The steps "Before deploying" of Phase 10 still apply.
 
 ## 6. Environment variables
 
