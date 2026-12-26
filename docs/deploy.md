@@ -232,6 +232,12 @@ dc logs -f caddy                        # requests, as JSON
 
 Docker keeps 5 files of 10 MB for each service, then drops the oldest.
 
+When you delete something, its files on B2 and Bunny go too. A file that could not be deleted is tried again until it is gone, and the log has a line `deletion.failed` for each try. If the admin home keeps saying that deleted files are still in storage, check the B2 and Bunny keys in `.env`:
+
+```bash
+dc logs app | grep deletion.failed | tail -5
+```
+
 ## 11. After the first deployment
 
 Do these in order. They need the live site.

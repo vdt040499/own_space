@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
+import { waitForDeletions } from "@/server/jobs/deletions";
 import { getChapter } from "@/server/catalog/queries";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import { newUploadKey } from "@/server/storage/keys";
@@ -16,6 +17,7 @@ import {
   setChapterPublished,
   startProcessing,
 } from "./chapters";
+import { lockTitle } from "./lock-title";
 
 let root: string;
 let storage: StorageService;
@@ -31,7 +33,12 @@ beforeEach(async () => {
     secret: "s".repeat(32),
   });
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(async () => {
+  // Nothing stays on the list when storage works.
+  await waitForDeletions();
+  expect(await db.pendingDeletion.count()).toBe(0);
+  await rm(root, { recursive: true, force: true });
+});
 
 async function makeTitle(extra: object = {}) {
   return db.title.create({
@@ -88,6 +95,19 @@ describe("createChapter", () => {
       error: "not_found",
     });
   });
+
+  it("reports a comic that is deleted at the same moment", async () => {
+    const title = await makeTitle();
+    let waiting: ReturnType<typeof createChapter> | undefined;
+    await db.$transaction(async (tx) => {
+      await lockTitle(tx, title.id);
+      waiting = createChapter({ titleId: title.id, number: 1 }, db);
+      // Long enough for the request to find the title and wait for the lock.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await tx.title.delete({ where: { id: title.id } });
+    });
+    expect(await waiting).toEqual({ ok: false, error: "not_found" });
+  });
 });
 
 describe("deleteChapter", () => {
@@ -109,10 +129,18 @@ describe("deleteChapter", () => {
     expect(await deleteChapter(chapter.id, db, storage)).toMatchObject({
       ok: true,
     });
-    // The files are removed after the answer.
-    await expect
-      .poll(() => storage.head(bucket, imageKey), { timeout: 1000 })
-      .toBeNull();
+    await waitForDeletions();
+    expect(await storage.head(bucket, imageKey)).toBeNull();
+  });
+
+  it("deletes a chapter once when asked twice", async () => {
+    const { id } = await makeChapter("FAILED");
+    const results = await Promise.all([
+      deleteChapter(id, db, storage),
+      deleteChapter(id, db, storage),
+    ]);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results).toContainEqual({ ok: false, error: "not_found" });
   });
 });
 

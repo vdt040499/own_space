@@ -281,6 +281,24 @@ Notes:
 - The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds a column.
 - Still to do by the owner after deploying: turn on MP4 fallback at Bunny (`docs/bunny-setup.md` section 3), allow downloads for the friends who should have it, then try a photo, an album and a video on a real iPhone and Android phone, also from the home screen icon.
 
+### Phase 13: Deletion
+Design: `docs/superpowers/specs/2026-12-26-deletion-design.md`.
+Plan: `docs/superpowers/plans/2026-12-26-phase-13-deletion.md`.
+
+- [x] Delete a comic with all its chapters in one step, after a question that says how many go with it
+- [x] Keep a list of files to delete, and retry every minute until each file is gone
+- [x] Every place that deletes files on B2 or videos on Bunny uses the list
+- [x] The delete buttons work only once the page can ask, and the admin home mentions files that stay for over an hour
+- [x] Unit, database and e2e tests, and the guide for deploying
+
+**Done when (verified 2026-12-26 with the `local` drivers, not on the live site):** all tests pass, a comic goes with its chapters and files, and files that storage could not delete go on a later try.
+
+Notes:
+- 647 unit tests, 368 database tests and the e2e suite pass (321 tests over three widths, 22 for admin content), and the production build works.
+- The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds a table.
+- Still to do by the owner after deploying: delete a small test comic, album and video, then check in the B2 and Bunny consoles that their files are gone. B2 keeps a hidden version for about a day.
+- Files left behind before this phase are only in the logs and are not cleaned up.
+
 ## 6. Environment variables
 
 ```bash
@@ -316,3 +334,4 @@ Only `NEXT_PUBLIC_CDN_URL` reaches the browser, and it holds no secret.
 | Image processing fails halfway | Processing is safe to run again; errors and a Retry button show in admin |
 | A friend's login leaks | Block it or make a new password on the People page; a `READER` can only read, and download if allowed, so nothing can be changed or deleted |
 | No durable job queue | Stuck chapters are marked `FAILED` on startup and can be retried |
+| A file cannot be deleted | It stays on a list in the database and is tried again until it is gone; the admin home mentions it after an hour |

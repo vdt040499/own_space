@@ -3,7 +3,8 @@ import type { ContentStatus } from "@/generated/prisma/client";
 import type { VideoErrorCode } from "@/lib/video-error";
 import { PROCESSING_LIMIT_MS, UNUSED_VIDEO_MS } from "@/lib/video-limits";
 import { log } from "@/server/log";
-import type { VideoInfo, VideoService } from "@/server/video/types";
+import type { VideoInfo } from "@/server/video/types";
+import { listDeletions, runDeletions } from "./deletions";
 import {
   addMissingVideoCovers,
   addVideoCover,
@@ -15,18 +16,6 @@ const SYNCABLE = ["DRAFT", "PROCESSING", "FAILED"] as const;
 
 export interface SyncDeps extends CoverDeps {
   now?: () => Date;
-}
-
-/** Deletes at the provider, best effort: a failure only leaves an unused video. */
-export async function deleteVideoQuietly(
-  video: VideoService,
-  videoId: string,
-): Promise<void> {
-  try {
-    await video.delete(videoId);
-  } catch (error) {
-    log.error("video.delete_failed", { videoId, error });
-  }
 }
 
 function decide(
@@ -76,11 +65,15 @@ export async function syncVideo(
   if (info?.state === "waiting") {
     // No file yet. Give up on the video only when nobody can still be uploading.
     if (status !== "DRAFT" || age < UNUSED_VIDEO_MS) return status;
-    const cleared = await db.video.updateMany({
-      where: { titleId, bunnyVideoId, status },
-      data: { bunnyVideoId: null },
+    const listed = await db.$transaction(async (tx) => {
+      const cleared = await tx.video.updateMany({
+        where: { titleId, bunnyVideoId, status },
+        data: { bunnyVideoId: null },
+      });
+      if (cleared.count === 0) return [];
+      return listDeletions(tx, [{ store: "video", key: bunnyVideoId }]);
     });
-    if (cleared.count > 0) await deleteVideoQuietly(video, bunnyVideoId);
+    await runDeletions(listed, { db, storage, video });
     return status;
   }
 
@@ -130,30 +123,4 @@ export async function recheckVideos(deps: SyncDeps): Promise<void> {
     }
   }
   await addMissingVideoCovers(deps);
-}
-
-/**
- * Calls `run` every `seconds`, skipping a turn while the last one is going.
- *
- * @returns Stops the timer.
- */
-export function startVideoRecheck(
-  run: () => Promise<void>,
-  seconds: number,
-): () => void {
-  let running = false;
-  const timer = setInterval(async () => {
-    if (running) return;
-    running = true;
-    try {
-      await run();
-    } catch (error) {
-      log.error("video.recheck_failed", { error });
-    } finally {
-      running = false;
-    }
-  }, seconds * 1000);
-  // Do not keep the process alive just for this.
-  timer.unref?.();
-  return () => clearInterval(timer);
 }

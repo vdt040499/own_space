@@ -179,6 +179,10 @@ export const messages = {
     delete: "Delete",
     deleting: "Deleting",
     confirmDelete: "Delete this item? This cannot be undone.",
+    leftoverFiles: {
+      one: "deleted file is still in storage. The site keeps trying to remove it.",
+      many: "deleted files are still in storage. The site keeps trying to remove them.",
+    },
     emptyTitles: "No comics, videos or albums yet.",
     emptyFilter: "No titles match this filter.",
     viewTitle: "View on site",
@@ -327,6 +331,10 @@ export const messages = {
       create: "Create chapter",
       editHeading: "Details",
       pageCount: { one: "page", many: "pages" },
+      deletedWithComic: {
+        one: "chapter and all its pages will be deleted with this comic. This cannot be undone.",
+        many: "chapters and all their pages will be deleted with this comic. This cannot be undone.",
+      },
       preview: "Preview",
       backToChapter: "Back to the chapter",
       attention: "Needs attention",

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
+import { waitForDeletions } from "@/server/jobs/deletions";
 import {
   autoCoverKey,
   isAutoCoverKey,
@@ -27,10 +28,16 @@ beforeEach(async () => {
     secret: "s".repeat(32),
   });
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(async () => {
+  // Nothing stays on the list when storage works.
+  await waitForDeletions();
+  expect(await db.pendingDeletion.count()).toBe(0);
+  await rm(root, { recursive: true, force: true });
+});
 
 /** Files in a bucket, without the folders. */
 async function files(bucket: "private" | "public"): Promise<string[]> {
+  await waitForDeletions();
   const all = await readdir(join(root, bucket), { recursive: true }).catch(
     () => [] as string[],
   );

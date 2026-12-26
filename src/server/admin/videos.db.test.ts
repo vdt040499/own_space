@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
+import { waitForDeletions } from "@/server/jobs/deletions";
 import { autoCoverKey, coverKey } from "@/server/storage/keys";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import { VideoError } from "@/server/video/types";
@@ -25,7 +26,12 @@ beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "os-videos-"));
   await db.category.create({ data: { name: "Vlog", slug: "vlog" } });
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(async () => {
+  // Nothing stays on the list when storage works.
+  await waitForDeletions();
+  expect(await db.pendingDeletion.count()).toBe(0);
+  await rm(root, { recursive: true, force: true });
+});
 
 const input = {
   type: "VIDEO" as const,
@@ -57,8 +63,16 @@ const localStorage = () =>
     baseUrl: "http://localhost:3000",
     secret: "s".repeat(32),
   });
-const prepare = (id: string) =>
-  prepareVideoUpload(id, db, video.service, localStorage());
+const prepare = async (id: string) => {
+  const result = await prepareVideoUpload(
+    id,
+    db,
+    video.service,
+    localStorage(),
+  );
+  await waitForDeletions();
+  return result;
+};
 
 describe("creating a video title", () => {
   it("makes its one empty video, and a comic gets none", async () => {
@@ -265,6 +279,7 @@ describe("deleting a video title", () => {
       prepare(id),
       deleteTitle(id, db, localStorage(), video.service),
     ]);
+    await waitForDeletions();
     expect([...video.videos.keys()]).toEqual([]);
   });
 
@@ -275,6 +290,7 @@ describe("deleting a video title", () => {
       ok: true,
     });
     expect(await db.video.count()).toBe(0);
+    await waitForDeletions();
     expect(video.calls.deleted).toEqual(["old"]);
   });
 });

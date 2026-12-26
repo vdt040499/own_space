@@ -5,12 +5,7 @@ import type { StorageService } from "@/server/storage/types";
 import { VideoError } from "@/server/video/types";
 import { cleanDatabase } from "../../../test/clean-database";
 import { fakeVideo } from "../../../test/fixtures/fake-video";
-import {
-  recheckVideos,
-  startVideoRecheck,
-  syncVideo,
-  syncVideoByProviderId,
-} from "./video-sync";
+import { recheckVideos, syncVideo, syncVideoByProviderId } from "./video-sync";
 
 let video: ReturnType<typeof fakeVideo>;
 /** Covers have their own tests; here every thumbnail is missing. */
@@ -27,7 +22,6 @@ beforeEach(async () => {
   video.videos.set("v", { state: "processing" });
 });
 afterEach(() => {
-  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -87,6 +81,20 @@ describe("syncVideo", () => {
     expect(await sync(id, later(49))).toBe("DRAFT");
     expect((await row(id)).bunnyVideoId).toBeNull();
     expect(video.calls.deleted).toEqual(["v"]);
+    expect(await db.pendingDeletion.count()).toBe(0);
+  });
+
+  it("remembers an unused video the provider could not delete", async () => {
+    video.videos.set("v", { state: "waiting" });
+    video.service.delete = async () => {
+      throw new VideoError("down");
+    };
+    const { id } = await makeVideo();
+    expect(await sync(id, later(49))).toBe("DRAFT");
+    expect((await row(id)).bunnyVideoId).toBeNull();
+    expect(await db.pendingDeletion.findMany()).toMatchObject([
+      { store: "VIDEO", key: "v", attempts: 1 },
+    ]);
   });
 
   it("gives up on a video processing for more than a day", async () => {
@@ -151,29 +159,5 @@ describe("recheckVideos", () => {
     expect(asked.sort()).toEqual(["v", "w"]);
     expect((await row(id)).status).toBe("DRAFT");
     expect((await row(second.id)).status).toBe("READY");
-  });
-});
-
-describe("startVideoRecheck", () => {
-  it("never runs two checks at once, and stops", async () => {
-    vi.useFakeTimers();
-    let release = () => {};
-    let runs = 0;
-    const run = () => {
-      runs += 1;
-      return new Promise<void>((done) => (release = done));
-    };
-    const stop = startVideoRecheck(run, 10);
-
-    await vi.advanceTimersByTimeAsync(35_000);
-    expect(runs).toBe(1);
-    release();
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(runs).toBe(2);
-
-    release();
-    stop();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(runs).toBe(2);
   });
 });

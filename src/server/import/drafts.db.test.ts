@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftInput } from "@/lib/import-schemas";
 import { createTitle } from "@/server/admin/titles";
 import { db } from "@/server/db/client";
+import { waitForDeletions } from "@/server/jobs/deletions";
 import { processPhoto } from "@/server/jobs/photo-processor";
 import { log } from "@/server/log";
 import { createLocalDriver } from "@/server/storage/local-driver";
@@ -320,6 +321,7 @@ describe("an album draft", () => {
     const row = await titleRow(id);
     expect(row.photos.map((photo) => photo.sourceKey)).toEqual(fresh);
     expect(row.coverKey).toBeNull();
+    await waitForDeletions();
     expect(await storage.head("private", old[0]!.imageKey!)).toBeNull();
     expect(await storage.head("private", keys[1]!)).toBeNull();
     await convertAll(id);

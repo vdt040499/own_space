@@ -3,11 +3,11 @@ import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { convertCover } from "@/server/images/convert";
 import { log } from "@/server/log";
-import { deleteQuietly } from "@/server/storage/delete-quietly";
 import { imageBucket } from "@/server/storage/image-bucket";
 import { autoCoverKey } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
 import { VideoError, type VideoService } from "@/server/video/types";
+import { discardFiles } from "./deletions";
 
 const COVER_CONTENT_TYPE = "image/webp";
 /** Tries per video in the periodic check, so a broken one is not asked forever. */
@@ -63,7 +63,9 @@ export async function addVideoCover(
       },
       data: { coverKey },
     });
-    if (saved.count === 0) await deleteQuietly(storage, bucket, coverKey);
+    if (saved.count === 0) {
+      await discardFiles([{ store: bucket, key: coverKey }], { db, storage });
+    }
     return true;
   } catch (error) {
     log.error("video.cover_failed", { titleId, error });

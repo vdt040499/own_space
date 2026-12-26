@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db/client";
 import { log } from "@/server/log";
 import { createLocalDriver } from "@/server/storage/local-driver";
-import type { StorageService } from "@/server/storage/types";
+import { StorageError, type StorageService } from "@/server/storage/types";
 import { VideoError } from "@/server/video/types";
 import { cleanDatabase } from "../../../test/clean-database";
 import { fakeVideo } from "../../../test/fixtures/fake-video";
@@ -113,6 +113,26 @@ describe("addVideoCover", () => {
     expect(await cover(id)).toBe("covers/x/picked.webp");
     // The file that lost the race is not left behind.
     expect(await storage.head("public", put.mock.calls[0]![1])).toBeNull();
+    expect(await db.pendingDeletion.count()).toBe(0);
+  });
+
+  it("remembers a cover nobody needs when storage cannot delete", async () => {
+    const id = await makeVideo();
+    const load = video.service.thumbnail;
+    video.service.thumbnail = async (videoId) => {
+      await db.title.update({
+        where: { id },
+        data: { coverKey: "covers/x/picked.webp" },
+      });
+      return load(videoId);
+    };
+    vi.spyOn(storage, "delete").mockRejectedValue(
+      new StorageError("request_failed"),
+    );
+    expect(await addVideoCover(id, deps())).toBe(true);
+    expect(await db.pendingDeletion.findMany()).toMatchObject([
+      { store: "PUBLIC", key: expect.stringContaining(`covers/${id}/auto-`) },
+    ]);
   });
 
   it("drops the thumbnail of a video replaced meanwhile", async () => {

@@ -88,3 +88,13 @@ export function isNotFound(error: unknown): boolean {
     error.code === RECORD_NOT_FOUND
   );
 }
+
+const FOREIGN_KEY_VIOLATION = "P2003";
+
+/** True when a new row points to a row that is gone. */
+export function isMissingParent(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === FOREIGN_KEY_VIOLATION
+  );
+}

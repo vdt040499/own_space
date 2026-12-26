@@ -24,6 +24,7 @@ import { listAdminTitles } from "@/server/admin/titles";
 import { listAttentionVideos } from "@/server/admin/videos";
 import { requireAdmin } from "@/server/auth/require";
 import { db } from "@/server/db/client";
+import { countLeftoverFiles } from "@/server/jobs/deletions";
 
 type AdminTitle = Awaited<ReturnType<typeof listAdminTitles>>[number];
 
@@ -44,11 +45,12 @@ export default async function AdminHomePage({
 }: PageProps<"/admin">) {
   await requireAdmin();
   const show = libraryFilterInput.parse((await searchParams).show);
-  const [titles, chapters, videos, albums] = await Promise.all([
+  const [titles, chapters, videos, albums, leftoverFiles] = await Promise.all([
     listAdminTitles(db),
     listAttentionChapters(db),
     listAttentionVideos(db),
     listAttentionAlbums(db),
+    countLeftoverFiles(db),
   ]);
   const attention = [
     ...chapters.map((c) => ({
@@ -146,6 +148,12 @@ export default async function AdminHomePage({
             ))}
           </ul>
         </Panel>
+      ) : null}
+
+      {leftoverFiles > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {countLabel(leftoverFiles, messages.admin.leftoverFiles)}
+        </p>
       ) : null}
 
       <div className="flex flex-col gap-4">

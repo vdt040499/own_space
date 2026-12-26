@@ -3,8 +3,13 @@ import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
 import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
+import {
+  discardFiles,
+  listDeletions,
+  startDeletions,
+  type ListedFile,
+} from "@/server/jobs/deletions";
 import { mapLimit } from "@/server/jobs/map-limit";
-import { deleteQuietly } from "@/server/storage/delete-quietly";
 import { imageBucket } from "@/server/storage/image-bucket";
 import {
   autoCoverKey,
@@ -131,23 +136,20 @@ export async function releaseTitle(
   if (!canRelease(title)) return { ok: false, error: "wrong_status" };
 
   const { files: moves, pages, photos, newCover } = planMoves(id, title);
-  const remove = (bucket: typeof PUBLIC, keys: string[]) =>
-    mapLimit(keys, COPY_CONCURRENCY, (key) =>
-      deleteQuietly(storage, bucket, key),
-    );
-
-  let released = false;
+  const deps = { db, storage };
+  /** The private files, listed once the title uses the public ones. */
+  let listed: ListedFile[] | null = null;
   try {
     await mapLimit(moves, COPY_CONCURRENCY, async ({ from, to }) => {
       const body = await storage.get(PRIVATE, from, MAX_UPLOAD_BYTES);
       await storage.put(PUBLIC, to, body, IMAGE_CONTENT_TYPE);
     });
-    released = await db.$transaction(
+    listed = await db.$transaction(
       async (tx) => {
         await lockTitle(tx, id);
         const now = await readTitle(id, tx);
         if (!now || !canRelease(now) || imageKeys(now) !== imageKeys(title)) {
-          return false;
+          return null;
         }
         for (const page of pages) {
           await tx.page.update({
@@ -162,7 +164,10 @@ export async function releaseTitle(
           where: { id },
           data: { ownerOnly: false, coverKey: newCover },
         });
-        return true;
+        return listDeletions(
+          tx,
+          moves.map(({ from }) => ({ store: PRIVATE, key: from })),
+        );
       },
       { timeout: SAVE_TIMEOUT_MS },
     );
@@ -170,17 +175,14 @@ export async function releaseTitle(
     if (error instanceof StorageError) return { ok: false, error: "storage" };
     throw error;
   } finally {
-    if (!released) {
-      await remove(
-        PUBLIC,
-        moves.map((move) => move.to),
+    if (!listed) {
+      await discardFiles(
+        moves.map(({ to }) => ({ store: PUBLIC, key: to })),
+        deps,
       );
     }
   }
-  if (!released) return { ok: false, error: "wrong_status" };
-  await remove(
-    PRIVATE,
-    moves.map((move) => move.from),
-  );
+  if (!listed) return { ok: false, error: "wrong_status" };
+  startDeletions(listed, deps);
   return { ok: true, data: null };
 }

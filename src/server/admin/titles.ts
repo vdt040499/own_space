@@ -9,16 +9,22 @@ import { ALBUM_ART_PHOTOS } from "@/lib/album-art";
 import { readyPhotos } from "@/server/catalog/visibility";
 import { ImageError, convertCover } from "@/server/images/convert";
 import { coverKey, isCoverUploadKeyFor } from "@/server/storage/keys";
-import { deleteQuietly } from "@/server/storage/delete-quietly";
+import {
+  discardFiles,
+  listDeletions,
+  startDeletions,
+} from "@/server/jobs/deletions";
 import { imageBucket } from "@/server/storage/image-bucket";
 import { StorageError, type StorageService } from "@/server/storage/types";
-import { deleteVideoQuietly } from "@/server/jobs/video-sync";
 import type { VideoService } from "@/server/video/types";
+import { chapterFiles } from "./chapters";
 import { isNotFound, isUniqueViolation } from "./genres";
 import { lockTitle } from "./lock-title";
-import { deletePhotoFiles, photoFiles } from "./photos";
+import { photoFiles } from "./photos";
 
 const COVER_CONTENT_TYPE = "image/webp";
+/** A long comic has thousands of pages to list and to delete. */
+const DELETE_TIMEOUT_MS = 60_000;
 
 /** Finds the genre ids for slugs, or the slugs that do not exist. */
 async function resolveGenres(
@@ -275,8 +281,9 @@ export async function setTitlePublished(
 }
 
 /**
- * Deletes a video with its file, an album with its photos, or a comic with no
- * chapters. Stored files and the provider's video are removed best effort.
+ * Deletes a title in any status with all that belongs to it: chapters and
+ * pages, photos, or the video. The rows go at once; the stored files and the
+ * provider's video go after the answer.
  */
 export async function deleteTitle(
   id: string,
@@ -284,35 +291,41 @@ export async function deleteTitle(
   storage: StorageService,
   video: VideoService,
 ): Promise<ActionResult<null>> {
-  // Under the lock an upload cannot attach a new video or photo between reading
-  // what belongs to the title and deleting its row.
-  const deleted = await db.$transaction(async (tx) => {
-    await lockTitle(tx, id);
-    const title = await tx.title.findUnique({
-      where: { id },
-      select: {
-        coverKey: true,
-        ownerOnly: true,
-        video: { select: { bunnyVideoId: true } },
-        photos: { select: { sourceKey: true, imageKey: true, thumbKey: true } },
-        _count: { select: { chapters: true } },
-      },
-    });
-    if (!title) return "not_found" as const;
-    if (title._count.chapters > 0) return "conflict" as const;
-    await tx.title.delete({ where: { id } });
-    return title;
-  });
-  if (typeof deleted === "string") return { ok: false, error: deleted };
-  await deleteQuietly(storage, imageBucket(deleted), deleted.coverKey);
-  // Not awaited: an album can have hundreds of files.
-  void deletePhotoFiles(
-    storage,
-    deleted.photos.flatMap((photo) => photoFiles(deleted, photo)),
+  // Under the lock nothing can attach a chapter, a photo or a new video between
+  // reading what belongs to the title and deleting its row.
+  const listed = await db.$transaction(
+    async (tx) => {
+      await lockTitle(tx, id);
+      const title = await tx.title.findUnique({
+        where: { id },
+        select: {
+          coverKey: true,
+          ownerOnly: true,
+          video: { select: { bunnyVideoId: true } },
+          photos: {
+            select: { sourceKey: true, imageKey: true, thumbKey: true },
+          },
+          chapters: {
+            select: {
+              sourceKeys: true,
+              pages: { select: { imageKey: true } },
+            },
+          },
+        },
+      });
+      if (!title) return null;
+      await tx.title.delete({ where: { id } });
+      return listDeletions(tx, [
+        { store: imageBucket(title), key: title.coverKey },
+        { store: "video", key: title.video?.bunnyVideoId },
+        ...title.photos.flatMap((photo) => photoFiles(title, photo)),
+        ...title.chapters.flatMap((chapter) => chapterFiles(title, chapter)),
+      ]);
+    },
+    { timeout: DELETE_TIMEOUT_MS },
   );
-  if (deleted.video?.bunnyVideoId) {
-    await deleteVideoQuietly(video, deleted.video.bunnyVideoId);
-  }
+  if (!listed) return { ok: false, error: "not_found" };
+  startDeletions(listed, { db, storage, video });
   return { ok: true, data: null };
 }
 
@@ -332,7 +345,7 @@ export async function setCover(
 ): Promise<ActionResult<{ coverKey: string }>> {
   const title = await db.title.findUnique({
     where: { id: titleId, type: { not: "ALBUM" } },
-    select: { coverKey: true, ownerOnly: true },
+    select: { ownerOnly: true },
   });
   if (!title) return { ok: false, error: "not_found" };
   const { ownerOnly } = title;
@@ -341,37 +354,49 @@ export async function setCover(
     return { ok: false, error: "invalid", fieldErrors: { file: "key" } };
   }
 
+  const deps = { db, storage };
+  const original = { store: "private", key: uploadKey } as const;
   try {
     const head = await storage.head("private", uploadKey);
     if (!head || head.size > MAX_UPLOAD_BYTES) {
-      await deleteQuietly(storage, "private", uploadKey);
+      await discardFiles([original], deps);
       return {
         ok: false,
         error: "invalid",
         fieldErrors: { file: head ? "too_large" : "missing" },
       };
     }
-    const original = await storage.get("private", uploadKey, MAX_UPLOAD_BYTES);
-    const cover = await convertCover(original);
+    const uploaded = await storage.get("private", uploadKey, MAX_UPLOAD_BYTES);
+    const cover = await convertCover(uploaded);
 
     const newKey = coverKey(titleId, randomUUID());
     await storage.put(bucket, newKey, cover.data, COVER_CONTENT_TYPE);
-    // If others may see the title by now, the cover is in the wrong bucket.
-    const saved = await db.title.updateMany({
-      where: { id: titleId, ownerOnly },
-      data: { coverKey: newKey },
+    const listed = await db.$transaction(async (tx) => {
+      await lockTitle(tx, titleId);
+      // If others may see the title by now, the cover is in the wrong bucket.
+      const now = await tx.title.findUnique({
+        where: { id: titleId, ownerOnly },
+        select: { coverKey: true },
+      });
+      if (!now) return null;
+      await tx.title.update({
+        where: { id: titleId },
+        data: { coverKey: newKey },
+      });
+      return listDeletions(tx, [
+        { store: bucket, key: now.coverKey },
+        original,
+      ]);
     });
-    if (saved.count === 0) {
-      await deleteQuietly(storage, bucket, newKey);
+    if (!listed) {
+      await discardFiles([{ store: bucket, key: newKey }], deps);
       return { ok: false, error: "wrong_status" };
     }
-
-    await deleteQuietly(storage, bucket, title.coverKey);
-    await deleteQuietly(storage, "private", uploadKey);
+    startDeletions(listed, deps);
     return { ok: true, data: { coverKey: newKey } };
   } catch (error) {
     if (error instanceof ImageError) {
-      await deleteQuietly(storage, "private", uploadKey);
+      await discardFiles([original], deps);
       return { ok: false, error: "invalid", fieldErrors: { file: error.code } };
     }
     if (error instanceof StorageError) return { ok: false, error: "storage" };

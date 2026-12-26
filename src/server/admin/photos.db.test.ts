@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_PHOTOS_PER_ALBUM } from "@/lib/image-limits";
 import { db } from "@/server/db/client";
+import { waitForDeletions } from "@/server/jobs/deletions";
 import { newPhotoUploadKey, newUploadKey } from "@/server/storage/keys";
 import { createLocalDriver } from "@/server/storage/local-driver";
 import type { StorageService } from "@/server/storage/types";
@@ -36,7 +37,12 @@ beforeEach(async () => {
     secret: "s".repeat(32),
   });
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(async () => {
+  // Nothing stays on the list when storage works.
+  await waitForDeletions();
+  expect(await db.pendingDeletion.count()).toBe(0);
+  await rm(root, { recursive: true, force: true });
+});
 
 const makeAlbum = (extra: object = {}) =>
   db.title.create({
@@ -261,6 +267,7 @@ describe("deletePhoto", () => {
       data: { titleId: album.id },
     });
     expect(await order(album.id)).toEqual(["p2"]);
+    await waitForDeletions();
     expect(await storage.head("public", "albums/p1-l")).toBeNull();
     expect(await storage.head("public", "albums/p1-t")).toBeNull();
     expect(await storage.head("public", "albums/p2-l")).not.toBeNull();
@@ -528,6 +535,7 @@ describe("movePhoto", () => {
     expect((await move("x", target.id)).ok).toBe(true);
     expect(await storage.head("private", files.imageKey)).not.toBeNull();
     expect((await deletePhoto({ id: "x" }, db, storage)).ok).toBe(true);
+    await waitForDeletions();
     for (const key of Object.values(files)) {
       expect(await storage.head("private", key)).toBeNull();
     }

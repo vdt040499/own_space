@@ -4,10 +4,15 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { encodeProcessingError } from "@/lib/processing-error";
 import { lockTitle } from "@/server/admin/lock-title";
 import { convertPhoto } from "@/server/images/convert";
-import { deleteQuietly } from "@/server/storage/delete-quietly";
 import { imageBucket } from "@/server/storage/image-bucket";
 import { photoKeys } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
+import {
+  discardFiles,
+  listDeletions,
+  runDeletions,
+  type ListedFile,
+} from "./deletions";
 import {
   CONVERTED_CONTENT_TYPE,
   ProcessingFailure,
@@ -48,6 +53,7 @@ export async function processPhoto(
   const keys = photoKeys(photo.titleId, photoId, randomUUID());
   const put = (key: string, data: Buffer) =>
     storage.put(bucket, key, data, CONVERTED_CONTENT_TYPE);
+  let listed: ListedFile[];
   try {
     if (!photo.sourceKey) throw new ProcessingFailure("missing_upload");
     const { large, thumb } = await convertPhoto(
@@ -55,10 +61,10 @@ export async function processPhoto(
     );
     await put(keys.imageKey, large.data);
     await put(keys.thumbKey, thumb.data);
-    const saved = await db.$transaction(async (tx) => {
+    listed = await db.$transaction(async (tx) => {
       // If the mark came off meanwhile, the files are in the wrong bucket.
       await lockTitle(tx, photo.titleId);
-      return tx.photo.updateMany({
+      const saved = await tx.photo.updateMany({
         where: { id: photoId, status: "PROCESSING", title: { ownerOnly } },
         data: {
           ...keys,
@@ -69,9 +75,9 @@ export async function processPhoto(
           sourceKey: null,
         },
       });
+      if (saved.count === 0) throw new ProcessingFailure("unknown");
+      return listDeletions(tx, [{ store: "private", key: photo.sourceKey }]);
     });
-    if (saved.count === 0) throw new ProcessingFailure("unknown");
-    await deleteQuietly(storage, "private", photo.sourceKey);
   } catch (error) {
     await db.photo.updateMany({
       where: { id: photoId, status: "PROCESSING" },
@@ -80,7 +86,15 @@ export async function processPhoto(
         error: encodeProcessingError(toFailure(error).detail),
       },
     });
-    await deleteQuietly(storage, bucket, keys.imageKey);
-    await deleteQuietly(storage, bucket, keys.thumbKey);
+    await discardFiles(
+      [
+        { store: bucket, key: keys.imageKey },
+        { store: bucket, key: keys.thumbKey },
+      ],
+      { db, storage },
+    );
+    return;
   }
+  // Outside the `try`: the new files are in use now and must stay.
+  await runDeletions(listed, { db, storage });
 }
