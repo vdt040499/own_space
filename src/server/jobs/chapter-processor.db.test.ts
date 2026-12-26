@@ -5,13 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseProcessingError } from "@/lib/processing-error";
 import { db } from "@/server/db/client";
 import { retryProcessing, startProcessing } from "@/server/admin/chapters";
+import { deleteTitle } from "@/server/admin/titles";
 import { log } from "@/server/log";
 import { newUploadKey } from "@/server/storage/keys";
 import { createLocalDriver } from "@/server/storage/local-driver";
-import type { StorageService } from "@/server/storage/types";
+import { StorageError, type StorageService } from "@/server/storage/types";
 import { cleanDatabase } from "../../../test/clean-database";
+import { fakeVideo } from "../../../test/fixtures/fake-video";
 import { makeImage, pngDeclaring } from "../../../test/fixtures/images";
 import { processChapter } from "./chapter-processor";
+import { waitForDeletions } from "./deletions";
 import { failInterruptedChapters } from "./recover";
 
 let root: string;
@@ -100,6 +103,7 @@ describe("processChapter", () => {
     }
     for (const key of keys)
       expect(await storage.head("private", key)).toBeNull();
+    expect(await db.pendingDeletion.count()).toBe(0);
   });
 
   it("replaces the pages of a second run and deletes the first run's files", async () => {
@@ -126,6 +130,7 @@ describe("processChapter", () => {
       expect(await storage.head("public", page.imageKey)).toBeNull();
     for (const page of second)
       expect(await storage.head("public", page.imageKey)).not.toBeNull();
+    expect(await db.pendingDeletion.count()).toBe(0);
   });
 
   it("fails with the page number when an upload is not an image, and cleans up", async () => {
@@ -157,6 +162,7 @@ describe("processChapter", () => {
     expect((await publicFiles()).filter((f) => f.endsWith(".webp"))).toEqual(
       [],
     );
+    expect(await db.pendingDeletion.count()).toBe(0);
   });
 
   it("fails with missing_upload when an original was never uploaded", async () => {
@@ -266,6 +272,70 @@ describe("processChapter", () => {
     expect((await publicFiles()).filter((f) => f.endsWith(".webp"))).toEqual(
       [],
     );
+  });
+
+  it("leaves nothing behind when its comic is deleted meanwhile", async () => {
+    const { title, chapter } = await setup();
+    const key = await upload(
+      chapter.id,
+      await makeImage({ width: 100, height: 100 }),
+    );
+    await start(chapter.id, [key]);
+    const put = storage.put.bind(storage);
+    vi.spyOn(storage, "put").mockImplementation(async (...args) => {
+      await put(...args);
+      await deleteTitle(title.id, db, storage, fakeVideo().service);
+    });
+    await processChapter(chapter.id, processorDeps());
+    await waitForDeletions();
+    expect(await db.title.count()).toBe(0);
+    expect((await publicFiles()).filter((f) => f.endsWith(".webp"))).toEqual(
+      [],
+    );
+    expect(await storage.head("private", key)).toBeNull();
+    expect(await db.pendingDeletion.count()).toBe(0);
+  });
+
+  it("stays READY and remembers the originals when storage cannot delete", async () => {
+    vi.spyOn(log, "error").mockImplementation(() => {});
+    const { chapter } = await setup();
+    const key = await upload(
+      chapter.id,
+      await makeImage({ width: 100, height: 100 }),
+    );
+    await start(chapter.id, [key]);
+    vi.spyOn(storage, "delete").mockRejectedValue(
+      new StorageError("request_failed"),
+    );
+    await processChapter(chapter.id, processorDeps());
+    const row = await db.chapter.findUniqueOrThrow({
+      where: { id: chapter.id },
+      include: { pages: true },
+    });
+    expect(row.status).toBe("READY");
+    expect(await storage.head("public", row.pages[0]!.imageKey)).not.toBeNull();
+    expect(
+      await db.pendingDeletion.findMany({ select: { store: true, key: true } }),
+    ).toEqual([{ store: "PRIVATE", key }]);
+  });
+
+  it("remembers pages it wrote for nothing when storage cannot delete", async () => {
+    vi.spyOn(log, "error").mockImplementation(() => {});
+    const { chapter } = await setup();
+    const bytes = await makeImage({ width: 100, height: 100 });
+    await start(chapter.id, [await upload(chapter.id, bytes)]);
+    const put = storage.put.bind(storage);
+    vi.spyOn(storage, "put").mockImplementation(async (...args) => {
+      await put(...args);
+      await db.chapter.delete({ where: { id: chapter.id } });
+    });
+    vi.spyOn(storage, "delete").mockRejectedValue(
+      new StorageError("request_failed"),
+    );
+    await processChapter(chapter.id, processorDeps());
+    expect(await db.pendingDeletion.findMany()).toMatchObject([
+      { store: "PUBLIC", attempts: 1 },
+    ]);
   });
 
   describe("of an owner-only title", () => {

@@ -81,6 +81,20 @@ describe("syncVideo", () => {
     expect(await sync(id, later(49))).toBe("DRAFT");
     expect((await row(id)).bunnyVideoId).toBeNull();
     expect(video.calls.deleted).toEqual(["v"]);
+    expect(await db.pendingDeletion.count()).toBe(0);
+  });
+
+  it("remembers an unused video the provider could not delete", async () => {
+    video.videos.set("v", { state: "waiting" });
+    video.service.delete = async () => {
+      throw new VideoError("down");
+    };
+    const { id } = await makeVideo();
+    expect(await sync(id, later(49))).toBe("DRAFT");
+    expect((await row(id)).bunnyVideoId).toBeNull();
+    expect(await db.pendingDeletion.findMany()).toMatchObject([
+      { store: "VIDEO", key: "v", attempts: 1 },
+    ]);
   });
 
   it("gives up on a video processing for more than a day", async () => {

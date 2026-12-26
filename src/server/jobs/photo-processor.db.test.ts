@@ -6,9 +6,10 @@ import { MAX_UPLOAD_BYTES } from "@/lib/image-limits";
 import { parseProcessingError } from "@/lib/processing-error";
 import { deletePhoto } from "@/server/admin/photos";
 import { db } from "@/server/db/client";
+import { log } from "@/server/log";
 import { newPhotoUploadKey } from "@/server/storage/keys";
 import { createLocalDriver } from "@/server/storage/local-driver";
-import type { StorageService } from "@/server/storage/types";
+import { StorageError, type StorageService } from "@/server/storage/types";
 import { cleanDatabase } from "../../../test/clean-database";
 import { makeImage } from "../../../test/fixtures/images";
 import { waitForDeletions } from "./deletions";
@@ -73,6 +74,7 @@ describe("processPhoto", () => {
     expect(await storage.head("public", photo.imageKey!)).not.toBeNull();
     expect(await storage.head("public", photo.thumbKey!)).not.toBeNull();
     expect(await storage.head("private", sourceKey)).toBeNull();
+    expect(await db.pendingDeletion.count()).toBe(0);
   });
 
   it("keeps the photos of an owner-only album out of the public bucket", async () => {
@@ -172,6 +174,23 @@ describe("processPhoto", () => {
     await processPhoto(id, { db, storage });
     expect(await db.photo.count()).toBe(0);
     expect(await publicFiles()).toEqual([]);
+    expect(await db.pendingDeletion.count()).toBe(0);
+  });
+
+  it("stays READY and remembers the original when storage cannot delete", async () => {
+    vi.spyOn(log, "error").mockImplementation(() => {});
+    const { id, sourceKey } = await upload(
+      await makeImage({ width: 300, height: 200, format: "jpeg" }),
+    );
+    vi.spyOn(storage, "delete").mockRejectedValue(
+      new StorageError("request_failed"),
+    );
+    await processPhoto(id, { db, storage });
+    expect(await read(id)).toMatchObject({ status: "READY", sourceKey: null });
+    expect(await publicFiles()).toHaveLength(2);
+    expect(await db.pendingDeletion.findMany()).toMatchObject([
+      { store: "PRIVATE", key: sourceKey, attempts: 1 },
+    ]);
   });
 
   it("ignores a photo that is not PROCESSING", async () => {

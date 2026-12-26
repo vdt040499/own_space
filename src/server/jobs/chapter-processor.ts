@@ -7,10 +7,15 @@ import {
 } from "@/lib/processing-error";
 import { lockTitle } from "@/server/admin/lock-title";
 import { convertPage, type ConvertedImage } from "@/server/images/convert";
-import { deleteQuietly } from "@/server/storage/delete-quietly";
 import { imageBucket } from "@/server/storage/image-bucket";
 import { pageKey } from "@/server/storage/keys";
 import type { StorageService } from "@/server/storage/types";
+import {
+  discardFiles,
+  listDeletions,
+  runDeletions,
+  type ListedFile,
+} from "./deletions";
 import { mapLimit } from "./map-limit";
 import {
   CONVERTED_CONTENT_TYPE,
@@ -38,9 +43,9 @@ export interface ProcessorDeps {
  * file type, then decodes and converts it. Pages go under a new run id, so they
  * never change once written, and into the private bucket for an owner-only
  * title. In one transaction the old `Page` rows are replaced and the chapter
- * becomes READY; then the originals and the previous run's files are deleted
- * (best effort). If the title stopped being owner-only meanwhile, the job
- * fails, because its pages are in the wrong bucket.
+ * becomes READY, and the originals and the previous run's files are listed for
+ * deletion. If the title stopped being owner-only meanwhile, the job fails,
+ * because its pages are in the wrong bucket.
  *
  * On any error the chapter becomes FAILED with a coded error, the originals
  * are kept for a retry, and the pages written so far are removed.
@@ -67,6 +72,7 @@ export async function processChapter(
   const bucket = imageBucket(chapter.title);
 
   const written: string[] = [];
+  let listed: ListedFile[];
   try {
     const converted = await mapLimit(
       chapter.sourceKeys,
@@ -93,7 +99,7 @@ export async function processChapter(
       written.push(key);
     });
 
-    const previousKeys = await db.$transaction(async (tx) => {
+    listed = await db.$transaction(async (tx) => {
       await lockTitle(tx, chapter.titleId);
       const unchanged = await tx.title.count({
         where: { id: chapter.titleId, ownerOnly },
@@ -112,23 +118,25 @@ export async function processChapter(
       await tx.page.createMany({
         data: pages.map((page) => ({ ...page, chapterId })),
       });
-      return old.map((page) => page.imageKey);
+      return listDeletions(tx, [
+        ...chapter.sourceKeys.map(
+          (key) => ({ store: "private", key }) as const,
+        ),
+        ...old.map((page) => ({ store: bucket, key: page.imageKey })),
+      ]);
     });
-
-    await Promise.all([
-      ...chapter.sourceKeys.map((key) =>
-        deleteQuietly(storage, "private", key),
-      ),
-      ...previousKeys.map((key) => deleteQuietly(storage, bucket, key)),
-    ]);
   } catch (error) {
     const detail: ProcessingError = toFailure(error).detail;
     await db.chapter.updateMany({
       where: { id: chapterId, status: "PROCESSING" },
       data: { status: "FAILED", error: encodeProcessingError(detail) },
     });
-    await Promise.all(
-      written.map((key) => deleteQuietly(storage, bucket, key)),
+    await discardFiles(
+      written.map((key) => ({ store: bucket, key })),
+      { db, storage },
     );
+    return;
   }
+  // Outside the `try`: the new pages are in use now and must stay.
+  await runDeletions(listed, { db, storage });
 }
