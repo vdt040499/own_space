@@ -469,6 +469,12 @@ test("a photo is cropped by hand on a phone", async ({ page }, testInfo) => {
   ).toBe(0);
   await expect(editorButton(page, editor.save)).toBeInViewport();
 
+  // The last group shows enough of its name to be found.
+  await editorButton(page, editor.filters).click();
+  await expect(editorButton(page, editor.filterGroups.artistic)).toBeInViewport(
+    { ratio: 0.5 },
+  );
+
   // The photo stays in sight while the last slider is used.
   await editorButton(page, editor.adjust).click();
   const lastSlider = editorDialog(page).getByLabel(editor.tones.paint);

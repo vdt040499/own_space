@@ -479,7 +479,7 @@ export const messages = {
         filterGroup: "Kind of filter",
         filterGroups: {
           beauty: "Beauty",
-          colours: "Natural colours",
+          colours: "Colours",
           film: "Film",
           classic: "Classic",
           artistic: "Artistic",
