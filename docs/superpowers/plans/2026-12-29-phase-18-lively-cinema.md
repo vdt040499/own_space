@@ -2261,7 +2261,7 @@ git commit -m "docs: record phase 18"
 git merge --ff-only phase-18-build
 ```
 
-- [ ] **Step 5: Let the owner try it on a phone.** Ask first: this opens the server to the home network, with sample data only.
+- [x] **Step 5: Let the owner try it on a phone.** Ask first: this opens the server to the home network, with sample data only.
 
 ```bash
 IP=$(ipconfig getifaddr en0)
@@ -2271,5 +2271,5 @@ APP_ORIGIN=http://$IP:3300 NEXT_PUBLIC_CDN_URL=http://$IP:3300/dev-storage/publi
 
 The phone must be on the same Wi-Fi. Give the owner the address and the sample login in the chat, never in a file of the repository. Stop the server right after the check.
 
-- [ ] **Step 6: Stop here.** Report the results, and ask whether to merge into `main` and push. That push updates the live site.
+- [x] **Step 6: Stop here.** Report the results, and ask whether to merge into `main` and push. That push updates the live site.
 

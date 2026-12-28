@@ -370,14 +370,14 @@ Plan: `docs/superpowers/plans/2026-12-29-phase-18-lively-cinema.md`.
 - [x] Home, lists, comic, video, album, reader and login
 - [x] Tests for reduced motion, sideways scroll, skeletons and the marked chapter
 - [x] Contrast on a white cover and frame times on a slow processor
-- [ ] Owner: try home, Browse and a comic on your own phone before the release
-- [ ] Owner: allow the push to `main`, which updates the live site
+- [x] Owner: try home, Browse and a comic on your own phone before the release
+- [x] Owner: allow the push to `main`, which updates the live site
 
 Notes:
 - Lint, types, 731 unit tests and 384 database tests pass, the production build works, and the e2e suite passes in one run without a retry (375 tests and 2 logins, two workers, 8.8 minutes).
 - With a white cover, all text that lies on it has at least 4.8 : 1. At a quarter of the processor speed, 95% of the frames of home, Browse and a comic take at most 16.8 ms. Both come from `scripts/check-look.ts`, which also takes pictures of every page. It is not part of CI, where the machines differ too much.
 - The glow of the cover behind a page is a little darker than in the preview, because text on it was hard to read with a white cover.
-- Not tried yet: a real phone, and real covers.
+- The owner tried it with sample data on their own phone on 2026-12-29, over the home network. Not tried before the release: real covers.
 - No new dependency, no migration and no new environment variable.
 
 ## 6. Environment variables
