@@ -395,6 +395,13 @@ test("a photo is edited, and goes back to what it was", async ({
   await editorButton(page, editor.turnRight).click();
   await editorButton(page, editor.shapes.square).click();
   await editorButton(page, editor.filters).click();
+  await editorButton(page, editor.filterGroups.film).click();
+  await editorButton(page, editor.filterNames.cinema).click();
+  await expect(editorButton(page, editor.filterNames.cinema)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await editorButton(page, editor.filterGroups.beauty).click();
   await editorButton(page, editor.filterNames.milky).click();
   await editorDialog(page).getByLabel(editor.strength).fill("50");
   const preview = page.getByTestId("photo-preview");
@@ -464,7 +471,7 @@ test("a photo is cropped by hand on a phone", async ({ page }, testInfo) => {
 
   // The photo stays in sight while the last slider is used.
   await editorButton(page, editor.adjust).click();
-  const lastSlider = editorDialog(page).getByLabel(editor.tones.sharpness);
+  const lastSlider = editorDialog(page).getByLabel(editor.tones.paint);
   await lastSlider.scrollIntoViewIfNeeded();
   await expect(lastSlider).toBeInViewport();
   await expect(page.getByTestId("photo-preview")).toBeInViewport({ ratio: 1 });

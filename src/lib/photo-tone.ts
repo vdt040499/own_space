@@ -1,5 +1,6 @@
 import { smoothSkin } from "./photo-beauty";
 import { isPlainTone, TONE_MAX, type Tone } from "./photo-edit";
+import { paint } from "./photo-paint";
 
 /**
  * The colours of an edited photo. Plain arithmetic on pixels, so the preview in
@@ -26,6 +27,17 @@ const WARMTH_STRENGTH = 0.18;
 const ROSY_GREEN = 0.12;
 const ROSY_RED = 0.04;
 const GLOW_STRENGTH = 0.55;
+/** Fade lifts black this far, in levels. */
+const FADE_LEVELS = 60;
+const VIGNETTE_STRENGTH = 0.75;
+const GRAIN_LEVELS = 34;
+/** Grains along the long edge of the whole picture, whatever its size. */
+const GRAINS = 1024;
+/** Cinema: teal in the shadows and orange in the lights, in levels. */
+const SHADOWS = [-64, 10, 50] as const;
+const LIGHTS = [58, 8, -66] as const;
+/** Sepia: how much of each colour a grey gets. */
+const SEPIA = [1.1, 0.95, 0.74] as const;
 const CLARITY_STRENGTH = 0.8;
 const SHARPNESS_STRENGTH = 1.6;
 /** Clarity and glow look at this part of the picture around each pixel. */
@@ -154,6 +166,72 @@ export type ToneSize = {
   scale: number;
 };
 
+/** From -1 to 1, always the same for one place, so a saved edit is the same. */
+function noise(x: number, y: number): number {
+  let hash = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+  return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 31 - 1;
+}
+
+/** The film looks. After saturation, so they also colour black and white. */
+function finish(
+  { data, width, height, channels }: Pixels,
+  tone: Tone,
+  { edge }: ToneSize,
+): void {
+  const [fade, vignette, cinema, sepia, grain] = [
+    tone.fade / TONE_MAX,
+    (tone.vignette / TONE_MAX) * VIGNETTE_STRENGTH,
+    tone.cinema / TONE_MAX,
+    tone.sepia / TONE_MAX,
+    (tone.grain / TONE_MAX) * GRAIN_LEVELS,
+  ];
+  if (fade + vignette + cinema + sepia + grain === 0) return;
+  const black = fade * FADE_LEVELS;
+  const range = 1 - black / WHITE;
+  const grains = GRAINS / edge;
+  for (let y = 0, at = 0; y < height; y++) {
+    const down = (2 * (y + 0.5)) / height - 1;
+    const grainY = Math.floor(y * grains);
+    for (let x = 0; x < width; x++, at += channels) {
+      let red = data[at]!;
+      let green = data[at + 1]!;
+      let blue = data[at + 2]!;
+      const grey = RED * red + GREEN * green + BLUE * blue;
+      if (sepia > 0) {
+        red += (grey * SEPIA[0] - red) * sepia;
+        green += (grey * SEPIA[1] - green) * sepia;
+        blue += (grey * SEPIA[2] - blue) * sepia;
+      }
+      const light = grey / WHITE;
+      if (cinema > 0) {
+        // Nothing at pure black and white, which should stay clean.
+        const shadow = cinema * (1 - light) * Math.min(1, 4 * light);
+        const bright = cinema * light * Math.min(1, 4 * (1 - light));
+        red += SHADOWS[0] * shadow + LIGHTS[0] * bright;
+        green += SHADOWS[1] * shadow + LIGHTS[1] * bright;
+        blue += SHADOWS[2] * shadow + LIGHTS[2] * bright;
+      }
+      let more = black;
+      let times = range;
+      if (vignette > 0) {
+        const across = (2 * (x + 0.5)) / width - 1;
+        // 0 in the middle, 1 in the corners.
+        const away = (across * across + down * down) / 2;
+        times *= 1 - vignette * away * away * (3 - 2 * away);
+      }
+      if (grain > 0) {
+        // Most in the middle tones, as on film.
+        const seen = 0.35 + 2.6 * light * (1 - light);
+        more += grain * seen * noise(Math.floor(x * grains), grainY);
+      }
+      data[at] = red * times + more;
+      data[at + 1] = green * times + more;
+      data[at + 2] = blue * times + more;
+    }
+  }
+}
+
 /** Changes the colours of `picture` in place. Transparency stays as it is. */
 export function applyTone(picture: Pixels, tone: Tone, size: ToneSize): void {
   if (isPlainTone(tone)) return;
@@ -162,14 +240,11 @@ export function applyTone(picture: Pixels, tone: Tone, size: ToneSize): void {
   const { buffer, byteOffset, length } = picture.data;
   const data = new Uint8ClampedArray(buffer, byteOffset, length);
   // First, so clarity and sharpness do not bring out what this takes away.
+  const pixels = { ...picture, data };
   if (tone.smoothness > 0) {
-    smoothSkin(
-      { ...picture, data },
-      tone.smoothness / TONE_MAX,
-      size.edge,
-      blur,
-    );
+    smoothSkin(pixels, tone.smoothness / TONE_MAX, size.edge, blur);
   }
+  if (tone.paint > 0) paint(pixels, tone.paint / TONE_MAX, size.edge, blur);
   const warmth = (tone.warmth / TONE_MAX) * WARMTH_STRENGTH;
   const rosy = tone.rosy / TONE_MAX;
   const reds = curve(tone, 1 + warmth + rosy * ROSY_RED);
@@ -191,4 +266,5 @@ export function applyTone(picture: Pixels, tone: Tone, size: ToneSize): void {
     data[at + 1] = grey + (green - grey) * saturation;
     data[at + 2] = grey + (blue - grey) * saturation;
   }
+  finish(pixels, tone, size);
 }

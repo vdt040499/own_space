@@ -35,6 +35,12 @@ const toneSchema = z.object({
   rosy: signed.default(0),
   smoothness: positive.default(0),
   glow: positive.default(0),
+  fade: positive.default(0),
+  vignette: positive.default(0),
+  cinema: positive.default(0),
+  sepia: positive.default(0),
+  grain: positive.default(0),
+  paint: positive.default(0),
 });
 export type Tone = z.output<typeof toneSchema>;
 export type ToneName = keyof Tone;
@@ -69,6 +75,12 @@ const PLAIN: Tone = {
   rosy: 0,
   smoothness: 0,
   glow: 0,
+  fade: 0,
+  vignette: 0,
+  cinema: 0,
+  sepia: 0,
+  grain: 0,
+  paint: 0,
 };
 
 export const NO_EDIT: PhotoEdit = {
@@ -79,18 +91,34 @@ export const NO_EDIT: PhotoEdit = {
   tone: PLAIN,
 };
 
+type ToneSlider = { name: ToneName; min: number };
+const oneWay = (name: ToneName): ToneSlider => ({ name, min: 0 });
+const bothWays = (name: ToneName): ToneSlider => ({ name, min: -TONE_MAX });
+
 /** The sliders in the order they are shown, and how far left they go. */
-export const TONE_SLIDERS: readonly { name: ToneName; min: number }[] = [
-  { name: "smoothness", min: 0 },
-  { name: "glow", min: 0 },
-  { name: "brightness", min: -TONE_MAX },
-  { name: "contrast", min: -TONE_MAX },
-  { name: "saturation", min: -TONE_MAX },
-  { name: "warmth", min: -TONE_MAX },
-  { name: "rosy", min: -TONE_MAX },
-  { name: "clarity", min: 0 },
-  { name: "sharpness", min: 0 },
-];
+export const TONE_GROUPS = {
+  beauty: [oneWay("smoothness"), oneWay("glow")],
+  light: [
+    bothWays("brightness"),
+    bothWays("contrast"),
+    oneWay("fade"),
+    oneWay("vignette"),
+  ],
+  colour: [
+    bothWays("saturation"),
+    bothWays("warmth"),
+    bothWays("rosy"),
+    oneWay("cinema"),
+    oneWay("sepia"),
+  ],
+  detail: [
+    oneWay("clarity"),
+    oneWay("sharpness"),
+    oneWay("grain"),
+    oneWay("paint"),
+  ],
+} as const satisfies Record<string, readonly ToneSlider[]>;
+const TONE_SLIDERS: readonly ToneSlider[] = Object.values(TONE_GROUPS).flat();
 
 /** A filter is nothing but values for the sliders. */
 export const FILTERS = {
@@ -151,28 +179,155 @@ export const FILTERS = {
     saturation: 18,
     rosy: 10,
   },
-  // For everything.
+  // Everyday photos.
   clear: { ...PLAIN, contrast: 12, saturation: 6, clarity: 55, sharpness: 45 },
+  fresh: {
+    ...PLAIN,
+    brightness: 14,
+    contrast: 6,
+    saturation: 16,
+    warmth: -10,
+    rosy: -6,
+    clarity: 15,
+  },
+  daylight: {
+    ...PLAIN,
+    brightness: 18,
+    contrast: 8,
+    saturation: 10,
+    warmth: 10,
+    clarity: 10,
+  },
   vivid: { ...PLAIN, contrast: 18, saturation: 40, clarity: 20 },
   warm: { ...PLAIN, brightness: 6, saturation: 10, warmth: 45 },
   cool: { ...PLAIN, contrast: 8, saturation: -5, warmth: -40 },
   soft: {
     ...PLAIN,
-    brightness: 14,
-    contrast: -25,
+    brightness: 26,
+    contrast: -14,
     saturation: -20,
     warmth: 15,
   },
+  // Like a film or a film camera.
+  cinema: {
+    ...PLAIN,
+    cinema: 48,
+    contrast: 16,
+    saturation: -6,
+    fade: 10,
+    vignette: 25,
+  },
+  golden: {
+    ...PLAIN,
+    brightness: 10,
+    warmth: 26,
+    rosy: 8,
+    cinema: 13,
+    fade: 18,
+    glow: 12,
+    grain: 18,
+  },
+  analog: {
+    ...PLAIN,
+    brightness: 8,
+    rosy: -14,
+    warmth: -6,
+    saturation: -6,
+    fade: 24,
+    grain: 28,
+  },
+  faded: {
+    ...PLAIN,
+    contrast: -12,
+    saturation: -24,
+    warmth: 8,
+    fade: 60,
+    grain: 24,
+  },
+  night: {
+    ...PLAIN,
+    contrast: 24,
+    saturation: 12,
+    warmth: -24,
+    cinema: 25,
+    glow: 18,
+    vignette: 40,
+  },
+  // Like an old photo.
+  retro: {
+    ...PLAIN,
+    contrast: 6,
+    saturation: -14,
+    warmth: 18,
+    sepia: 28,
+    fade: 34,
+    vignette: 32,
+    grain: 30,
+  },
+  sepia: {
+    ...PLAIN,
+    contrast: 10,
+    sepia: 100,
+    fade: 14,
+    vignette: 30,
+    grain: 18,
+  },
   mono: { ...PLAIN, contrast: 20, saturation: -TONE_MAX, clarity: 15 },
+  silver: {
+    ...PLAIN,
+    brightness: 20,
+    contrast: 10,
+    saturation: -TONE_MAX,
+    fade: 24,
+    grain: 20,
+  },
+  noir: {
+    ...PLAIN,
+    contrast: 48,
+    saturation: -TONE_MAX,
+    clarity: 25,
+    vignette: 50,
+    grain: 34,
+  },
+  // Not meant to look real.
+  painting: {
+    ...PLAIN,
+    brightness: 6,
+    contrast: 12,
+    saturation: 30,
+    paint: 100,
+  },
+  pop: { ...PLAIN, contrast: 36, saturation: 80, clarity: 20 },
+  duotone: { ...PLAIN, contrast: 22, saturation: -TONE_MAX, cinema: 100 },
+  fantasy: {
+    ...PLAIN,
+    brightness: 8,
+    contrast: 10,
+    saturation: 25,
+    warmth: -34,
+    rosy: 60,
+    glow: 40,
+  },
 } as const satisfies Record<string, Tone>;
 export type FilterName = keyof typeof FILTERS;
 export const FILTER_NAMES = Object.keys(FILTERS) as FilterName[];
 
-/** The filters in the order they are shown. */
+/** The filters in the order they are shown. "none" comes first in each group. */
 export const FILTER_GROUPS = {
-  beauty: ["none", "natural", "smooth", "milky", "rosy", "peach", "dreamy"],
-  colour: ["clear", "vivid", "warm", "cool", "soft", "mono"],
+  beauty: ["natural", "smooth", "milky", "rosy", "peach", "dreamy"],
+  colours: ["clear", "fresh", "daylight", "vivid", "warm", "cool", "soft"],
+  film: ["cinema", "golden", "analog", "faded", "night"],
+  classic: ["retro", "sepia", "mono", "silver", "noir"],
+  artistic: ["painting", "pop", "duotone", "fantasy"],
 } as const satisfies Record<string, readonly FilterName[]>;
+export type FilterGroup = keyof typeof FILTER_GROUPS;
+export const FILTER_GROUP_NAMES = Object.keys(FILTER_GROUPS) as FilterGroup[];
+
+/** The group a filter is in, or the first one for "none". */
+export const groupOf = (name: FilterName): FilterGroup =>
+  FILTER_GROUP_NAMES.find((group) =>
+    (FILTER_GROUPS[group] as readonly FilterName[]).includes(name),
+  ) ?? FILTER_GROUP_NAMES[0]!;
 
 /** The least and the full strength of a filter, in percent. */
 export const FILTER_STRENGTH = { min: 10, max: 100 } as const;

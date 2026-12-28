@@ -318,13 +318,15 @@ Plan: `docs/superpowers/plans/2026-12-28-phase-15-photo-editor.md`.
 - [x] Crop, turn, mirror and straighten a photo from the full-screen view on the album's edit page
 - [x] Brightness, contrast, saturation, warmth, clarity and sharpness, and filters that set them
 - [x] Beauty filters: smoother skin, glow and a rosy tone, each shown on the photo and with a strength
+- [ ] Filters in five groups: beauty, natural colours, film, classic and artistic (built; e2e still to run)
 - [x] Change an edit later, or go back to the photo from before it
 - [x] Unit, database and e2e tests
 - [ ] Owner: edit a real photo on the live site, on a computer and a phone
 
 Notes:
-- 715 unit tests, 383 database tests and the e2e suite pass (321 tests over three widths, 27 for admin content), and the production build works. Two admin tests and one login needed a retry while the computer was busy. The e2e suite ran one part at a time, because the first full run filled the disk.
+- 723 unit tests, 383 database tests and the e2e suite pass (321 tests over three widths, 27 for admin content), and the production build works. Two admin tests and one login needed a retry while the computer was busy. The e2e suite ran one part at a time, because the first full run filled the disk.
 - After adding the beauty filters, the album e2e tests were run again, not the whole e2e suite.
+- After adding the film, classic and artistic filters, only lint, types and unit tests were run: the disk was full and the database stopped. Still to run: database tests, e2e and a production build.
 - Checked with the `local` storage driver and drawn pictures, not on the live site. The beauty filters have not been tried on a real face yet; their values are in `FILTERS` in `src/lib/photo-edit.ts`.
 - An edited photo keeps its large file from before the edit in the private bucket, so it takes a little more storage. Edits start from that file, at most 2048 px, not from the upload.
 - Clarity and sharpness help a soft or hazy photo. They cannot repair one that is out of focus.

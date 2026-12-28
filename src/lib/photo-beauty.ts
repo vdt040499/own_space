@@ -29,7 +29,7 @@ function skinLikeness(red: number, green: number, blue: number): number {
   return Math.min(Math.max(2 * (1 - away), 0), 1);
 }
 
-type Blur = (
+export type Blur = (
   source: Float32Array,
   width: number,
   height: number,
@@ -141,7 +141,6 @@ export function smoothSkin(
     shares[x] = u - cell;
   }
 
-  const most = strength * MOST;
   for (let y = 0, at = 0; y < height; y++) {
     const v = place(y, grid.height);
     const cell = Math.floor(v);
@@ -161,7 +160,7 @@ export function smoothSkin(
       const part = shares[x]!;
       const here = row[left]! + (row[right]! - row[left]!) * part;
       if (here <= 0) continue;
-      const amount = here * most;
+      const amount = here * strength * MOST;
       for (let colour = 0, n = 1; colour < COLOURS; colour++, n += 2) {
         const slope =
           row[left + n]! + (row[right + n]! - row[left + n]!) * part;

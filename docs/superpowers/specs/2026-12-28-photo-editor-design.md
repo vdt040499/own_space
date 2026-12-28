@@ -69,6 +69,13 @@ and outlines stay. It finds skin by colour, so warm wood or sand is smoothed a
 little too, and a black-and-white photo is not. Changing the shape of a face or
 the size of eyes is left out on purpose.
 
+**Film, classic and artistic filters** (also asked for on 2026-12-28) add six
+sliders: fade, dark edges, teal and orange, sepia, film grain and brush strokes.
+Filters are in five groups, one on screen at a time, so the strength stays near.
+Grain comes from the position of a pixel, not from chance, so the preview and the
+saved photo have the same grain. Brush strokes are a Kuwahara filter in
+`src/lib/photo-paint.ts`.
+
 ## 5. Data
 
 | Column of `Photo` | Meaning |

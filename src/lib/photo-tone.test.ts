@@ -112,6 +112,77 @@ describe("applyTone", () => {
   });
 });
 
+describe("film looks", () => {
+  /** The pixel at a place given in fractions. */
+  const at = ({ data, width, height, channels }: Pixels, x: number, y = 0.5) =>
+    [
+      ...data.slice(
+        (Math.floor(y * height) * width + Math.floor(x * width)) * channels,
+      ),
+    ].slice(0, 3);
+  /** From black on the left to almost white. */
+  const ramp = (x: number) => Array<number>(3).fill(x * 12);
+
+  it("fades black but not white", () => {
+    expect(first(picture([0, 0, 0]), { fade: 100 })[0]).toBeGreaterThan(40);
+    expect(first(picture([255, 255, 255]), { fade: 100 })[0]).toBe(255);
+  });
+
+  it("darkens the corners and not the middle", () => {
+    const pixels = picture([200, 200, 200], 40, 40);
+    change(pixels, { vignette: 100 });
+    expect(at(pixels, 0.5)[0]).toBeGreaterThan(195);
+    expect(at(pixels, 0, 0)[0]).toBeLessThan(90);
+    expect(at(pixels, 0, 0)[0]).toBe(at(pixels, 0.99, 0.99)[0]);
+  });
+
+  it("gives teal shadows and orange lights", () => {
+    const pixels = picture(ramp);
+    change(pixels, { cinema: 100 });
+    const [shadow, light] = [at(pixels, 0.3), at(pixels, 0.8)];
+    expect(shadow[2]).toBeGreaterThan(shadow[0]!);
+    expect(light[0]).toBeGreaterThan(light[2]!);
+    expect(at(pixels, 0)).toEqual([0, 0, 0]);
+  });
+
+  it("colours a black-and-white photo brown", () => {
+    const [r, g, b] = first(picture([60, 140, 200]), {
+      saturation: -100,
+      sepia: 100,
+    });
+    expect(r).toBeGreaterThan(g!);
+    expect(g).toBeGreaterThan(b!);
+  });
+
+  it("adds the same grain every time, without changing the brightness", () => {
+    const make = () => [
+      ...change(picture([128, 128, 128], 80, 80), { grain: 100 }),
+    ];
+    const data = make();
+    expect(data).toEqual(make());
+    expect(new Set(data).size).toBeGreaterThan(20);
+    const mean = data.reduce((sum, value) => sum + value, 0) / data.length;
+    expect(Math.abs(mean - 128)).toBeLessThan(2);
+  });
+
+  it("paints flat areas and keeps strong edges", () => {
+    const pixels = picture(
+      (x) => Array<number>(3).fill((x < 30 ? 60 : 200) + (x % 2) * 16),
+      60,
+      60,
+    );
+    applyTone(
+      pixels,
+      { ...NO_EDIT.tone, paint: 100 },
+      { edge: 1000, scale: 1 },
+    );
+    expect(Math.abs(at(pixels, 0.2)[0]! - at(pixels, 0.22)[0]!)).toBeLessThan(
+      5,
+    );
+    expect(at(pixels, 0.55)[0]! - at(pixels, 0.45)[0]!).toBeGreaterThan(100);
+  });
+});
+
 describe("smoothing skin", () => {
   const SKINS = {
     light: [230, 190, 170],

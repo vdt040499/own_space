@@ -6,6 +6,7 @@ import {
   FILTERS,
   filterTone,
   fitCrop,
+  groupOf,
   isUnedited,
   MIN_CROP,
   mirror,
@@ -15,6 +16,7 @@ import {
   photoEditSchema,
   resizeCrop,
   straightenScale,
+  TONE_GROUPS,
   turn,
   type PhotoEdit,
 } from "./photo-edit";
@@ -51,8 +53,12 @@ describe("photoEditSchema", () => {
   });
 
   it("reads an edit from before the beauty sliders", () => {
-    const { rosy, smoothness, glow, ...old } = edit.tone;
-    expect([rosy, smoothness, glow]).toEqual([0, 0, 0]);
+    const { brightness, contrast, saturation } = edit.tone;
+    const { warmth, clarity, sharpness } = edit.tone;
+    const old = {
+      ...{ brightness, contrast, saturation },
+      ...{ warmth, clarity, sharpness },
+    };
     expect(parsePhotoEdit({ ...edit, tone: old })).toEqual(edit);
   });
 
@@ -218,8 +224,25 @@ describe("filterOf", () => {
     );
   });
 
+  it("has a slider for every value and a filter for every group", () => {
+    const sliders = Object.values(TONE_GROUPS).flat();
+    expect(sliders.map(({ name }) => name).sort()).toEqual(
+      Object.keys(NO_EDIT.tone).sort(),
+    );
+    expect(groupOf("noir")).toBe("classic");
+    expect(groupOf("none")).toBe("beauty");
+  });
+
+  it("recognises every filter at any strength", () => {
+    for (const name of FILTER_NAMES.filter((name) => name !== "none")) {
+      for (const strength of [35, 70, 100]) {
+        expect(filterOf(filterTone({ name, strength }))?.name).toBe(name);
+      }
+    }
+  });
+
   it("shows every filter once", () => {
-    expect(Object.values(FILTER_GROUPS).flat().sort()).toEqual(
+    expect(["none", ...Object.values(FILTER_GROUPS).flat()].sort()).toEqual(
       [...FILTER_NAMES].sort(),
     );
   });

@@ -18,19 +18,21 @@ import { ERROR_CLASS } from "@/components/form-styles";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
 import {
+  FILTER_GROUP_NAMES,
   FILTER_GROUPS,
   FILTER_STRENGTH,
   filterOf,
   FILTERS,
   filterTone,
   fitCrop,
+  groupOf,
   isSameEdit,
   isUnedited,
   MAX_ANGLE,
   mirror,
   NO_EDIT,
+  TONE_GROUPS,
   TONE_MAX,
-  TONE_SLIDERS,
   turn,
   type ChosenFilter,
   type FilterName,
@@ -46,9 +48,9 @@ const text = messages.admin.photos.editor;
 const TOOLS = ["crop", "filters", "adjust"] as const;
 type Tool = (typeof TOOLS)[number];
 
-const GROUP_NAMES = Object.keys(
-  FILTER_GROUPS,
-) as (keyof typeof FILTER_GROUPS)[];
+const TONE_GROUP_NAMES = Object.keys(
+  TONE_GROUPS,
+) as (keyof typeof TONE_GROUPS)[];
 
 /** Width divided by height. The original's own shape depends on the photo. */
 const SHAPES = {
@@ -150,6 +152,10 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
+/** Goes on past the edge of a phone's screen; wraps where there is room. */
+const STRIP_CLASS =
+  "-mx-4 flex shrink-0 gap-1 overflow-x-auto overscroll-x-contain px-4 py-1 md:mx-0 md:flex-wrap md:px-0";
+
 /** Filters side by side, each on this photo. Swipe on a phone. */
 function FilterStrip({
   label,
@@ -168,24 +174,19 @@ function FilterStrip({
   edit: PhotoEdit;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 flex-col">
-      <span className="text-sm text-muted-foreground" aria-hidden="true">
-        {label}
-      </span>
-      <div className="-mx-4 flex gap-1 overflow-x-auto overscroll-x-contain px-4 py-1 md:mx-0 md:flex-wrap md:px-0">
-        {names.map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={chosen === name}
-            onClick={() => onChoose(name)}
-            className="flex w-18 shrink-0 flex-col items-center gap-1 rounded-lg border-2 border-transparent p-1 text-xs text-muted-foreground -outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:text-foreground"
-          >
-            <PhotoThumb image={image} {...edit} tone={FILTERS[name]} />
-            <span className="whitespace-nowrap">{text.filterNames[name]}</span>
-          </button>
-        ))}
-      </div>
+    <div role="group" aria-label={label} className={STRIP_CLASS}>
+      {names.map((name) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={chosen === name}
+          onClick={() => onChoose(name)}
+          className="flex w-18 shrink-0 flex-col items-center gap-1 rounded-lg border-2 border-transparent p-1 text-xs text-muted-foreground -outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:text-foreground"
+        >
+          <PhotoThumb image={image} {...edit} tone={FILTERS[name]} />
+          <span className="whitespace-nowrap">{text.filterNames[name]}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -219,6 +220,7 @@ export function PhotoEditor({
   const [shape, setShape] = useState<Shape>("free");
   /** Kept apart from the sliders: weak filters may give the same values. */
   const [filter, setFilter] = useState(() => filterOf(first.tone));
+  const [group, setGroup] = useState(() => groupOf(filter?.name ?? "none"));
   const [before, setBefore] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -414,19 +416,33 @@ export function PhotoEditor({
 
             {tool === "filters" && image ? (
               <>
-                {GROUP_NAMES.map((group) => (
-                  <FilterStrip
-                    key={group}
-                    label={text.filterGroups[group]}
-                    names={FILTER_GROUPS[group]}
-                    chosen={filter?.name ?? null}
-                    onChoose={(name) =>
-                      applyFilter({ name, strength: FILTER_STRENGTH.max })
-                    }
-                    image={image}
-                    edit={shown}
-                  />
-                ))}
+                <div
+                  role="group"
+                  aria-label={text.filterGroup}
+                  className={STRIP_CLASS}
+                >
+                  {FILTER_GROUP_NAMES.map((name) => (
+                    <Choice
+                      key={name}
+                      pressed={group === name}
+                      onClick={() => setGroup(name)}
+                    >
+                      {text.filterGroups[name]}
+                    </Choice>
+                  ))}
+                </div>
+                <FilterStrip
+                  // Starts at its first filter again.
+                  key={group}
+                  label={text.filterGroups[group]}
+                  names={["none", ...FILTER_GROUPS[group]]}
+                  chosen={filter?.name ?? null}
+                  onChoose={(name) =>
+                    applyFilter({ name, strength: FILTER_STRENGTH.max })
+                  }
+                  image={image}
+                  edit={shown}
+                />
                 {filter && filter.name !== "none" ? (
                   <Slider
                     label={text.strength}
@@ -445,28 +461,41 @@ export function PhotoEditor({
               </>
             ) : null}
 
-            {tool === "adjust" ? (
-              <div className="flex flex-col">
-                {TONE_SLIDERS.map(({ name, min }) => (
-                  <Slider
+            {tool === "adjust"
+              ? TONE_GROUP_NAMES.map((name) => (
+                  <div
                     key={name}
-                    label={text.tones[name]}
-                    min={min}
-                    max={TONE_MAX}
-                    step={1}
-                    value={edit.tone[name]}
-                    onChange={(event) => {
-                      const next = Number(event.target.value);
-                      setFilter(null);
-                      setEdit((now) => ({
-                        ...now,
-                        tone: { ...now.tone, [name]: next },
-                      }));
-                    }}
-                  />
-                ))}
-              </div>
-            ) : null}
+                    role="group"
+                    aria-label={text.toneGroups[name]}
+                    className="flex flex-col"
+                  >
+                    <span
+                      className="text-sm text-muted-foreground"
+                      aria-hidden="true"
+                    >
+                      {text.toneGroups[name]}
+                    </span>
+                    {TONE_GROUPS[name].map(({ name: slider, min }) => (
+                      <Slider
+                        key={slider}
+                        label={text.tones[slider]}
+                        min={min}
+                        max={TONE_MAX}
+                        step={1}
+                        value={edit.tone[slider]}
+                        onChange={(event) => {
+                          const next = Number(event.target.value);
+                          setFilter(null);
+                          setEdit((now) => ({
+                            ...now,
+                            tone: { ...now.tone, [slider]: next },
+                          }));
+                        }}
+                      />
+                    ))}
+                  </div>
+                ))
+              : null}
 
             <div className="flex flex-wrap gap-2 border-t border-border pt-3">
               {cropping ? null : (
