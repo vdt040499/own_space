@@ -35,7 +35,7 @@ export interface ConvertedImage {
 const PIXEL_LIMIT_MESSAGE = /pixel limit/i;
 
 /** Opens an input with the safety limits every conversion shares, upright. */
-function openUpright(input: Buffer): Sharp {
+export function openUpright(input: Buffer): Sharp {
   if (!detectImageType(input.subarray(0, DETECT_BYTES))) {
     throw new ImageError("invalid_type");
   }
@@ -51,7 +51,7 @@ const open = (input: Buffer, size: ResizeOptions): Sharp =>
   openUpright(input).resize({ ...size, withoutEnlargement: true });
 
 /** The chosen part in whole pixels, at least one and inside the picture. */
-function toRegion(
+export function toRegion(
   crop: Crop,
   image: { width: number; height: number },
 ): Region {
@@ -67,7 +67,8 @@ function toRegion(
   return { left, top, width, height };
 }
 
-function wrap(error: unknown): ImageError {
+/** Turns anything thrown while converting into a coded error. */
+export function toImageError(error: unknown): ImageError {
   if (error instanceof ImageError) return error;
   const message = error instanceof Error ? error.message : "";
   return new ImageError(
@@ -120,7 +121,7 @@ export async function convertPage(
     }
     return { slices };
   } catch (error) {
-    throw wrap(error);
+    throw toImageError(error);
   }
 }
 
@@ -145,7 +146,7 @@ export async function convertCover(
       .toBuffer({ resolveWithObject: true });
     return { data, width: info.width, height: info.height };
   } catch (error) {
-    throw wrap(error);
+    throw toImageError(error);
   }
 }
 
@@ -156,6 +157,41 @@ const longEdge = (edge: number): ResizeOptions => ({
   fit: "inside",
 });
 
+/** Pixels without a file format, as sharp reads and writes them. */
+export interface RawImage {
+  data: Buffer;
+  info: { width: number; height: number; channels: 1 | 2 | 3 | 4 };
+}
+
+/** An album photo's files: for the full-screen viewer, and for grids and cards. */
+export interface PhotoFiles {
+  large: ConvertedImage;
+  thumb: ConvertedImage;
+}
+
+/** Writes both files of an album photo from its pixels, never enlarged. */
+export async function encodePhoto({
+  data: pixels,
+  info,
+}: RawImage): Promise<PhotoFiles> {
+  const { width, height, channels } = info;
+  const encode = async (edge: number): Promise<ConvertedImage> => {
+    const out = await sharp(pixels, { raw: { width, height, channels } })
+      .resize({ ...longEdge(edge), withoutEnlargement: true })
+      .webp({ quality: WEBP_QUALITY })
+      .toBuffer({ resolveWithObject: true });
+    return {
+      data: out.data,
+      width: out.info.width,
+      height: out.info.height,
+    };
+  };
+  return {
+    large: await encode(PHOTO_MAX_EDGE),
+    thumb: await encode(PHOTO_THUMB_EDGE),
+  };
+}
+
 /**
  * Converts an album photo to two WebP files, both uncropped: a large one for
  * the full-screen viewer and a small one for grids and cards. Metadata such as
@@ -163,30 +199,14 @@ const longEdge = (edge: number): ResizeOptions => ({
  *
  * @throws {ImageError} `invalid_type`, `decode_failed` or `too_many_pixels`.
  */
-export async function convertPhoto(
-  input: Buffer,
-): Promise<{ large: ConvertedImage; thumb: ConvertedImage }> {
+export async function convertPhoto(input: Buffer): Promise<PhotoFiles> {
   try {
-    const { data: pixels, info } = await open(input, longEdge(PHOTO_MAX_EDGE))
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    const { width, height, channels } = info;
-    const encode = async (edge: number): Promise<ConvertedImage> => {
-      const out = await sharp(pixels, { raw: { width, height, channels } })
-        .resize({ ...longEdge(edge), withoutEnlargement: true })
-        .webp({ quality: WEBP_QUALITY })
-        .toBuffer({ resolveWithObject: true });
-      return {
-        data: out.data,
-        width: out.info.width,
-        height: out.info.height,
-      };
-    };
-    return {
-      large: await encode(PHOTO_MAX_EDGE),
-      thumb: await encode(PHOTO_THUMB_EDGE),
-    };
+    return await encodePhoto(
+      await open(input, longEdge(PHOTO_MAX_EDGE))
+        .raw()
+        .toBuffer({ resolveWithObject: true }),
+    );
   } catch (error) {
-    throw wrap(error);
+    throw toImageError(error);
   }
 }
