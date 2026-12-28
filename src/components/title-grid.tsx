@@ -31,7 +31,7 @@ export function TitleGrid({ items, nextHref, emptyMessage }: TitleGridProps) {
 
   return (
     <>
-      <ul className={GRID_CLASS[shape]}>
+      <ul className={cn("reveal-items", GRID_CLASS[shape])}>
         {items.map((item) => {
           const card = toCardTitle(item);
           return (

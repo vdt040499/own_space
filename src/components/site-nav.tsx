@@ -27,10 +27,10 @@ export function SiteNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "block rounded-md px-3 py-2 font-medium",
+                  "press block rounded-full px-3.5 py-2 font-medium",
                   active
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-foreground/10 text-foreground"
+                    : "text-foreground/75 hover:text-foreground",
                 )}
               >
                 {label}

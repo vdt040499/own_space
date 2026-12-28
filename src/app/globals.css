@@ -79,3 +79,291 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }
+
+/*
+ * Motion. Three rules hold everywhere:
+ * - only transform, translate, scale and opacity move, so phones stay smooth;
+ * - text is never hidden while it waits for an animation;
+ * - "reduce motion" switches all of it off, and a browser without scroll
+ *   timelines simply shows the finished state.
+ */
+:root {
+  --ease-soft: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@utility press {
+  transition: scale 160ms var(--ease-soft);
+  &:active {
+    scale: 0.965;
+    transition-duration: 60ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      scale: 1;
+    }
+  }
+}
+
+@layer components {
+  /* Loading boxes: light that passes over, instead of blinking. */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgb(255 255 255 / 0.08) 50%,
+      transparent 80%
+    );
+    transform: translateX(-100%);
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+
+  /* The bar at the top: solid by default, clear over a banner (see below). */
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-bottom: 1px solid var(--border);
+    background: var(--background);
+  }
+
+  .site-header {
+    view-transition-name: site-header;
+  }
+  .mobile-nav {
+    view-transition-name: mobile-nav;
+  }
+
+  /* Only shown where the browser can move it; see below. */
+  .read-line {
+    display: none;
+  }
+
+  /* One slide of the banner is the clock for everything inside it. */
+  .hero-slide {
+    view-timeline: --slide inline;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes header-solid {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hero-depth {
+  to {
+    translate: 0 5rem;
+    scale: 1.06;
+    opacity: 0.25;
+  }
+}
+@keyframes hero-swipe {
+  from {
+    transform: translateX(-28%);
+  }
+  to {
+    transform: translateX(28%);
+  }
+}
+@keyframes hero-copy {
+  from {
+    transform: translateX(22%);
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-22%);
+    opacity: 0;
+  }
+}
+@keyframes hero-drift {
+  to {
+    scale: 1.08;
+  }
+}
+@keyframes reveal {
+  from {
+    translate: 0 2.5rem;
+    scale: 0.94;
+    opacity: 0.35;
+  }
+}
+@keyframes shelf-in {
+  from {
+    scale: 0.88;
+    opacity: 0.45;
+  }
+}
+@keyframes shelf-out {
+  to {
+    scale: 0.88;
+    opacity: 0.45;
+  }
+}
+@keyframes cover-land {
+  from {
+    transform: perspective(60rem) translateY(1.75rem) rotateX(14deg) scale(0.94);
+  }
+}
+@keyframes sheen {
+  from {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(330%) skewX(-18deg);
+  }
+}
+@keyframes wall-drift {
+  from {
+    transform: translate(1.5rem, 1.5rem);
+  }
+  to {
+    transform: translate(-1.5rem, -1.5rem);
+  }
+}
+@keyframes read-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes page-in {
+  from {
+    translate: 0 1rem;
+    opacity: 0;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after {
+    animation: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A slow push towards the picture, only on the slide that is showing. */
+  .hero-drift {
+    animation: hero-drift 14s ease-in-out infinite alternate;
+  }
+  [inert] .hero-drift {
+    animation-play-state: paused;
+  }
+
+  .wall-drift {
+    animation: wall-drift 40s ease-in-out infinite alternate;
+  }
+
+  .cover-land {
+    animation: cover-land 620ms var(--ease-soft) backwards;
+  }
+  .cover-land::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.28),
+      transparent
+    );
+    transform: translateX(-130%) skewX(-18deg);
+    animation: sheen 900ms 380ms var(--ease-soft) forwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .site-header::before {
+      animation: header-solid linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 7rem;
+    }
+
+    .read-line {
+      display: block;
+      transform-origin: left;
+      animation: read-line linear both;
+      animation-timeline: scroll(root);
+    }
+
+    .hero-art {
+      animation:
+        hero-depth linear both,
+        hero-swipe linear both;
+      animation-timeline: scroll(root), --slide;
+      animation-range:
+        0 32rem,
+        cover;
+    }
+    .hero-copy {
+      animation: hero-copy linear both;
+      animation-timeline: --slide;
+      animation-range: cover;
+    }
+
+    .reveal,
+    .reveal-items > li {
+      animation: reveal ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+
+    /* Cards grow as they come in from the side and shrink as they leave. */
+    .shelf > li {
+      animation:
+        shelf-in ease-out backwards,
+        shelf-out ease-in forwards;
+      animation-timeline: view(inline), view(inline);
+      animation-range: entry, exit;
+    }
+  }
+}
+
+::view-transition {
+  /* Taps during a transition reach the page. */
+  pointer-events: none;
+}
+::view-transition-old(.page-out) {
+  animation: page-out 130ms ease-in both;
+}
+::view-transition-new(.page-in) {
+  animation: page-in 420ms var(--ease-soft) both;
+}
+/* The bars stay where they are while the page between them changes. */
+::view-transition-group(site-header),
+::view-transition-group(mobile-nav) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header),
+::view-transition-old(mobile-nav) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(mobile-nav) {
+  animation: none;
+}

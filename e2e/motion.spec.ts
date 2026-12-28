@@ -1,0 +1,76 @@
+import { expect, test, type Page } from "@playwright/test";
+import { messages } from "../src/messages/en";
+import { LOGGED_OUT_STATE } from "./support/accounts";
+
+const PHONE_MAX_WIDTH = 767;
+const COMIC = "/titles/lantern-street";
+const PAGES = [
+  "/",
+  "/browse",
+  "/videos",
+  "/albums",
+  "/search?q=lantern",
+  COMIC,
+  "/titles/behind-the-pages",
+  "/titles/harbor-at-first-light",
+] as const;
+
+/** The page itself, not its skeleton, which has no level 1 heading. */
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+}
+
+const runningAnimations = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.playState === "running")
+      .map((animation) => (animation as CSSAnimation).animationName),
+  );
+
+test("no page scrolls sideways", async ({ page }) => {
+  for (const path of PAGES) {
+    await open(page, path);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});
+
+test("nothing moves by itself with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of PAGES) {
+    await open(page, path);
+    expect(await runningAnimations(page), path).toEqual([]);
+  }
+});
+
+test("the bottom bar marks the page that is open", async ({
+  page,
+  viewport,
+}) => {
+  test.skip(viewport!.width > PHONE_MAX_WIDTH);
+  await open(page, "/");
+  const bar = page.getByRole("navigation", { name: messages.a11y.mainNav });
+  for (const label of [
+    messages.nav.albums,
+    messages.nav.browse,
+    messages.nav.home,
+  ]) {
+    const tab = bar.getByRole("link", { name: label, exact: true });
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-current", "page");
+    // The pill has arrived when both have the same middle.
+    await expect(async () => {
+      const middle = (box: { x: number; width: number } | null) =>
+        box!.x + box!.width / 2;
+      const pill = await page.getByTestId("nav-pill").boundingBox();
+      const icon = await tab.locator("svg").boundingBox();
+      expect(Math.abs(middle(pill) - middle(icon))).toBeLessThan(2);
+    }).toPass({ timeout: 5000 });
+  }
+  await open(page, COMIC);
+  await expect(page.getByTestId("nav-pill")).toHaveCSS("opacity", "0");
+});

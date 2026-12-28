@@ -53,7 +53,7 @@ export function FrameCard({
       href={href ?? routes.title(title.slug)}
       data-card
       className={cn(
-        "group block scroll-mx-4 rounded-md outline-offset-4",
+        "group press block scroll-mx-4 rounded-md outline-offset-4",
         className,
       )}
     >
