@@ -20,6 +20,9 @@ const getServerSnapshot = (): string | null => null;
 const NUMBER_CLASS =
   "before:absolute before:-top-2 before:right-2.5 before:-z-10 before:font-heading before:text-7xl before:leading-none before:font-bold before:text-foreground/15 before:lining-nums before:content-[attr(data-number)] hover:before:text-primary/50";
 
+/** "2.5" and "120" are wide, and would reach under the text on a phone. */
+const WIDE_NUMBER_LENGTH = 3;
+
 /** Chapter links for a comic, with the place where reading stopped marked. */
 export function ChapterList({
   account,
@@ -63,6 +66,8 @@ export function ChapterList({
               className={cn(
                 "group press relative isolate flex h-24 flex-col justify-end overflow-hidden rounded-lg border border-border bg-card p-3.5 text-sm font-medium hover:border-primary/60",
                 NUMBER_CLASS,
+                String(number).length >= WIDE_NUMBER_LENGTH &&
+                  "before:top-0 before:text-5xl",
                 current &&
                   "border-primary/70 bg-primary/10 before:text-primary/45",
               )}

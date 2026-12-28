@@ -35,7 +35,7 @@ export default async function SearchPage({
         <div className="mt-5 max-w-xl">
           <SearchForm defaultValue={q} />
         </div>
-        <div className="mt-8">
+        <div className="mt-5">
           {page ? (
             <TitleGrid
               items={page.items}

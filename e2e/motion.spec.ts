@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { messages } from "../src/messages/en";
-import { LOGGED_OUT_STATE } from "./support/accounts";
+import { LOGGED_OUT_STATE, READER_STATE } from "./support/accounts";
 
 const PHONE_MAX_WIDTH = 767;
 const COMIC = "/titles/lantern-street";
@@ -90,6 +90,37 @@ test("cards start in the upper half of a phone screen", async ({
     const box = await page.locator("[data-card]").first().boundingBox();
     expect(box!.y, path).toBeLessThan(viewport!.height / 2);
   }
+});
+
+test("nothing jumps when a page replaces its skeleton", async ({
+  browser,
+  page,
+  viewport,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Without JavaScript the skeleton is never replaced.
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: READER_STATE,
+    viewport,
+  });
+  const waiting = await context.newPage();
+  for (const [path, box, card] of [
+    ["/", ".aspect-\\[2\\/3\\]", '[aria-labelledby="row-new"] [data-card]'],
+    ["/browse", ".aspect-video", "[data-card]"],
+    ["/videos", ".aspect-video", "[data-card]"],
+    ["/albums", ".aspect-video", "[data-card]"],
+    ["/search?q=lantern", ".aspect-video", "[data-card]"],
+  ] as const) {
+    await waiting.goto(path);
+    await open(page, path);
+    const top = async (place: Page, selector: string) =>
+      (await place.locator(selector).first().boundingBox())!.y;
+    const jump =
+      (await top(page, card)) - (await top(waiting, `[role="status"] ${box}`));
+    expect.soft(Math.abs(jump), path).toBeLessThanOrEqual(1);
+  }
+  await context.close();
 });
 
 test("the active filter is scrolled into view", async ({ page }) => {

@@ -8,7 +8,12 @@ const SKELETON_CARDS = 12;
 
 /** As tall as one FilterRow. */
 export function FilterRowSkeleton() {
-  return <Skeleton className="my-1 h-9 rounded-full" />;
+  // Padding as in FilterRow: a margin would merge with the one around it.
+  return (
+    <div className="py-1">
+      <Skeleton className="h-9 rounded-full" />
+    </div>
+  );
 }
 
 /**

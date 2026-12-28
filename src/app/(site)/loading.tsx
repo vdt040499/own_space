@@ -13,7 +13,7 @@ function RowSkeleton({ shape }: { shape: "poster" | "frame" }) {
   const Card = shape === "frame" ? FrameCardSkeleton : PosterCardSkeleton;
   return (
     <div className="mt-10 md:mt-14">
-      <Skeleton className="mx-4 mb-3 h-6 w-40 motion-reduce:animate-none md:mx-8" />
+      <Skeleton className="mx-4 mb-3 h-8 w-40 motion-reduce:animate-none md:mx-8 md:mb-4 md:h-9" />
       <div className={ROW_TRACK_CLASS}>
         {Array.from({ length: SKELETON_CARDS }, (_, i) => (
           <Card key={i} className={`shrink-0 ${ROW_ITEM_WIDTH[shape]}`} />
