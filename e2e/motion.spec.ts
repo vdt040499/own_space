@@ -79,3 +79,22 @@ test("the banner picture moves when motion is allowed", async ({ page }) => {
   await open(page, "/");
   expect(await runningAnimations(page)).toContain("hero-drift");
 });
+
+test("cards start in the upper half of a phone screen", async ({
+  page,
+  viewport,
+}) => {
+  test.skip(viewport!.width > PHONE_MAX_WIDTH);
+  for (const path of ["/browse", "/videos", "/albums"]) {
+    await open(page, path);
+    const box = await page.locator("[data-card]").first().boundingBox();
+    expect(box!.y, path).toBeLessThan(viewport!.height / 2);
+  }
+});
+
+test("the active filter is scrolled into view", async ({ page }) => {
+  await open(page, "/browse?genre=tutorial");
+  const chip = page.getByRole("link", { name: "Tutorial", exact: true });
+  await expect(chip).toHaveAttribute("aria-current", "true");
+  await expect(chip).toBeInViewport({ ratio: 1 });
+});

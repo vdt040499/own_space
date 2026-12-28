@@ -1,4 +1,6 @@
 import { ChipLink } from "@/components/chip-link";
+import { FilterRow } from "@/components/filter-row";
+import { PageIn } from "@/components/page-motion";
 import { TitleGrid } from "@/components/title-grid";
 import { listTitlesInput } from "@/lib/catalog-schemas";
 import { routes } from "@/lib/routes";
@@ -39,68 +41,75 @@ export default async function VideosPage({
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 md:px-8">
-      <h1 className="font-heading text-3xl font-bold">{messages.nav.videos}</h1>
+    <PageIn>
+      <div className="mx-auto max-w-6xl px-4 pt-6 md:px-8 md:pt-8">
+        <h1 className="font-heading text-4xl font-bold">
+          {messages.nav.videos}
+        </h1>
 
-      <div className="mt-6 flex flex-col gap-3">
-        {categories.length > 0 ? (
-          <nav aria-label={messages.watch.category}>
-            <ul className="flex flex-wrap gap-2">
-              <li>
-                <ChipLink href={routes.videos} active={category === undefined}>
-                  {messages.browse.typeAll}
-                </ChipLink>
-              </li>
-              {categories.map((c) => (
-                <li key={c.slug}>
+        <div className="mt-4 grid grid-cols-1 gap-2">
+          {categories.length > 0 ? (
+            <nav aria-label={messages.watch.category}>
+              <FilterRow>
+                <li>
                   <ChipLink
-                    href={routes.videosWith({ category: c.slug })}
-                    active={category === c.slug}
+                    href={routes.videos}
+                    active={category === undefined}
                   >
-                    {c.name}
+                    {messages.browse.typeAll}
                   </ChipLink>
                 </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
-        {tags.length > 0 ? (
-          <nav aria-label={messages.watch.tags}>
-            <ul className="flex flex-wrap gap-2">
-              {tags.map((t) => (
-                <li key={t.slug}>
-                  {/* Choosing the active tag again clears it. */}
-                  <ChipLink
-                    href={routes.videosWith({
-                      category,
-                      tag: tag === t.slug ? undefined : t.slug,
-                    })}
-                    active={tag === t.slug}
-                  >
-                    #{t.name}
-                  </ChipLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
-      </div>
+                {categories.map((c) => (
+                  <li key={c.slug}>
+                    <ChipLink
+                      href={routes.videosWith({ category: c.slug })}
+                      active={category === c.slug}
+                    >
+                      {c.name}
+                    </ChipLink>
+                  </li>
+                ))}
+              </FilterRow>
+            </nav>
+          ) : null}
+          {tags.length > 0 ? (
+            <nav aria-label={messages.watch.tags}>
+              <FilterRow>
+                {tags.map((t) => (
+                  <li key={t.slug}>
+                    {/* Choosing the active tag again clears it. */}
+                    <ChipLink
+                      href={routes.videosWith({
+                        category,
+                        tag: tag === t.slug ? undefined : t.slug,
+                      })}
+                      active={tag === t.slug}
+                    >
+                      #{t.name}
+                    </ChipLink>
+                  </li>
+                ))}
+              </FilterRow>
+            </nav>
+          ) : null}
+        </div>
 
-      <div className="mt-8">
-        <TitleGrid
-          items={page.items}
-          nextHref={
-            page.nextCursor
-              ? routes.videosWith({
-                  category,
-                  tag,
-                  cursor: page.nextCursor,
-                })
-              : null
-          }
-          emptyMessage={messages.watch.empty}
-        />
+        <div className="mt-5">
+          <TitleGrid
+            items={page.items}
+            nextHref={
+              page.nextCursor
+                ? routes.videosWith({
+                    category,
+                    tag,
+                    cursor: page.nextCursor,
+                  })
+                : null
+            }
+            emptyMessage={messages.watch.empty}
+          />
+        </div>
       </div>
-    </div>
+    </PageIn>
   );
 }

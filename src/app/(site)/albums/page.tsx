@@ -1,4 +1,6 @@
 import { ChipLink } from "@/components/chip-link";
+import { FilterRow } from "@/components/filter-row";
+import { PageIn } from "@/components/page-motion";
 import { TitleGrid } from "@/components/title-grid";
 import { listTitlesInput } from "@/lib/catalog-schemas";
 import { routes } from "@/lib/routes";
@@ -28,42 +30,46 @@ export default async function AlbumsPage({
   const page = await listTitles(parsed.success ? parsed.data : filters);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 md:px-8">
-      <h1 className="font-heading text-3xl font-bold">{messages.nav.albums}</h1>
+    <PageIn>
+      <div className="mx-auto max-w-6xl px-4 pt-6 md:px-8 md:pt-8">
+        <h1 className="font-heading text-4xl font-bold">
+          {messages.nav.albums}
+        </h1>
 
-      {genres.length > 0 ? (
-        <nav aria-label={messages.album.genres} className="mt-6">
-          <ul className="flex flex-wrap gap-2">
-            <li>
-              <ChipLink href={routes.albums} active={genre === undefined}>
-                {messages.browse.typeAll}
-              </ChipLink>
-            </li>
-            {genres.map((g) => (
-              <li key={g.slug}>
-                <ChipLink
-                  href={routes.albumsWith({ genre: g.slug })}
-                  active={genre === g.slug}
-                >
-                  {g.name}
+        {genres.length > 0 ? (
+          <nav aria-label={messages.album.genres} className="mt-4">
+            <FilterRow>
+              <li>
+                <ChipLink href={routes.albums} active={genre === undefined}>
+                  {messages.browse.typeAll}
                 </ChipLink>
               </li>
-            ))}
-          </ul>
-        </nav>
-      ) : null}
+              {genres.map((g) => (
+                <li key={g.slug}>
+                  <ChipLink
+                    href={routes.albumsWith({ genre: g.slug })}
+                    active={genre === g.slug}
+                  >
+                    {g.name}
+                  </ChipLink>
+                </li>
+              ))}
+            </FilterRow>
+          </nav>
+        ) : null}
 
-      <div className="mt-8">
-        <TitleGrid
-          items={page.items}
-          nextHref={
-            page.nextCursor
-              ? routes.albumsWith({ genre, cursor: page.nextCursor })
-              : null
-          }
-          emptyMessage={messages.album.empty}
-        />
+        <div className="mt-5">
+          <TitleGrid
+            items={page.items}
+            nextHref={
+              page.nextCursor
+                ? routes.albumsWith({ genre, cursor: page.nextCursor })
+                : null
+            }
+            emptyMessage={messages.album.empty}
+          />
+        </div>
       </div>
-    </div>
+    </PageIn>
   );
 }

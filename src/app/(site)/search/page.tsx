@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/empty-state";
+import { PageIn } from "@/components/page-motion";
 import { SearchForm } from "@/components/search-form";
 import { TitleGrid } from "@/components/title-grid";
 import { SEARCH_MAX_LENGTH, searchInput } from "@/lib/catalog-schemas";
@@ -26,26 +27,28 @@ export default async function SearchPage({
   const page = canSearch ? await searchTitles(parsed.data) : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 md:px-8">
-      <h1 className="font-heading text-3xl font-bold">
-        {messages.search.title}
-      </h1>
-      <div className="mt-6 max-w-xl">
-        <SearchForm defaultValue={q} />
+    <PageIn>
+      <div className="mx-auto max-w-6xl px-4 pt-6 md:px-8 md:pt-8">
+        <h1 className="font-heading text-4xl font-bold">
+          {messages.search.title}
+        </h1>
+        <div className="mt-5 max-w-xl">
+          <SearchForm defaultValue={q} />
+        </div>
+        <div className="mt-8">
+          {page ? (
+            <TitleGrid
+              items={page.items}
+              nextHref={
+                page.nextCursor ? routes.searchWith(q, page.nextCursor) : null
+              }
+              emptyMessage={messages.search.noResults}
+            />
+          ) : (
+            <EmptyState message={messages.search.prompt} />
+          )}
+        </div>
       </div>
-      <div className="mt-8">
-        {page ? (
-          <TitleGrid
-            items={page.items}
-            nextHref={
-              page.nextCursor ? routes.searchWith(q, page.nextCursor) : null
-            }
-            emptyMessage={messages.search.noResults}
-          />
-        ) : (
-          <EmptyState message={messages.search.prompt} />
-        )}
-      </div>
-    </div>
+    </PageIn>
   );
 }
