@@ -55,6 +55,7 @@ export const messages = {
   },
   titleDetail: {
     readFromStart: "Read from the start",
+    chapterPassed: "Before the place where you stopped",
     continueChapter: "Continue chapter",
     chapters: "Chapters",
     noChapters: "No chapters yet.",

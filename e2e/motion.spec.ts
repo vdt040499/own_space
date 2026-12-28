@@ -98,3 +98,41 @@ test("the active filter is scrolled into view", async ({ page }) => {
   await expect(chip).toHaveAttribute("aria-current", "true");
   await expect(chip).toBeInViewport({ ratio: 1 });
 });
+
+test("the chapter where reading stopped is marked", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "os.progress.v1",
+      JSON.stringify({
+        "lantern-street": {
+          titleName: "Lantern Street",
+          type: "COMIC",
+          chapterNumber: 2.5,
+          page: 4,
+          pageCount: 8,
+          updatedAt: Date.now(),
+        },
+      }),
+    ),
+  );
+  await open(page, COMIC);
+  const tiles = page
+    .getByRole("list", { name: messages.titleDetail.chapters })
+    .getByRole("listitem");
+  const tick = page.getByRole("img", {
+    name: messages.titleDetail.chapterPassed,
+  });
+  const current = tiles.nth(2);
+  await expect(current).toContainText(`${messages.card.page} 4`);
+  await expect(current.getByRole("progressbar")).toHaveAttribute("value", "50");
+  await expect(current.getByRole("link")).toHaveAttribute(
+    "href",
+    `${COMIC}/chapters/2.5#page-4`,
+  );
+  // Chapters 1 and 2 come before it; 2.5 itself and later ones have no tick.
+  await expect(tiles.filter({ has: tick })).toHaveCount(2);
+  await expect(tiles.nth(3).getByRole("link")).toHaveAttribute(
+    "href",
+    `${COMIC}/chapters/3`,
+  );
+});
