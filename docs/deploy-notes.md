@@ -111,6 +111,8 @@ done; wait
 
 **Lỗi xuất hiện ngay sau khi cập nhật:** quay về bản trước theo mục 7.12.
 
+**Job `deploy` trên GitHub báo đỏ:** xem bảng kết quả ở mục 7.14.
+
 ## 5. Làm lại trên VPS mới
 
 B2, Bunny và Cloudflare giữ nguyên nếu vẫn dùng tên miền cũ. Chỉ cần:
@@ -120,7 +122,8 @@ B2, Bunny và Cloudflare giữ nguyên nếu vẫn dùng tên miền cũ. Chỉ 
 3. Đổi bản ghi `A` trên Cloudflare sang IP mới.
 4. Làm deploy.md mục 5, rồi khôi phục database từ bản backup mới nhất (mục 7). Tài khoản nằm trong database nên không phải tạo lại.
 5. Đặt lại lịch backup trong `crontab`, vì lịch này không nằm trong repo.
-6. Kiểm tra web mới xong rồi mới huỷ VPS cũ.
+6. Làm lại deploy tự động (mục 7.14, bước 2 đến 5 và bước 7), vì IP, `authorized_keys` và host key đều đã đổi. Đặt `AUTO_DEPLOY` thành `off` cho đến khi VPS mới chạy được.
+7. Kiểm tra web mới xong rồi mới huỷ VPS cũ.
 
 Nếu đổi **tên miền**, phải sửa thêm: `DOMAIN`, `APP_ORIGIN`, `NEXT_PUBLIC_CDN_URL` trong `.env` rồi **build lại**, CORS của B2, Allowed domains và Webhook URL của Bunny, và rule `img` trên Cloudflare.
 
@@ -521,6 +524,8 @@ Các mã hay gặp: `200` được, `307` hoặc `308` chuyển trang, `401` ch�
 
 ### 7.11. Sao lưu, rồi cập nhật web lên bản mới
 
+Từ 2026-12-28 web tự cập nhật (mục 7.14). Mục này dùng khi đã tắt deploy tự động, hoặc muốn tự chạy và xem từng bước.
+
 Làm sau khi code mới đã nằm trong `main` trên GitHub và CI đạt.
 
 **[Mac]** Quên IP của VPS thì xem lại lệnh SSH đã gõ, hoặc xem trang của server trên Vultr:
@@ -545,7 +550,7 @@ df -h /
 | `grep '^APP_IMAGE_TAG=' .env` | In ra mã của bản đang chạy. **Ghi lại mã này**, cần nó để quay về bản cũ |
 | `deploy/backup.sh` | Dòng cuối có `"event":"backup.done"` |
 | `deploy/restore-check.sh` | Dòng cuối là `Restore check passed`, không có `DIFFERENT`. Chạy ngay sau khi sao lưu |
-| `df -h /` | Cột `Avail` còn ít nhất vài GB, vì mỗi lần build giữ lại một image |
+| `df -h /` | Cột `Avail` còn ít nhất vài GB, vì build cần chỗ trống. Script giữ 3 image mới nhất và xoá image cũ hơn |
 
 **[VPS]** Cập nhật:
 
@@ -574,7 +579,7 @@ docker compose -f docker-compose.prod.yml up -d app
 
 | Phần | Nghĩa |
 |---|---|
-| `docker image ls own-space-app` | Liệt kê các bản đã build. Cột `TAG` là mã của từng bản |
+| `docker image ls own-space-app` | Liệt kê các bản còn giữ (3 bản mới nhất). Cột `TAG` là mã của từng bản |
 | `sed -i 's/A/B/' file` | Thay A bằng B ngay trong file |
 | `up -d app` | Chạy lại app bằng bản ghi trong `.env` |
 
@@ -605,3 +610,103 @@ dc start app
 | `ALTER DATABASE ... RENAME` | Đổi tên hai database cho nhau. Dữ liệu cũ vẫn còn, tên là `before_restore` |
 
 Không khôi phục đè lên database đang dùng: các bảng mới còn sót lại sẽ làm lần cập nhật sau bị lỗi.
+
+### 7.14. Deploy tự động từ GitHub
+
+Đã bật ngày 2026-12-28. Từ đó, **push hay merge vào `main` là web thật tự cập nhật**, từ máy nào cũng vậy. Bản tiếng Anh ở deploy.md mục 8.
+
+```text
+push vào main → check, db, docker đều xanh → job deploy gửi mã commit qua SSH
+→ VPS chạy deploy/remote-update.sh → deploy/update.sh cập nhật web
+```
+
+**Bước 1. [VPS]** Đưa script mới lên bằng tay một lần, sau khi đã merge vào `main`:
+
+```bash
+cd /srv/own-space
+deploy/update.sh
+deploy/remote-update.sh
+```
+
+Lệnh cuối phải ra `REFUSED: send one full commit hash`, vì chưa nhận được mã commit nào.
+
+**Bước 2. [Windows]** Tạo key chỉ dùng cho GitHub, rồi in phần public:
+
+```bat
+ssh-keygen -t ed25519 -N "" -C github-deploy -f C:\Users\<user>\.ssh\github-deploy
+type C:\Users\<user>\.ssh\github-deploy.pub
+```
+
+| Tham số | Nghĩa |
+|---|---|
+| `-N ""` | Không đặt mật khẩu cho key, vì GitHub không tự gõ được |
+| `-C github-deploy` | Ghi chú ở cuối key, để sau này biết key này của ai |
+
+Fingerprint và hình vẽ hiện ra lúc tạo key không cần dùng. Cái cần copy là dòng `ssh-ed25519 AAAA... github-deploy` của lệnh `type`.
+
+**Bước 3. [VPS]** Thêm key kèm phần giới hạn. Giữ cửa sổ này mở cho đến khi thử xong ở bước 4:
+
+```bash
+cp /root/.ssh/authorized_keys /root/.ssh/authorized_keys.bak
+printf '\n%s\n' 'restrict,command="/srv/own-space/deploy/remote-update.sh" <nội dung file .pub>' >> /root/.ssh/authorized_keys
+tail -n 1 /root/.ssh/authorized_keys
+```
+
+| Phần | Nghĩa |
+|---|---|
+| `command="..."` | Key này chỉ chạy được đúng script đó, dù bên gọi gửi lệnh gì. **Thiếu phần này thì key mở được toàn bộ VPS** |
+| `restrict` | Tắt thêm terminal và chuyển tiếp cổng |
+| `>>` | Ghi thêm. Dùng `>` sẽ xoá các key đang có |
+
+**Bước 4. [Windows]** Thử key. Cả hai lệnh phải ra `REFUSED: send one full commit hash`:
+
+```bat
+ssh -i C:\Users\<user>\.ssh\github-deploy -o IdentitiesOnly=yes root@<VPS IP>
+ssh -i C:\Users\<user>\.ssh\github-deploy -o IdentitiesOnly=yes root@<VPS IP> id
+```
+
+Dòng `PTY allocation request failed` là bình thường. Nếu mở được shell hoặc in ra `uid=0(root)` thì key chưa bị khoá: xem lại bước 3.
+
+**Bước 5. [GitHub]** Settings, Environments, tạo environment `production`. Ở **Deployment branches and tags** chọn **Selected branches and tags** và thêm `main`. Rồi thêm 3 mục vào **Environment secrets** (không phải variables, vì variables không được che trong log):
+
+| Secret | Giá trị |
+|---|---|
+| `DEPLOY_HOST` | IP của VPS |
+| `DEPLOY_KNOWN_HOSTS` | Dòng in ra khi chạy trên VPS: `echo "<VPS IP> $(cut -d ' ' -f 1,2 /etc/ssh/ssh_host_ed25519_key.pub)"` |
+| `DEPLOY_SSH_KEY` | Cả file key bí mật. Copy trên Windows: `clip < C:\Users\<user>\.ssh\github-deploy` |
+
+**Bước 6. [GitHub]** Settings, Secrets and variables, Actions, Variables: thêm **repository variable** `AUTO_DEPLOY` có giá trị `on`. Đặt trong environment thì job `deploy` không thấy.
+
+**Bước 7. [GitHub]** Actions, mở lần chạy CI mới nhất của `main`, **Re-run all jobs**, rồi xem dòng cuối của job `deploy`. Lần đầu ra `OK: 7794a31 unchanged`: kết nối đúng, và VPS đã có sẵn commit đó.
+
+**Bước 8. [Windows]** Khi đã chạy được thì xoá key khỏi máy, vì GitHub đã giữ. Không xoá nhầm key `ownspace`:
+
+```bat
+del C:\Users\<user>\.ssh\github-deploy C:\Users\<user>\.ssh\github-deploy.pub
+echo. | clip
+```
+
+**Đọc kết quả của job `deploy`:**
+
+| Dòng cuối | Nghĩa |
+|---|---|
+| `OK: ... deployed` | Web đang chạy bản mới |
+| `OK: ... unchanged` | Chỉ đổi tài liệu, CI hoặc script trong `deploy/`, hoặc web đã chạy bản này. Web không khởi động lại |
+| `OK: ... skipped` | VPS đã có commit mới hơn |
+| `FAILED: ...` | Cập nhật lỗi. Đọc log trên VPS, xem ngay bên dưới |
+| `Permission denied (publickey)`, `error in libcrypto` | `DEPLOY_SSH_KEY` sai hoặc bị thiếu dòng |
+| `Host key verification failed` | `DEPLOY_KNOWN_HOSTS` sai, hoặc VPS đã được cài lại |
+| Job hiện **Skipped** | `AUTO_DEPLOY` không phải `on`, không phải nhánh `main`, hoặc một job CI bị lỗi |
+
+**[VPS]** Log đầy đủ chỉ nằm trên VPS, vì log trên GitHub ai cũng đọc được:
+
+```bash
+ls -t /var/log/own-space/*.log | head -1 | xargs cat
+```
+
+**Khi dùng cần nhớ:**
+
+- Đừng merge lúc đang xử lý chương truyện: app khởi động lại, chương đó thành `FAILED` và phải bấm **Retry**.
+- Quay về bản cũ (mục 7.12) xong thì revert cả commit lỗi trên `main`, nếu không lần push sau sẽ đưa nó lên lại.
+- Tạm dừng: đổi `AUTO_DEPLOY` thành `off`. Cập nhật bằng tay (mục 7.11) vẫn dùng được.
+- Key bị lộ: xoá dòng `github-deploy` trong `authorized_keys` trên VPS, rồi làm lại từ bước 2.
