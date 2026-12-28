@@ -1,3 +1,4 @@
+import { smoothSkin } from "./photo-beauty";
 import { isPlainTone, TONE_MAX, type Tone } from "./photo-edit";
 
 /**
@@ -21,10 +22,14 @@ const [RED, GREEN, BLUE] = [0.2126, 0.7152, 0.0722];
 /** What each slider does at its end. */
 const CONTRAST_STRENGTH = 0.8;
 const WARMTH_STRENGTH = 0.18;
+/** Rosy takes out green, and adds a little red. */
+const ROSY_GREEN = 0.12;
+const ROSY_RED = 0.04;
+const GLOW_STRENGTH = 0.55;
 const CLARITY_STRENGTH = 0.8;
 const SHARPNESS_STRENGTH = 1.6;
-/** Clarity compares each pixel with this part of the picture around it. */
-const CLARITY_RADIUS = 0.02;
+/** Clarity and glow look at this part of the picture around each pixel. */
+const AROUND_RADIUS = 0.02;
 
 /** The new value of every level, before detail and saturation. */
 function curve({ brightness, contrast }: Tone, gain: number): Float32Array {
@@ -84,20 +89,31 @@ function blur(
   return out;
 }
 
-/** What to add to each pixel so that details stand out more. */
-function detail(
+/** What the pixels around each one do to it. Empty when no slider needs it. */
+type Surroundings = {
+  /** Added to all three colours, so that details stand out more. */
+  add: Float32Array | null;
+  /** From 0 to 1: how far each colour goes towards white. */
+  lift: Float32Array | null;
+};
+
+function surroundings(
   { data, width, height, channels }: Pixels,
-  { clarity, sharpness }: Tone,
+  { clarity, sharpness, glow }: Tone,
   { edge, scale }: ToneSize,
-): Float32Array | null {
-  if (clarity === 0 && sharpness === 0) return null;
+): Surroundings {
+  if (clarity === 0 && sharpness === 0 && glow === 0) {
+    return { add: null, lift: null };
+  }
   const light = new Float32Array(width * height);
   for (let i = 0, at = 0; i < light.length; i++, at += channels) {
     light[i] = RED * data[at]! + GREEN * data[at + 1]! + BLUE * data[at + 2]!;
   }
-  const add = new Float32Array(light.length);
-  if (clarity > 0) {
-    const radius = Math.max(1, Math.round(edge * CLARITY_RADIUS));
+  const add =
+    clarity > 0 || sharpness > 0 ? new Float32Array(light.length) : null;
+  const lift = glow > 0 ? new Float32Array(light.length) : null;
+  if (clarity > 0 || lift) {
+    const radius = Math.max(1, Math.round(edge * AROUND_RADIUS));
     // Twice, or square edges would show around bright spots.
     const around = blur(
       blur(light, width, height, radius),
@@ -105,21 +121,30 @@ function detail(
       height,
       radius,
     );
-    const strength = (clarity / TONE_MAX) * CLARITY_STRENGTH;
-    for (let i = 0; i < add.length; i++) {
-      // Less in the darkest and brightest parts, which would lose detail.
-      const middle = 1 - ((2 * light[i]!) / WHITE - 1) ** 2;
-      add[i] = strength * middle * (light[i]! - around[i]!);
+    if (add && clarity > 0) {
+      const strength = (clarity / TONE_MAX) * CLARITY_STRENGTH;
+      for (let i = 0; i < add.length; i++) {
+        // Less in the darkest and brightest parts, which would lose detail.
+        const middle = 1 - ((2 * light[i]!) / WHITE - 1) ** 2;
+        add[i] = strength * middle * (light[i]! - around[i]!);
+      }
+    }
+    if (lift) {
+      const strength = (glow / TONE_MAX) * GLOW_STRENGTH;
+      // Squared: bright places shine, dark ones stay dark.
+      for (let i = 0; i < lift.length; i++) {
+        lift[i] = strength * (around[i]! / WHITE) ** 2;
+      }
     }
   }
-  if (sharpness > 0) {
+  if (add && sharpness > 0) {
     const around = blur(light, width, height, 1);
     const strength = (sharpness / TONE_MAX) * SHARPNESS_STRENGTH * scale;
     for (let i = 0; i < add.length; i++) {
       add[i]! += strength * (light[i]! - around[i]!);
     }
   }
-  return add;
+  return { add, lift };
 }
 
 export type ToneSize = {
@@ -132,24 +157,38 @@ export type ToneSize = {
 /** Changes the colours of `picture` in place. Transparency stays as it is. */
 export function applyTone(picture: Pixels, tone: Tone, size: ToneSize): void {
   if (isPlainTone(tone)) return;
-  const { data, channels } = picture;
+  const { channels } = picture;
+  // The same memory, but it rounds and keeps to 0 to 255 by itself.
+  const { buffer, byteOffset, length } = picture.data;
+  const data = new Uint8ClampedArray(buffer, byteOffset, length);
+  // First, so clarity and sharpness do not bring out what this takes away.
+  if (tone.smoothness > 0) {
+    smoothSkin(
+      { ...picture, data },
+      tone.smoothness / TONE_MAX,
+      size.edge,
+      blur,
+    );
+  }
   const warmth = (tone.warmth / TONE_MAX) * WARMTH_STRENGTH;
-  const reds = curve(tone, 1 + warmth);
-  const greens = curve(tone, 1);
+  const rosy = tone.rosy / TONE_MAX;
+  const reds = curve(tone, 1 + warmth + rosy * ROSY_RED);
+  const greens = curve(tone, 1 - rosy * ROSY_GREEN);
   const blues = curve(tone, 1 - warmth);
   const saturation = 1 + tone.saturation / TONE_MAX;
-  const add = detail(picture, tone, size);
-  const store = (at: number, value: number) => {
-    data[at] = value <= 0 ? 0 : value >= WHITE ? WHITE : Math.round(value);
-  };
+  const { add, lift } = surroundings(picture, tone, size);
   for (let at = 0, i = 0; at < data.length; at += channels, i++) {
     const more = add ? add[i]! : 0;
-    const red = reds[data[at]!]! + more;
-    const green = greens[data[at + 1]!]! + more;
-    const blue = blues[data[at + 2]!]! + more;
+    const up = lift ? lift[i]! : 0;
+    let red = reds[data[at]!]! + more;
+    let green = greens[data[at + 1]!]! + more;
+    let blue = blues[data[at + 2]!]! + more;
+    red += (WHITE - red) * up;
+    green += (WHITE - green) * up;
+    blue += (WHITE - blue) * up;
     const grey = RED * red + GREEN * green + BLUE * blue;
-    store(at, grey + (red - grey) * saturation);
-    store(at + 1, grey + (green - grey) * saturation);
-    store(at + 2, grey + (blue - grey) * saturation);
+    data[at] = grey + (red - grey) * saturation;
+    data[at + 1] = grey + (green - grey) * saturation;
+    data[at + 2] = grey + (blue - grey) * saturation;
   }
 }

@@ -31,6 +31,10 @@ const toneSchema = z.object({
   warmth: signed,
   clarity: positive,
   sharpness: positive,
+  // Added later: an edit saved before them has none.
+  rosy: signed.default(0),
+  smoothness: positive.default(0),
+  glow: positive.default(0),
 });
 export type Tone = z.output<typeof toneSchema>;
 export type ToneName = keyof Tone;
@@ -62,6 +66,9 @@ const PLAIN: Tone = {
   warmth: 0,
   clarity: 0,
   sharpness: 0,
+  rosy: 0,
+  smoothness: 0,
+  glow: 0,
 };
 
 export const NO_EDIT: PhotoEdit = {
@@ -74,10 +81,13 @@ export const NO_EDIT: PhotoEdit = {
 
 /** The sliders in the order they are shown, and how far left they go. */
 export const TONE_SLIDERS: readonly { name: ToneName; min: number }[] = [
+  { name: "smoothness", min: 0 },
+  { name: "glow", min: 0 },
   { name: "brightness", min: -TONE_MAX },
   { name: "contrast", min: -TONE_MAX },
   { name: "saturation", min: -TONE_MAX },
   { name: "warmth", min: -TONE_MAX },
+  { name: "rosy", min: -TONE_MAX },
   { name: "clarity", min: 0 },
   { name: "sharpness", min: 0 },
 ];
@@ -85,6 +95,63 @@ export const TONE_SLIDERS: readonly { name: ToneName; min: number }[] = [
 /** A filter is nothing but values for the sliders. */
 export const FILTERS = {
   none: PLAIN,
+  // For people: smoother skin, more light.
+  natural: {
+    ...PLAIN,
+    smoothness: 45,
+    glow: 8,
+    brightness: 16,
+    contrast: 8,
+    saturation: 5,
+    rosy: 5,
+  },
+  smooth: {
+    ...PLAIN,
+    smoothness: 90,
+    glow: 8,
+    brightness: 20,
+    contrast: 10,
+    saturation: 5,
+  },
+  milky: {
+    ...PLAIN,
+    smoothness: 70,
+    glow: 18,
+    brightness: 48,
+    contrast: 14,
+    saturation: -2,
+    warmth: -8,
+    rosy: 12,
+  },
+  rosy: {
+    ...PLAIN,
+    smoothness: 65,
+    glow: 12,
+    brightness: 32,
+    contrast: 10,
+    saturation: 8,
+    rosy: 40,
+  },
+  peach: {
+    ...PLAIN,
+    smoothness: 65,
+    glow: 12,
+    brightness: 28,
+    contrast: 10,
+    saturation: 10,
+    warmth: 22,
+    rosy: 18,
+  },
+  dreamy: {
+    ...PLAIN,
+    smoothness: 60,
+    glow: 50,
+    brightness: 10,
+    contrast: 22,
+    saturation: 18,
+    rosy: 10,
+  },
+  // For everything.
   clear: { ...PLAIN, contrast: 12, saturation: 6, clarity: 55, sharpness: 45 },
   vivid: { ...PLAIN, contrast: 18, saturation: 40, clarity: 20 },
   warm: { ...PLAIN, brightness: 6, saturation: 10, warmth: 45 },
@@ -101,12 +168,42 @@ export const FILTERS = {
 export type FilterName = keyof typeof FILTERS;
 export const FILTER_NAMES = Object.keys(FILTERS) as FilterName[];
 
+/** The filters in the order they are shown. */
+export const FILTER_GROUPS = {
+  beauty: ["none", "natural", "smooth", "milky", "rosy", "peach", "dreamy"],
+  colour: ["clear", "vivid", "warm", "cool", "soft", "mono"],
+} as const satisfies Record<string, readonly FilterName[]>;
+
+/** The least and the full strength of a filter, in percent. */
+export const FILTER_STRENGTH = { min: 10, max: 100 } as const;
+export type ChosenFilter = { name: FilterName; strength: number };
+
+/** The slider values of a filter at this strength. */
+export function filterTone({ name, strength }: ChosenFilter): Tone {
+  if (strength === FILTER_STRENGTH.max) return FILTERS[name];
+  const tone: Tone = { ...FILTERS[name] };
+  for (const { name: slider } of TONE_SLIDERS) {
+    // "+ 0" because a rounded -0 is not the same as 0.
+    tone[slider] =
+      Math.round((tone[slider] * strength) / FILTER_STRENGTH.max) + 0;
+  }
+  return tone;
+}
+
 const sameTone = (a: Tone, b: Tone) =>
   TONE_SLIDERS.every(({ name }) => a[name] === b[name]);
 
-/** The filter whose values the sliders have now, if any. */
-export const filterOf = (tone: Tone): FilterName | null =>
-  FILTER_NAMES.find((name) => sameTone(FILTERS[name], tone)) ?? null;
+/** The filter and strength that give these slider values, if any. */
+export function filterOf(tone: Tone): ChosenFilter | null {
+  const { min, max } = FILTER_STRENGTH;
+  for (let strength: number = max; strength >= min; strength--) {
+    const name = FILTER_NAMES.find((name) =>
+      sameTone(filterTone({ name, strength }), tone),
+    );
+    if (name) return { name, strength };
+  }
+  return null;
+}
 
 export const isPlainTone = (tone: Tone): boolean => sameTone(tone, PLAIN);
 

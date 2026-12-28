@@ -18,9 +18,11 @@ import { ERROR_CLASS } from "@/components/form-styles";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
 import {
-  FILTER_NAMES,
+  FILTER_GROUPS,
+  FILTER_STRENGTH,
   filterOf,
   FILTERS,
+  filterTone,
   fitCrop,
   isSameEdit,
   isUnedited,
@@ -30,17 +32,23 @@ import {
   TONE_MAX,
   TONE_SLIDERS,
   turn,
+  type ChosenFilter,
+  type FilterName,
   type PhotoEdit,
 } from "@/lib/photo-edit";
 import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
 import { CropFrame } from "./crop-frame";
-import { PhotoPreview, turnedSize } from "./photo-preview";
+import { PhotoPreview, PhotoThumb, turnedSize } from "./photo-preview";
 
 const text = messages.admin.photos.editor;
 
 const TOOLS = ["crop", "filters", "adjust"] as const;
 type Tool = (typeof TOOLS)[number];
+
+const GROUP_NAMES = Object.keys(
+  FILTER_GROUPS,
+) as (keyof typeof FILTER_GROUPS)[];
 
 /** Width divided by height. The original's own shape depends on the photo. */
 const SHAPES = {
@@ -142,6 +150,46 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
+/** Filters side by side, each on this photo. Swipe on a phone. */
+function FilterStrip({
+  label,
+  names,
+  chosen,
+  onChoose,
+  image,
+  edit,
+}: {
+  label: string;
+  names: readonly FilterName[];
+  chosen: FilterName | null;
+  onChoose: (name: FilterName) => void;
+  image: HTMLImageElement;
+  /** The colours do not matter: each filter brings its own. */
+  edit: PhotoEdit;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex min-w-0 flex-col">
+      <span className="text-sm text-muted-foreground" aria-hidden="true">
+        {label}
+      </span>
+      <div className="-mx-4 flex gap-1 overflow-x-auto overscroll-x-contain px-4 py-1 md:mx-0 md:flex-wrap md:px-0">
+        {names.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={chosen === name}
+            onClick={() => onChoose(name)}
+            className="flex w-18 shrink-0 flex-col items-center gap-1 rounded-lg border-2 border-transparent p-1 text-xs text-muted-foreground -outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:text-foreground"
+          >
+            <PhotoThumb image={image} {...edit} tone={FILTERS[name]} />
+            <span className="whitespace-nowrap">{text.filterNames[name]}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Edits one photo over the whole screen. Nothing is saved until "Save", and
  * then only the settings are sent: the server makes the new files.
@@ -169,6 +217,8 @@ export function PhotoEditor({
   const [edit, setEdit] = useState(first);
   const [tool, setTool] = useState<Tool>("crop");
   const [shape, setShape] = useState<Shape>("free");
+  /** Kept apart from the sliders: weak filters may give the same values. */
+  const [filter, setFilter] = useState(() => filterOf(first.tone));
   const [before, setBefore] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -207,6 +257,11 @@ export function PhotoEditor({
     setShape(TURNED_SHAPE[shape]);
   }
 
+  function applyFilter(next: ChosenFilter) {
+    setFilter(next);
+    setEdit((now) => ({ ...now, tone: filterTone(next) }));
+  }
+
   function chooseShape(name: Shape) {
     setShape(name);
     const wanted = fractions(name);
@@ -230,9 +285,9 @@ export function PhotoEditor({
         cancel();
       }}
       onClose={onClosed}
-      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain bg-background text-foreground"
+      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-background text-foreground"
     >
-      <div className="flex min-h-full flex-col">
+      <div className="flex h-full flex-col">
         <div className="flex items-center gap-2 border-b border-border p-2 md:px-4">
           <Button
             type="button"
@@ -261,8 +316,9 @@ export function PhotoEditor({
           </p>
         ) : null}
 
-        <div className="flex flex-1 flex-col md:flex-row">
-          <div className="flex min-h-[40dvh] min-w-0 flex-1 items-center justify-center bg-black p-6">
+        {/* The photo stays in sight; only the tools below it scroll. */}
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+          <div className="flex min-h-[40dvh] min-w-0 shrink-0 items-center justify-center bg-black p-6 md:flex-1">
             {image ? (
               <div className="relative">
                 <PhotoPreview
@@ -296,7 +352,7 @@ export function PhotoEditor({
 
           <fieldset
             disabled={!image || saving}
-            className="flex flex-col gap-3 p-4 md:w-96 md:border-l md:border-border"
+            className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4 md:w-96 md:flex-none md:border-l md:border-border"
           >
             <div
               role="group"
@@ -356,20 +412,37 @@ export function PhotoEditor({
               </>
             ) : null}
 
-            {tool === "filters" ? (
-              <Row label={text.filters}>
-                {FILTER_NAMES.map((name) => (
-                  <Choice
-                    key={name}
-                    pressed={filterOf(edit.tone) === name}
-                    onClick={() =>
-                      setEdit((now) => ({ ...now, tone: FILTERS[name] }))
+            {tool === "filters" && image ? (
+              <>
+                {GROUP_NAMES.map((group) => (
+                  <FilterStrip
+                    key={group}
+                    label={text.filterGroups[group]}
+                    names={FILTER_GROUPS[group]}
+                    chosen={filter?.name ?? null}
+                    onChoose={(name) =>
+                      applyFilter({ name, strength: FILTER_STRENGTH.max })
                     }
-                  >
-                    {text.filterNames[name]}
-                  </Choice>
+                    image={image}
+                    edit={shown}
+                  />
                 ))}
-              </Row>
+                {filter && filter.name !== "none" ? (
+                  <Slider
+                    label={text.strength}
+                    unit="%"
+                    {...FILTER_STRENGTH}
+                    step={1}
+                    value={filter.strength}
+                    onChange={(event) =>
+                      applyFilter({
+                        name: filter.name,
+                        strength: Number(event.target.value),
+                      })
+                    }
+                  />
+                ) : null}
+              </>
             ) : null}
 
             {tool === "adjust" ? (
@@ -384,6 +457,7 @@ export function PhotoEditor({
                     value={edit.tone[name]}
                     onChange={(event) => {
                       const next = Number(event.target.value);
+                      setFilter(null);
                       setEdit((now) => ({
                         ...now,
                         tone: { ...now.tone, [name]: next },
@@ -408,6 +482,7 @@ export function PhotoEditor({
                 onClick={() => {
                   setEdit(NO_EDIT);
                   setShape("free");
+                  setFilter(filterOf(NO_EDIT.tone));
                   setBefore(false);
                 }}
               >

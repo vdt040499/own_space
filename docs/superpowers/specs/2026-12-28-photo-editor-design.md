@@ -59,7 +59,15 @@ and forgets the edit.
 **Straightening** keeps the picture's shape: it cuts the largest upright
 rectangle of the same shape from the turned picture, so no empty corners show.
 
-**Filters** only set the six sliders. The filter that matches them is marked.
+**Filters** only set the sliders, so any of them can be changed afterwards. Each
+filter is shown on the photo itself, and its strength goes from 10 to 100%.
+
+**Beauty filters** (asked for by the owner on 2026-12-28, "like beauty apps") add
+three sliders: smooth skin, glow and rosy. Smoothing is a guided filter in
+`src/lib/photo-beauty.ts`: small differences in skin-coloured places go, eyes, hair
+and outlines stay. It finds skin by colour, so warm wood or sand is smoothed a
+little too, and a black-and-white photo is not. Changing the shape of a face or
+the size of eyes is left out on purpose.
 
 ## 5. Data
 

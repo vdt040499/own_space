@@ -94,4 +94,78 @@ describe("applyTone", () => {
     expect(pixels.data.every(Number.isFinite)).toBe(true);
     expect(pixels.data[1]).toBeGreaterThan(90);
   });
+
+  it("turns rosy, or away from it", () => {
+    const rosy = first(picture([120, 120, 120]), { rosy: 60 });
+    expect(rosy[0]).toBeGreaterThan(rosy[1]!);
+    expect(rosy[2]).toBeGreaterThan(rosy[1]!);
+    const green = first(picture([120, 120, 120]), { rosy: -60 });
+    expect(green[1]).toBeGreaterThan(green[0]!);
+  });
+
+  it("lets bright places glow and leaves black alone", () => {
+    expect(first(picture([0, 0, 0]), { glow: 100 })).toEqual([0, 0, 0]);
+    const [bright] = first(picture([180, 180, 180]), { glow: 100 });
+    const [dark] = first(picture([40, 40, 40]), { glow: 100 });
+    expect(bright! - 180).toBeGreaterThan(10);
+    expect(dark! - 40).toBeLessThan(5);
+  });
+});
+
+describe("smoothing skin", () => {
+  const SKINS = {
+    light: [230, 190, 170],
+    middle: [195, 145, 115],
+    dark: [115, 75, 55],
+  } as const;
+  /** Every second column is a little brighter, like pores. */
+  const pores = (colour: readonly number[], by = 8) =>
+    picture(
+      (x) => colour.map((value) => value + (x % 2 === 0 ? by : -by)),
+      60,
+      60,
+    );
+  /** How far neighbours in the middle of the picture are apart. */
+  const texture = ({ data, width, channels }: Pixels) => {
+    const at = (30 * width + 30) * channels;
+    return Math.abs(data[at]! - data[at + channels]!);
+  };
+  const smooth = (pixels: Pixels) => {
+    applyTone(
+      pixels,
+      { ...NO_EDIT.tone, smoothness: 100 },
+      { edge: 200, scale: 1 },
+    );
+    return pixels;
+  };
+
+  it.each(Object.entries(SKINS))("takes texture off %s skin", (_, colour) => {
+    expect(texture(smooth(pores(colour)))).toBeLessThan(9);
+  });
+
+  it("leaves grass, sky and grey as they are", () => {
+    for (const colour of [
+      [70, 140, 60],
+      [90, 150, 220],
+      [130, 130, 130],
+    ]) {
+      expect(texture(smooth(pores(colour)))).toBe(16);
+    }
+  });
+
+  it("keeps the edge between skin and hair", () => {
+    const [skin, hair] = [
+      [215, 170, 145],
+      [40, 28, 24],
+    ];
+    const { data } = smooth(picture((x) => (x < 30 ? skin : hair), 60, 60));
+    const row = 30 * 60 * 3;
+    expect(data[row + 29 * 3]).toBeGreaterThan(195);
+    expect(data[row + 30 * 3]).toBeLessThan(65);
+  });
+
+  it("does not change the colour of even skin", () => {
+    const { data } = smooth(picture(SKINS.middle, 60, 60));
+    expect([...data.slice(0, 3)]).toEqual([...SKINS.middle]);
+  });
 });

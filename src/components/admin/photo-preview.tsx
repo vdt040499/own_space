@@ -7,6 +7,8 @@ import { messages } from "@/messages/en";
 
 /** Long edge of the preview. Small enough to follow a slider on a phone. */
 const PREVIEW_EDGE = 1024;
+/** Long edge of the little pictures that show what a filter does. */
+const THUMB_EDGE = 128;
 const QUARTER_TURN = Math.PI / 2;
 
 /** Width and height of the picture once its quarter turns are done. */
@@ -25,6 +27,7 @@ function draw(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   { mirrored, turns, angle, crop, tone }: PhotoEdit,
+  longest: number,
 ): void {
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return;
@@ -32,7 +35,7 @@ function draw(
   const kept = straightenScale(turnedWidth / turnedHeight, angle);
   const [width, height] = [turnedWidth * kept, turnedHeight * kept];
   const part = [width * crop.width, height * crop.height] as const;
-  const scale = Math.min(1, PREVIEW_EDGE / Math.max(...part));
+  const scale = Math.min(1, longest / Math.max(...part));
   canvas.width = Math.max(1, Math.round(part[0] * scale));
   canvas.height = Math.max(1, Math.round(part[1] * scale));
 
@@ -59,31 +62,49 @@ function draw(
   context.putImageData(pixels, 0, 0);
 }
 
-/** The edited photo on a canvas, never larger than the room it has. */
-export function PhotoPreview({
+type Props = {
+  /** Loaded, and from this site, or the canvas could not be read. */
+  image: HTMLImageElement;
+} & PhotoEdit;
+
+function EditCanvas({
   image,
   mirrored,
   turns,
   angle,
   crop,
   tone,
-}: {
-  /** Loaded, and from this site, or the canvas could not be read. */
-  image: HTMLImageElement;
-} & PhotoEdit) {
+  longest,
+  ...props
+}: Props & { longest: number } & React.ComponentProps<"canvas">) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!canvas.current) return;
     // One by one, so dragging the crop frame does not draw the same again.
-    draw(canvas.current, image, { mirrored, turns, angle, crop, tone });
-  }, [image, mirrored, turns, angle, crop, tone]);
-  return (
-    <canvas
-      ref={canvas}
-      role="img"
-      aria-label={messages.admin.photos.editor.preview}
-      data-testid="photo-preview"
-      className="block h-auto max-h-[max(40dvh,calc(100dvh-29rem))] w-auto max-w-full md:max-h-[calc(100dvh-8rem)]"
-    />
-  );
+    const edit = { mirrored, turns, angle, crop, tone };
+    draw(canvas.current, image, edit, longest);
+  }, [image, mirrored, turns, angle, crop, tone, longest]);
+  return <canvas ref={canvas} {...props} />;
 }
+
+/** The edited photo on a canvas, never larger than the room it has. */
+export const PhotoPreview = (props: Props) => (
+  <EditCanvas
+    {...props}
+    longest={PREVIEW_EDGE}
+    role="img"
+    aria-label={messages.admin.photos.editor.preview}
+    data-testid="photo-preview"
+    className="block h-auto max-h-[max(40dvh,calc(100dvh-29rem))] w-auto max-w-full md:max-h-[calc(100dvh-8rem)]"
+  />
+);
+
+/** The photo in small, for a button that has a name of its own. */
+export const PhotoThumb = (props: Props) => (
+  <EditCanvas
+    {...props}
+    longest={THUMB_EDGE}
+    aria-hidden="true"
+    className="size-14 rounded-md bg-black object-cover"
+  />
+);

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  FILTER_GROUPS,
+  FILTER_NAMES,
   filterOf,
   FILTERS,
+  filterTone,
   fitCrop,
   isUnedited,
   MIN_CROP,
@@ -45,6 +48,12 @@ describe("photoEditSchema", () => {
     expect(photoEditSchema.safeParse({ ...edit, ...wrong }).success).toBe(
       false,
     );
+  });
+
+  it("reads an edit from before the beauty sliders", () => {
+    const { rosy, smoothness, glow, ...old } = edit.tone;
+    expect([rosy, smoothness, glow]).toEqual([0, 0, 0]);
+    expect(parsePhotoEdit({ ...edit, tone: old })).toEqual(edit);
   });
 
   it("treats unreadable settings as not edited", () => {
@@ -191,8 +200,27 @@ describe("crop", () => {
 
 describe("filterOf", () => {
   it("names the filter the sliders match", () => {
-    expect(filterOf(NO_EDIT.tone)).toBe("none");
-    expect(filterOf(FILTERS.clear)).toBe("clear");
+    expect(filterOf(NO_EDIT.tone)).toMatchObject({ name: "none" });
+    expect(filterOf(FILTERS.clear)).toEqual({ name: "clear", strength: 100 });
     expect(filterOf({ ...FILTERS.clear, warmth: 1 })).toBeNull();
+  });
+
+  it("finds a filter that was made weaker", () => {
+    const tone = filterTone({ name: "milky", strength: 50 });
+    expect(tone).toMatchObject({ smoothness: 35, brightness: 24, warmth: -4 });
+    expect(filterOf(tone)).toEqual({ name: "milky", strength: 50 });
+    const weak = filterTone({ name: "cool", strength: 10 });
+    expect(photoEditSchema.safeParse({ ...edit, tone: weak }).success).toBe(
+      true,
+    );
+    expect(Object.values(weak).some((value) => Object.is(value, -0))).toBe(
+      false,
+    );
+  });
+
+  it("shows every filter once", () => {
+    expect(Object.values(FILTER_GROUPS).flat().sort()).toEqual(
+      [...FILTER_NAMES].sort(),
+    );
   });
 });

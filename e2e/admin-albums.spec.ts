@@ -395,7 +395,8 @@ test("a photo is edited, and goes back to what it was", async ({
   await editorButton(page, editor.turnRight).click();
   await editorButton(page, editor.shapes.square).click();
   await editorButton(page, editor.filters).click();
-  await editorButton(page, editor.filterNames.warm).click();
+  await editorButton(page, editor.filterNames.milky).click();
+  await editorDialog(page).getByLabel(editor.strength).fill("50");
   const preview = page.getByTestId("photo-preview");
   await expect(preview).toHaveJSProperty("width", 1024);
   await expect(preview).toHaveJSProperty("height", 1024);
@@ -428,9 +429,12 @@ test("a photo is edited, and goes back to what it was", async ({
   // The settings are still there, and a reset brings the photo back.
   await openEditor(page);
   await editorButton(page, editor.filters).click();
-  await expect(editorButton(page, editor.filterNames.warm)).toHaveAttribute(
+  await expect(editorButton(page, editor.filterNames.milky)).toHaveAttribute(
     "aria-pressed",
     "true",
+  );
+  await expect(editorDialog(page).getByLabel(editor.strength)).toHaveValue(
+    "50",
   );
   await editorButton(page, editor.reset).click();
   await expect(editorDialog(page).getByText(editor.resetHint)).toBeVisible();
@@ -457,6 +461,14 @@ test("a photo is cropped by hand on a phone", async ({ page }, testInfo) => {
     await editorDialog(page).evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBe(0);
   await expect(editorButton(page, editor.save)).toBeInViewport();
+
+  // The photo stays in sight while the last slider is used.
+  await editorButton(page, editor.adjust).click();
+  const lastSlider = editorDialog(page).getByLabel(editor.tones.sharpness);
+  await lastSlider.scrollIntoViewIfNeeded();
+  await expect(lastSlider).toBeInViewport();
+  await expect(page.getByTestId("photo-preview")).toBeInViewport({ ratio: 1 });
+  await editorButton(page, editor.crop).click();
 
   const frame = (await page.getByTestId("crop-frame").boundingBox())!;
   const corner = [frame.x + frame.width, frame.y + frame.height] as const;
