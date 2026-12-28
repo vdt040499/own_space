@@ -88,3 +88,35 @@ jobs:
 
       - name: sharp loads in the image
         run: docker run --rm --entrypoint node own-space-app:ci -e "require('sharp')"
+
+  # Updates the live site to this commit once the jobs above pass. Off until
+  # the repository variable AUTO_DEPLOY is "on". See docs/deploy.md section 8.
+  # This log is public: the server answers with one line and keeps the rest.
+  deploy:
+    needs: [check, db, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AUTO_DEPLOY == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Holds the secrets, and only main may use it.
+    environment: production
+    # One at a time. Of the waiting ones only the newest stays.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      DEPLOY_USER: root
+    steps:
+      - name: Update the site
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key \
+            -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "$GITHUB_SHA"
