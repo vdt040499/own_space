@@ -191,23 +191,28 @@ model Video {
 /// status; `status` here only describes this file: PROCESSING, READY or FAILED
 /// (database CHECK). A READY photo has both keys and its size (database CHECK).
 model Photo {
-  id        String        @id @default(cuid())
-  titleId   String
+  id          String        @id @default(cuid())
+  titleId     String
   /// Order inside the album. May have gaps after a delete.
-  position  Int
-  status    ContentStatus @default(PROCESSING)
+  position    Int
+  status      ContentStatus @default(PROCESSING)
   /// JSON { code } when status is FAILED (see src/lib/processing-error.ts).
-  error     String?
+  error       String?
   /// Private-bucket key of the original. Kept after a failure for a retry.
-  sourceKey String?       @unique
+  sourceKey   String?       @unique
   /// Public-bucket keys, never URLs: the large file and the small one.
-  imageKey  String?
-  thumbKey  String?
+  imageKey    String?
+  thumbKey    String?
+  /// Private-bucket key of the large file from before the first edit, also in
+  /// a public album. Empty for a photo that is not edited.
+  uneditedKey String?
+  /// Settings of the edit (see src/lib/photo-edit.ts), applied to that file.
+  edit        Json?
   /// Size of the large file, so the page can reserve space.
-  width     Int?
-  height    Int?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  width       Int?
+  height      Int?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
   title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
 

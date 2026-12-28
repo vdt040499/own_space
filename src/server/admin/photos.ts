@@ -37,6 +37,7 @@ export function photoFiles(
     sourceKey: string | null;
     imageKey: string | null;
     thumbKey: string | null;
+    uneditedKey: string | null;
   },
 ): StoredFile[] {
   const store = imageBucket(title);
@@ -44,6 +45,7 @@ export function photoFiles(
     { store: "private", key: photo.sourceKey },
     { store, key: photo.imageKey },
     { store, key: photo.thumbKey },
+    { store: "private", key: photo.uneditedKey },
   ];
 }
 
@@ -71,7 +73,9 @@ async function nextPosition(
   return (last._max.position ?? 0) + 1;
 }
 
-type PhotoWithAlbum = Prisma.PhotoGetPayload<{ include: { title: true } }>;
+export type PhotoWithAlbum = Prisma.PhotoGetPayload<{
+  include: { title: true };
+}>;
 
 /** True when readers would find a published album empty without this photo. */
 async function isLastForReaders(
@@ -243,7 +247,7 @@ export async function retryPhoto(
  * Runs `change` on a photo while its album is locked, so the cover, the order
  * and "at least one photo when published" stay true with several requests.
  */
-async function withLockedPhoto<T>(
+export async function withLockedPhoto<T>(
   id: string,
   db: PrismaClient,
   change: (

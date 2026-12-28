@@ -48,7 +48,7 @@ async function pixels(file: Buffer) {
   };
 }
 
-const nameOf = ([r, g, b]: readonly [number, number, number]): Colour =>
+const nameOf = ([r, g]: readonly [number, number, number]): Colour =>
   r > 128 ? (g > 128 ? "white" : "red") : g > 128 ? "green" : "blue";
 
 /** The colours in the four corners: above left and right, below left and right. */

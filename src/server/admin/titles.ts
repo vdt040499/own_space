@@ -308,7 +308,12 @@ export async function deleteTitle(
           ownerOnly: true,
           video: { select: { bunnyVideoId: true } },
           photos: {
-            select: { sourceKey: true, imageKey: true, thumbKey: true },
+            select: {
+              sourceKey: true,
+              imageKey: true,
+              thumbKey: true,
+              uneditedKey: true,
+            },
           },
           chapters: {
             select: {

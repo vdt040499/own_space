@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { straightenScale, type PhotoEdit } from "@/lib/photo-edit";
 import { applyTone } from "@/lib/photo-tone";
 import {
@@ -13,7 +13,7 @@ import {
 const QUARTER_TURN = 90;
 const EMPTY = { r: 0, g: 0, b: 0, alpha: 0 };
 
-const read = (image: sharp.Sharp): Promise<RawImage> =>
+const read = (image: Sharp): Promise<RawImage> =>
   image.raw().toBuffer({ resolveWithObject: true });
 const from = ({ data, info }: RawImage) =>
   sharp(data, {

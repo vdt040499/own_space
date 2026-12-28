@@ -6,6 +6,7 @@ import {
   MAX_UPLOADS_PER_REQUEST,
 } from "./image-limits";
 import { slug } from "./catalog-schemas";
+import { photoEditSchema } from "./photo-edit";
 import { CHAPTER_NUMBER_MAX } from "./chapter-limits";
 import { TITLE_TYPES } from "./title-type";
 
@@ -177,3 +178,9 @@ export const movePhotoInput = z.object({
   titleId: z.string().min(1),
 });
 export type MovePhotoInput = z.output<typeof movePhotoInput>;
+
+export const editPhotoInput = z.object({
+  id: z.string().min(1),
+  edit: photoEditSchema,
+});
+export type EditPhotoInput = z.output<typeof editPhotoInput>;

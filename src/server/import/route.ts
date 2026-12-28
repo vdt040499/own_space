@@ -28,6 +28,7 @@ const STATUS: Record<AdminErrorCode, number> = {
   owner_only: 409,
   album_kind: 409,
   last_photo: 409,
+  photo_changed: 409,
   email_taken: 409,
   too_many_photos: 409,
   too_many: 429,

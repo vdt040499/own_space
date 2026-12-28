@@ -11,6 +11,7 @@ export type AdminErrorCode =
   | "album_publish_requirements"
   | "album_kind"
   | "last_photo"
+  | "photo_changed"
   | "too_many"
   | "too_many_photos"
   | "storage";

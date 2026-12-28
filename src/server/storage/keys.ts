@@ -82,6 +82,15 @@ export function photoKeys(
   };
 }
 
+/** Private key of an edited photo's large file from before the first edit. */
+export function uneditedPhotoKey(
+  titleId: string,
+  photoId: string,
+  runId: string,
+): string {
+  return `albums/${titleId}/${photoId}/${runId}/unedited.webp`;
+}
+
 export function coverKey(titleId: string, runId: string): string {
   return `covers/${titleId}/${runId}.webp`;
 }
