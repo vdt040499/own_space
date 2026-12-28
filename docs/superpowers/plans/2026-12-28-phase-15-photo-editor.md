@@ -45,28 +45,28 @@
 ## Tasks
 
 ### Task 1: Settings and arithmetic
-- [ ] Tests, then `src/lib/photo-edit.ts`: `PhotoEdit`, `NO_EDIT`, `photoEditSchema`, `parsePhotoEdit`, `isUnedited`, `FILTERS`, `turnRight`, `turnLeft`, `mirror`, `moveCrop`, `resizeCrop`, `fitCrop`, `straightenScale`
-- [ ] Commit
+- [x] Tests, then `src/lib/photo-edit.ts`: `PhotoEdit`, `NO_EDIT`, `photoEditSchema`, `parsePhotoEdit`, `isUnedited`, `FILTERS`, `turnRight`, `turnLeft`, `mirror`, `moveCrop`, `resizeCrop`, `fitCrop`, `straightenScale`
+- [x] Commit
 
 ### Task 2: Colours
-- [ ] Tests, then `src/lib/photo-tone.ts`: `applyTone(picture, tone, { edge, scale })`
-- [ ] Commit
+- [x] Tests, then `src/lib/photo-tone.ts`: `applyTone(picture, tone, { edge, scale })`
+- [x] Commit
 
 ### Task 3: Rendering on the server
-- [ ] Tests, then `renderEdit(input, edit)` in `src/server/images/edit-photo.ts`
-- [ ] Commit
+- [x] Tests, then `renderEdit(input, edit)` in `src/server/images/edit-photo.ts`
+- [x] Commit
 
 ### Task 4: Saving
-- [ ] Migration, keys, deletion of the unedited file
-- [ ] Database tests, then `editPhoto` and `photoSource`
-- [ ] Commit
+- [x] Migration, keys, deletion of the unedited file
+- [x] Database tests, then `editPhoto` and `photoSource`
+- [x] Commit
 
 ### Task 5: The dialog
-- [ ] Source route, action, texts, editor components, Edit button
-- [ ] e2e tests, and a look at 360, 768 and 1280 px
-- [ ] Commit
+- [x] Source route, action, texts, editor components, Edit button
+- [x] e2e tests, and a look at 360, 768 and 1280 px
+- [x] Commit
 
 ### Task 6: Finish
-- [ ] `pnpm check`, `pnpm test:db`, album e2e tests, production build
-- [ ] `PLAN.md`, `docs/b2-setup.md`
-- [ ] Commit
+- [x] `pnpm check`, `pnpm test:db`, album e2e tests, production build
+- [x] `PLAN.md`, `docs/b2-setup.md`
+- [x] Commit
