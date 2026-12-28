@@ -1,7 +1,7 @@
 # Lively cinema
 
-Status: direction chosen by the owner on 2026-12-29 after trying a preview;
-this document waits for the owner's review.
+Status: approved by the owner on 2026-12-29, after trying a preview.
+Plan for phase 18: `docs/superpowers/plans/2026-12-29-phase-18-lively-cinema.md`.
 
 ## 1. What and why
 
