@@ -15,6 +15,7 @@ import { cleanDatabase } from "../../../test/clean-database";
 import {
   createTitle,
   deleteTitle,
+  listTitleSlugs,
   setCover,
   setTitlePublished,
   updateTitle,
@@ -53,6 +54,18 @@ async function makeTitle(
   if (!result.ok) throw new Error(`setup failed: ${result.error}`);
   return result.data;
 }
+
+describe("listTitleSlugs", () => {
+  it("lists every title, drafts included", async () => {
+    expect(await listTitleSlugs(db)).toEqual([]);
+    await makeTitle();
+    await makeTitle({ type: "VIDEO", name: "Late Checkout" });
+    expect((await listTitleSlugs(db)).sort()).toEqual([
+      "harbor-lights",
+      "late-checkout",
+    ]);
+  });
+});
 
 describe("createTitle", () => {
   it("makes a DRAFT with a slug from the name", async () => {

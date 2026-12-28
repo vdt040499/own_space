@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AGE_RATINGS } from "@/lib/admin-schemas";
 import type { ActionResult } from "@/lib/action-result";
 import { TITLE_TYPES, type TitleTypeValue } from "@/lib/title-type";
 import { messages } from "@/messages/en";
 import { ActionError, fieldErrorText } from "./action-message";
+import { NameIdeas } from "./name-ideas";
 import {
   CHECK_CLASS,
   ERROR_CLASS,
@@ -51,14 +52,22 @@ export function TitleForm({
   values = EMPTY_TITLE,
   genres,
   categories,
+  takenSlugs = [],
 }: {
   action: Action;
   values?: TitleFormValues;
   genres: { slug: string; name: string }[];
   categories: { slug: string; name: string }[];
+  /** Link names in use, so that a new video is not offered one of them. */
+  takenSlugs?: string[];
 }) {
   const { state, pending, formProps } = useKeptForm(action);
   const [type, setType] = useState(values.type);
+  const [name, setName] = useState(values.name);
+  const [genreSlugs, setGenreSlugs] = useState(values.genreSlugs);
+  const [categorySlug, setCategorySlug] = useState(values.categorySlug);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const taken = useMemo(() => new Set(takenSlugs), [takenSlugs]);
   const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
   const fieldError = (name: string) => {
     const text = fieldErrorText(fieldErrors?.[name]);
@@ -98,10 +107,12 @@ export function TitleForm({
       <label className={LABEL_CLASS}>
         {messages.admin.fields.name}
         <input
+          ref={nameInput}
           name="name"
           required
           maxLength={200}
           defaultValue={values.name}
+          onChange={(event) => setName(event.target.value)}
           aria-invalid={Boolean(fieldErrors?.name)}
           className={INPUT_CLASS}
         />
@@ -135,7 +146,8 @@ export function TitleForm({
           {messages.admin.fields.category}
           <select
             name="categorySlug"
-            defaultValue={values.categorySlug}
+            defaultValue={categorySlug}
+            onChange={(event) => setCategorySlug(event.target.value)}
             aria-invalid={Boolean(fieldErrors?.categorySlug)}
             className={INPUT_CLASS}
           >
@@ -166,6 +178,13 @@ export function TitleForm({
                   value={genre.slug}
                   defaultChecked={values.genreSlugs.includes(genre.slug)}
                   className={CHECK_CLASS}
+                  onChange={({ target }) =>
+                    setGenreSlugs((chosen) =>
+                      target.checked
+                        ? [...chosen, genre.slug]
+                        : chosen.filter((slug) => slug !== genre.slug),
+                    )
+                  }
                 />
                 {genre.name}
               </label>
@@ -174,6 +193,20 @@ export function TitleForm({
         )}
         {fieldError("genreSlugs")}
       </fieldset>
+
+      {type === "VIDEO" && !values.id ? (
+        <NameIdeas
+          // Other genres start again from their first names.
+          key={[categorySlug, ...genreSlugs].join()}
+          slugs={[...genreSlugs, categorySlug].filter(Boolean)}
+          taken={taken}
+          name={name}
+          onPick={(idea) => {
+            if (nameInput.current) nameInput.current.value = idea;
+            setName(idea);
+          }}
+        />
+      ) : null}
 
       <label className={LABEL_CLASS}>
         {messages.admin.fields.ageRating}

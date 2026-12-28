@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { NAME_THEMES } from "../src/lib/title-names";
 import { messages } from "../src/messages/en";
 import { READER_STATE } from "./support/accounts";
 import {
@@ -105,6 +106,39 @@ test("resumes after a dropped connection without a second video", async ({
   await ready(page);
   expect(chunks).toBeGreaterThan(1);
   expect(created).toBe(1);
+});
+
+test("a new video is named with one tap, on a phone too", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/admin/titles/new");
+  const ideas = page.getByRole("region", { name: admin.nameIdeas.heading });
+  const buttons = ideas.getByRole("listitem").getByRole("button");
+  await expect(page.getByLabel("Romance")).toBeVisible();
+  await expect(ideas).toHaveCount(0);
+
+  await page.getByLabel(messages.card.type.VIDEO, { exact: true }).check();
+  await page.getByLabel("Romance").check();
+  await expect(buttons).toHaveCount(5);
+  const first = await buttons.allTextContents();
+  for (const name of first) expect(NAME_THEMES.couple.names).toContain(name);
+
+  await ideas.getByRole("button", { name: admin.nameIdeas.more }).click();
+  await expect(buttons.first()).not.toHaveText(first[0]!);
+  const picked = (await buttons.first().textContent())!;
+  expect(first).not.toContain(picked);
+  await buttons.first().click();
+  await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel(admin.fields.name, { exact: true })).toHaveValue(
+    picked,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+
+  await page.getByRole("button", { name: admin.save }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(picked);
 });
 
 test("a READER gets 403 on the category page", async ({ browser }) => {

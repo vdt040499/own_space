@@ -215,6 +215,13 @@ export const messages = {
       ageRatingNone: "Not selected",
       rightsNote: "Rights note (for example: Original work by the owner)",
     },
+    nameIdeas: {
+      heading: "Name ideas",
+      hint: "Pick one to fill in the name. They follow the category and genres.",
+      noMatch:
+        "There are no names for this choice yet, so these fit any video.",
+      more: "Other names",
+    },
     status: {
       DRAFT: "Draft",
       PROCESSING: "Processing",

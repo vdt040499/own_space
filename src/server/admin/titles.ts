@@ -91,6 +91,12 @@ export function listAdminTitles(db: PrismaClient) {
   });
 }
 
+/** The link names in use, of every title. */
+export async function listTitleSlugs(db: PrismaClient): Promise<string[]> {
+  const rows = await db.title.findMany({ select: { slug: true } });
+  return rows.map((row) => row.slug);
+}
+
 export function getAdminTitle(id: string, db: PrismaClient) {
   return db.title.findUnique({
     where: { id },

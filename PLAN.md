@@ -332,6 +332,19 @@ Notes:
 - Clarity and sharpness help a soft or hazy photo. They cannot repair one that is out of focus.
 - The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds two columns. No new dependency and no new environment variable.
 
+### Phase 16: Name ideas for videos
+- [x] A new video shows five names that follow its genres and category; one tap fills in the name
+- [x] "Other names" shows five more, and names already in use are left out
+- [x] Unit, database and e2e tests
+- [ ] Owner: try it on the live site with your own genres
+
+Notes:
+- The 350 names are in `src/lib/title-names.ts`: 16 themes of 20, and 30 that fit any video. They were written for this site, not taken from another one. The repository is public, so keep them suggestive, never graphic.
+- A theme is found by whole words in the slug of a genre or category ("Duo Sex" gives the couple names). For a genre with another name, add its slug to the `keywords` of a theme. Without a match the form says so and shows the general names.
+- The names follow the chosen genres, not what is in the video.
+- Lint, types, 731 unit tests and 384 database tests pass, the production build works, and the e2e suite passes in one run without a retry (321 tests over three widths, 28 for admin content, 2 logins; two workers, 6.3 minutes). The form was looked at on screen at 360, 768 and 1280 px.
+- No migration, no new dependency and no new environment variable.
+
 ## 6. Environment variables
 
 ```bash

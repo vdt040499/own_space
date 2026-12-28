@@ -5,15 +5,17 @@ import { routes } from "@/lib/routes";
 import { messages } from "@/messages/en";
 import { listCategories } from "@/server/admin/categories";
 import { listGenres } from "@/server/admin/genres";
+import { listTitleSlugs } from "@/server/admin/titles";
 import { requireAdmin } from "@/server/auth/require";
 import { db } from "@/server/db/client";
 import { createTitleAction } from "../actions";
 
 export default async function NewTitlePage() {
   await requireAdmin();
-  const [genres, categories] = await Promise.all([
+  const [genres, categories, takenSlugs] = await Promise.all([
     listGenres(db),
     listCategories(db),
+    listTitleSlugs(db),
   ]);
 
   return (
@@ -27,6 +29,7 @@ export default async function NewTitlePage() {
           action={createTitleAction}
           genres={genres}
           categories={categories}
+          takenSlugs={takenSlugs}
         />
       </Panel>
     </div>
