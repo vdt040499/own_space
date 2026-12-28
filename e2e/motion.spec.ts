@@ -136,3 +136,24 @@ test("the chapter where reading stopped is marked", async ({ page }) => {
     `${COMIC}/chapters/3`,
   );
 });
+
+test("the end of a chapter names the next one", async ({ page }) => {
+  await page.goto(`${COMIC}/chapters/2`);
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /2\.5/ }),
+  ).toHaveAttribute("href", `${COMIC}/chapters/2.5`);
+});
+
+test.describe("logged out", () => {
+  test.use({ storageState: LOGGED_OUT_STATE });
+
+  test("the wall behind the login form is still with reduced motion", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await expect(page.getByLabel(messages.auth.email)).toBeVisible();
+    expect(await runningAnimations(page)).toContain("wall-drift");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await runningAnimations(page)).toEqual([]);
+  });
+});

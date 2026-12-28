@@ -26,7 +26,7 @@ const POSTERS = [
 export function LoginBackdrop() {
   return (
     <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 grid w-[56rem] -translate-1/2 -rotate-6 grid-cols-6 gap-4 md:w-[100rem]">
+      <div className="wall-drift absolute top-1/2 left-1/2 grid w-[56rem] -translate-1/2 -rotate-6 grid-cols-6 gap-4 md:w-[100rem]">
         {POSTERS.map((name) => (
           <div
             key={name}

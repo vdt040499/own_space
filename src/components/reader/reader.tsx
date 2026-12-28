@@ -298,6 +298,10 @@ export function Reader({
             />
           )}
         </div>
+        <span
+          aria-hidden="true"
+          className="read-line absolute inset-x-0 -bottom-px h-0.5 bg-primary"
+        />
       </header>
 
       {/* Tapping the pages toggles the bars; keyboard users get them through Tab. */}
@@ -324,8 +328,22 @@ export function Reader({
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-4 pt-10 pb-32 text-center">
           <p className="font-heading text-xl">{messages.reader.endOfChapter}</p>
           {preview ? null : nextHref ? (
-            <Link href={nextHref} className={buttonVariants({ size: "lg" })}>
-              {messages.reader.nextChapter}
+            <Link
+              href={nextHref}
+              className="group press flex w-full max-w-sm items-center justify-between gap-4 rounded-xl border border-border bg-card p-5 text-left hover:border-primary/60"
+            >
+              <span>
+                <span className="block text-sm text-muted-foreground">
+                  {messages.reader.nextChapter}
+                </span>
+                <span className="mt-1 block font-heading text-2xl font-semibold">
+                  {messages.title.chapter} {nextNumber}
+                </span>
+              </span>
+              <ChevronRight
+                className="size-6 text-primary transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
             </Link>
           ) : (
             <p className="text-sm text-muted-foreground">
