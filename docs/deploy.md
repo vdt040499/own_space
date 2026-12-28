@@ -54,7 +54,8 @@ Friends' accounts need no command: use **Admin > People** on the site to add a f
 | Apply a changed `.env` | `dc up -d` (some values need a new build, see section 5) |
 | Back up now | `deploy/backup.sh` |
 | Test a restore | `deploy/restore-check.sh` |
-| Update the site | `deploy/update.sh` (section 8) |
+| Update the site | Merge into `main`, or `deploy/update.sh` (section 8) |
+| Read the last automatic update | `ls -t /var/log/own-space/*.log \| head -1 \| xargs cat` |
 | Go back to an earlier build | section 9 |
 
 ## 1. VPS and firewall
@@ -189,14 +190,61 @@ Go on only when a command shows no error. Nothing is deleted: the old data stays
 
 ## 8. Updating
 
-Pushing to GitHub does not change the live site. After the change is merged into `main`, run on the VPS:
+### Automatic
+
+Once it is set up (below), every push to `main` updates the live site, a merge included. The jobs `check`, `db` and `docker` must pass first, then the job `deploy` in `.github/workflows/ci.yml` tells the VPS which commit to take. Other branches and pull requests change nothing.
+
+- **The app restarts.** Do not merge while a chapter is being processed: it becomes `FAILED` and needs **Retry**.
+- **Green** means the site answers with the new code, or that nothing had to change. The job's log says which: `deployed`, `unchanged` (only documents, CI or scripts) or `skipped` (the VPS already has a newer commit).
+- **Red:** the job names a log file on the VPS. It is not shown in GitHub, because the repository and its logs are public. If the build or a migration failed, the old site still runs. If the new version did not become healthy, roll back (section 9). After fixing something on the VPS, **Re-run failed jobs** tries the same commit again.
+- **After a rollback**, revert the bad change on `main` as well. Otherwise the next push brings it back.
+- **To pause**, set the repository variable `AUTO_DEPLOY` to `off`.
+
+### Setting it up, once
+
+1. Get the scripts onto the VPS by hand, after they are merged: `cd /srv/own-space && deploy/update.sh`
+2. On your computer, make a key only for this. No passphrase: GitHub cannot type one.
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C github-deploy -f github-deploy
+   ```
+
+3. On the VPS, add one line to the end of `/root/.ssh/authorized_keys`. Keep the lines that are there. Replace the last part with the content of `github-deploy.pub`:
+
+   ```text
+   restrict,command="/srv/own-space/deploy/remote-update.sh" ssh-ed25519 AAAA... github-deploy
+   ```
+
+   The start of the line is what limits the key: without it, the key opens a full root shell.
+4. Check from your computer. Both must answer `REFUSED: send one full commit hash`, and never open a shell:
+
+   ```bash
+   ssh -i github-deploy -o IdentitiesOnly=yes root@<VPS IP>
+   ssh -i github-deploy -o IdentitiesOnly=yes root@<VPS IP> id
+   ```
+
+5. In GitHub, **Settings > Environments > New environment**, named `production`. Under **Deployment branches and tags** choose **Selected branches and tags** and add `main`. Then add three environment secrets:
+
+   | Secret | Value |
+   |---|---|
+   | `DEPLOY_HOST` | The IP address of the VPS |
+   | `DEPLOY_SSH_KEY` | The whole file `github-deploy`, with its first and last line |
+   | `DEPLOY_KNOWN_HOSTS` | On the VPS: `echo "<VPS IP> $(cut -d ' ' -f 1,2 /etc/ssh/ssh_host_ed25519_key.pub)"` |
+
+6. **Settings > Secrets and variables > Actions > Variables**: add the repository variable `AUTO_DEPLOY` with the value `on`.
+7. Push something to `main`, or re-run the last CI run on `main`, and watch the job `deploy`.
+8. Delete `github-deploy` from your computer. If it is ever lost or leaked, remove its line from `authorized_keys` and make a new one.
+
+### By hand
+
+This works with or without the automatic updates; they wait for each other.
 
 ```bash
 cd /srv/own-space
 deploy/update.sh
 ```
 
-It pulls `main`, backs up the database when there are new migrations, builds, migrates, switches to the new images and checks `/health`. If the build or a migration fails, the old site keeps running. It does nothing when only documents or the scripts in `deploy/` changed. After changing `APP_ORIGIN`, `NEXT_PUBLIC_CDN_URL` or `B2_ENDPOINT` in `.env`, run `deploy/update.sh --rebuild`.
+It pulls `main`, backs up the database when there are new migrations, builds, migrates, switches to the new images and checks `/health`. If the build or a migration fails, the old site keeps running. It does nothing when only documents, CI or the scripts in `deploy/` changed. After an update it keeps the 3 newest images for a rollback and removes the older ones. After changing `APP_ORIGIN`, `NEXT_PUBLIC_CDN_URL` or `B2_ENDPOINT` in `.env`, run `deploy/update.sh --rebuild`.
 
 The same steps by hand, without the backup:
 
@@ -212,7 +260,7 @@ The migrations run before the new app starts, so the new code never runs on the 
 
 ## 9. Rollback
 
-Every build keeps its image, tagged with its commit:
+The 3 newest builds keep their images, tagged with their commit:
 
 ```bash
 docker image ls own-space-app
@@ -220,7 +268,7 @@ docker image ls own-space-app
 
 Set `APP_IMAGE_TAG` in `.env` to the previous tag, then `dc up -d app`. No build is needed.
 
-Migrations are not rolled back. If the failed update changed the database, restore the last backup made before it (section 7). Remove old images now and then with `docker image prune`.
+Migrations are not rolled back. If the failed update changed the database, restore the last backup made before it (section 7). An older build than those needs a new build from its commit.
 
 ## 10. Logs
 
