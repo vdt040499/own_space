@@ -75,6 +75,8 @@ test("home, browse and search show albums", async ({ page }) => {
 });
 
 test("photos stand in straight rows across the page", async ({ page }) => {
+  // Photos rise as they scroll in; measure where they end up.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(ALBUM);
   await expect(photos(page)).toHaveCount(PHOTO_COUNT);
 

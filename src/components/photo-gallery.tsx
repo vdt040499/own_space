@@ -63,7 +63,12 @@ export function PhotoGallery({
         {photos.map(({ id, thumbKey, width, height }, i) => (
           <li
             key={id}
-            className={cn(photoRatioClass(width, height), PHOTO_CLASS)}
+            className={cn(
+              photoRatioClass(width, height),
+              PHOTO_CLASS,
+              // Those on screen first do not wait for an effect.
+              i >= EAGER_PHOTOS && "reveal",
+            )}
           >
             <a
               href={photoHash(i)}
