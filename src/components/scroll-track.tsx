@@ -21,7 +21,7 @@ export function ScrollTrack({
   children: React.ReactNode;
 }) {
   return (
-    <ul onFocus={revealFocusedCard} className={className}>
+    <ul onFocus={revealFocusedCard} className={`shelf ${className}`}>
       {children}
     </ul>
   );

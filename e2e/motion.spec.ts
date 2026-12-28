@@ -74,3 +74,8 @@ test("the bottom bar marks the page that is open", async ({
   await open(page, COMIC);
   await expect(page.getByTestId("nav-pill")).toHaveCSS("opacity", "0");
 });
+
+test("the banner picture moves when motion is allowed", async ({ page }) => {
+  await open(page, "/");
+  expect(await runningAnimations(page)).toContain("hero-drift");
+});

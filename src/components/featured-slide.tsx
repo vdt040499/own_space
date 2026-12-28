@@ -16,6 +16,14 @@ type FeaturedSlideProps = {
 };
 
 /**
+ * The shade behind the text. It belongs to the text and grows with it, so a
+ * long name stays readable on a white cover too. Wider than the slide, so its
+ * sides never show while swiping.
+ */
+const SHADE_CLASS =
+  "relative before:absolute before:-inset-x-full before:-top-24 before:-bottom-14 before:-z-10 before:bg-gradient-to-t before:from-background before:from-25% before:via-background/75 before:via-75% before:to-transparent md:before:-inset-x-32 md:before:-inset-y-24 md:before:bg-none md:before:bg-[radial-gradient(closest-side,var(--background),transparent)] md:before:opacity-50";
+
+/**
  * One title of the home banner. On a phone the cover fills the banner behind
  * the text; from 768 px it stands beside the text in its own shape.
  */
@@ -28,17 +36,17 @@ export function FeaturedSlide({ title, first }: FeaturedSlideProps) {
   const Heading = first ? "h1" : "h2";
 
   return (
-    <div className="relative isolate h-[31rem] overflow-hidden md:h-[30rem]">
+    <div className="hero-slide relative isolate h-[36rem] overflow-hidden md:h-[36rem]">
       <TitleBackdrop title={title} />
 
-      <div className="mx-auto flex h-full max-w-6xl flex-col justify-end gap-12 px-4 pb-14 md:flex-row-reverse md:items-center md:justify-between md:px-8 md:pt-6">
+      <div className="mx-auto flex h-full max-w-6xl flex-col justify-end gap-12 px-4 pb-14 md:flex-row-reverse md:items-center md:justify-between md:px-8 md:pt-16">
         <div
           className={cn(
-            "absolute inset-x-0 top-0 -z-10 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]",
+            "hero-art absolute inset-x-0 top-0 -z-10 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]",
             "md:static md:z-0 md:shrink-0 md:overflow-hidden md:rounded-lg md:shadow-2xl md:ring-1 md:shadow-black/70 md:ring-white/10 md:[mask-image:none]",
             isVideo
-              ? "aspect-video md:w-[26rem] lg:w-[34rem]"
-              : "h-[26rem] md:aspect-[2/3] md:h-[23rem]",
+              ? "h-[25rem] md:aspect-video md:h-auto md:w-[26rem] lg:w-[36rem]"
+              : "h-[33rem] md:aspect-[2/3] md:h-[27rem]",
           )}
         >
           <TitleCover
@@ -46,17 +54,17 @@ export function FeaturedSlide({ title, first }: FeaturedSlideProps) {
             ratio={isVideo ? "16:9" : "2:3"}
             decorative
             priority={first}
-            className="object-top"
+            className="hero-drift object-top"
           />
         </div>
 
-        {/* On a phone the text lies on the cover, so darken what is behind it. */}
+        {/* Keeps the clear top bar readable. */}
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 -z-10 h-[27rem] bg-gradient-to-t from-background from-35% via-background/75 via-70% to-transparent md:hidden"
+          className="absolute inset-x-0 top-0 -z-10 h-28 bg-gradient-to-b from-background/85 via-background/60 via-45% to-transparent"
         />
 
-        <div className="min-w-0 max-w-xl">
+        <div className={cn("hero-copy min-w-0 max-w-xl", SHADE_CLASS)}>
           <p className="flex items-center gap-2 text-sm font-medium text-foreground">
             <TypeIcon className="size-4 text-primary" aria-hidden="true" />
             {messages.card.type[title.type]}
@@ -75,7 +83,7 @@ export function FeaturedSlide({ title, first }: FeaturedSlideProps) {
             href={routes.title(title.slug)}
             className={cn(
               buttonVariants({ size: "lg" }),
-              "mt-5 h-11 px-6 text-base",
+              "press mt-5 h-12 rounded-full px-7 text-base",
             )}
           >
             <TypeIcon className="size-4" aria-hidden="true" />

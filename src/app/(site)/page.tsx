@@ -1,5 +1,6 @@
 import { FeaturedCarousel } from "@/components/featured-carousel";
 import { FeaturedSlide } from "@/components/featured-slide";
+import { PageIn } from "@/components/page-motion";
 import { FrameTrack, HomeRow, PosterMosaic } from "@/components/home-row";
 import { RecentRow } from "@/components/recent-row";
 import { toCardTitle } from "@/lib/card-title";
@@ -24,56 +25,58 @@ export default async function HomePage() {
   const featured = pickFeatured(comics.filter(hasContent), videos);
 
   return (
-    <>
-      {featured.length > 0 ? (
-        <FeaturedCarousel
-          slides={featured.map((title, index) => ({
-            slug: title.slug,
-            name: title.name,
-            content: (
-              <FeaturedSlide
-                title={{
-                  ...toCardTitle(title),
-                  description: title.description,
-                }}
-                first={index === 0}
-              />
-            ),
-          }))}
-        />
-      ) : null}
-      <div className="mx-auto max-w-6xl">
-        <RecentRow account={progressAccount(user)} />
-        <HomeRow
-          id="new"
-          heading={messages.home.newComics}
-          seeAllHref={routes.browseWith({ type: "COMIC" })}
-          isEmpty={comics.length === 0}
-        >
-          <PosterMosaic
-            items={withoutFeatured(comics, featured).map(toCardTitle)}
+    <PageIn>
+      <div>
+        {featured.length > 0 ? (
+          <FeaturedCarousel
+            slides={featured.map((title, index) => ({
+              slug: title.slug,
+              name: title.name,
+              content: (
+                <FeaturedSlide
+                  title={{
+                    ...toCardTitle(title),
+                    description: title.description,
+                  }}
+                  first={index === 0}
+                />
+              ),
+            }))}
           />
-        </HomeRow>
-        <HomeRow
-          id="videos"
-          heading={messages.home.newVideos}
-          seeAllHref={routes.videos}
-          isEmpty={videos.length === 0}
-        >
-          <FrameTrack
-            items={withoutFeatured(videos, featured).map(toCardTitle)}
-          />
-        </HomeRow>
-        {albums.length > 0 ? (
-          <HomeRow
-            id="albums"
-            heading={messages.home.newAlbums}
-            seeAllHref={routes.albums}
-          >
-            <FrameTrack items={albums.map(toCardTitle)} />
-          </HomeRow>
         ) : null}
+        <div className="mx-auto max-w-6xl">
+          <RecentRow account={progressAccount(user)} />
+          <HomeRow
+            id="new"
+            heading={messages.home.newComics}
+            seeAllHref={routes.browseWith({ type: "COMIC" })}
+            isEmpty={comics.length === 0}
+          >
+            <PosterMosaic
+              items={withoutFeatured(comics, featured).map(toCardTitle)}
+            />
+          </HomeRow>
+          <HomeRow
+            id="videos"
+            heading={messages.home.newVideos}
+            seeAllHref={routes.videos}
+            isEmpty={videos.length === 0}
+          >
+            <FrameTrack
+              items={withoutFeatured(videos, featured).map(toCardTitle)}
+            />
+          </HomeRow>
+          {albums.length > 0 ? (
+            <HomeRow
+              id="albums"
+              heading={messages.home.newAlbums}
+              seeAllHref={routes.albums}
+            >
+              <FrameTrack items={albums.map(toCardTitle)} />
+            </HomeRow>
+          ) : null}
+        </div>
       </div>
-    </>
+    </PageIn>
   );
 }

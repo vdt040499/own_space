@@ -50,24 +50,27 @@ export function HomeRow({
       <div className="mb-3 flex items-baseline justify-between gap-4 px-4 md:mb-4 md:px-8">
         <h2
           id={headingId}
-          className="font-heading text-xl font-semibold md:text-2xl"
+          className="font-heading text-2xl font-semibold md:text-3xl"
         >
           {heading}
         </h2>
         {seeAllHref ? (
           <Link
             href={seeAllHref}
-            className="flex shrink-0 items-center gap-0.5 rounded-sm text-sm text-muted-foreground hover:text-primary"
+            className="group/all flex shrink-0 items-center gap-0.5 rounded-sm text-sm text-muted-foreground hover:text-primary"
           >
             {messages.home.seeAll}
-            <ChevronRight className="size-4" aria-hidden="true" />
+            <ChevronRight
+              className="size-4 transition-transform group-hover/all:translate-x-1 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
           </Link>
         ) : null}
       </div>
       {isEmpty ? (
         <EmptyState message={messages.home.emptyRow} className="mx-4 md:mx-8" />
       ) : (
-        children
+        <div className="reveal">{children}</div>
       )}
     </section>
   );

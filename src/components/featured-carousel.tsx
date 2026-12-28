@@ -8,7 +8,7 @@ import { messages } from "@/messages/en";
 type Slide = { slug: string; name: string; content: React.ReactNode };
 
 const ARROW_CLASS =
-  "hidden size-10 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80 disabled:opacity-40 md:grid";
+  "hidden size-10 place-items-center rounded-full bg-black/60 text-white press hover:bg-black/80 disabled:opacity-40 md:grid";
 
 /**
  * The home banner. Swiping is plain CSS scroll snapping; the buttons only
@@ -29,7 +29,7 @@ export function FeaturedCarousel({ slides }: { slides: Slide[] }) {
   };
 
   return (
-    <section aria-label={messages.home.featured} className="relative">
+    <section aria-label={messages.home.featured} className="relative -mt-14">
       <ul
         ref={track}
         onScroll={onScroll}
@@ -60,9 +60,9 @@ export function FeaturedCarousel({ slides }: { slides: Slide[] }) {
               >
                 <span
                   className={cn(
-                    "h-1.5 rounded-full transition-[width] duration-200 motion-reduce:transition-none",
+                    "h-1.5 rounded-full transition-[width,background-color] duration-300 ease-[var(--ease-soft)] motion-reduce:transition-none",
                     index === current
-                      ? "w-6 bg-primary"
+                      ? "w-8 bg-primary"
                       : "w-1.5 bg-white/50 group-hover/dot:bg-white",
                   )}
                 />
