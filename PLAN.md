@@ -332,6 +332,21 @@ Notes:
 - Clarity and sharpness help a soft or hazy photo. They cannot repair one that is out of focus.
 - The next deployment needs `prisma migrate deploy`, which `deploy/update.sh` runs. The migration only adds two columns. No new dependency and no new environment variable.
 
+### Phase 16: Automatic deployment
+Design: `docs/superpowers/specs/2026-12-28-auto-deploy-design.md`.
+Plan: `docs/superpowers/plans/2026-12-28-phase-16-auto-deploy.md`.
+
+- [x] `deploy/update.sh` takes one given commit, runs once at a time and removes old images
+- [x] `deploy/remote-update.sh`: the only thing the deploy key can start, with its output kept on the VPS
+- [x] A `deploy` job in CI, off until the variable `AUTO_DEPLOY` is `on`
+- [x] Tests that run both scripts, and the guide
+- [ ] Owner: set it up (`docs/deploy.md` section 8), then see one push to `main` reach the live site
+
+Notes:
+- `pnpm check` passes with 744 unit tests, 21 of them for the deploy scripts. Those use a fake `docker`, `curl` and `flock`; the real `flock` was tried in a Linux container.
+- Not tried yet: the SSH connection from GitHub, and a real update on the VPS. Database and e2e tests were not run again, since the site's code did not change.
+- No new dependency, no migration, and no new variable in `.env`.
+
 ## 6. Environment variables
 
 ```bash
