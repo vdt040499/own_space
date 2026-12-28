@@ -35,6 +35,13 @@ All code below was tried on 2026-12-29 in a throwaway copy, and this file was th
 - On the old code, the new tests fail and pass as each task says.
 - Not run: the database tests, since no server code changes, and a real phone.
 
+## What changed while it was carried out
+
+Looking at the pages in task 7 showed two faults that the code below still has. Commit "fix(ui): skeletons that stand where the page does, and wide chapter numbers" corrects them:
+
+- The skeletons of home, Albums and Search stood 8 to 16 px away from their page. A new test, "nothing jumps when a page replaces its skeleton", compares both.
+- On a phone the large "2.5" reached under the text "Chapter 2.5". Numbers of three characters or more are smaller now.
+
 ## Things that are easy to get wrong
 
 - **The `animation` shorthand resets `animation-timeline`.** Always write the timeline and the range after it.
@@ -93,7 +100,7 @@ In `.env`: `DATABASE_URL` and `TEST_DATABASE_URL` both name `comic_video_phase18
 - Produces: `PageIn({ children })` and `SkeletonOut({ children })` from `@/components/page-motion`.
 - Produces in the test file: `open(page, path)` and `runningAnimations(page)`, used by the tests of later tasks.
 
-- [ ] **Step 1: Write the failing tests** in `e2e/motion.spec.ts`
+- [x] **Step 1: Write the failing tests** in `e2e/motion.spec.ts`
 
 ```ts
 import { expect, test, type Page } from "@playwright/test";
@@ -174,12 +181,12 @@ test("the bottom bar marks the page that is open", async ({
 });
 ```
 
-- [ ] **Step 2: Run them**
+- [x] **Step 2: Run them**
 
 Run: `pnpm e2e e2e/motion.spec.ts --project=w360 --workers=2`
 Expected: "the bottom bar marks the page that is open" fails, since there is no `nav-pill`. The other two pass already and guard the rest of the work.
 
-- [ ] **Step 3: Add the motion part** at the end of `src/app/globals.css`
+- [x] **Step 3: Add the motion part** at the end of `src/app/globals.css`
 
 ```css
 /*
@@ -471,7 +478,7 @@ Expected: "the bottom bar marks the page that is open" fails, since there is no 
 }
 ```
 
-- [ ] **Step 4: Create** `src/components/page-motion.tsx`
+- [x] **Step 4: Create** `src/components/page-motion.tsx`
 
 ```tsx
 import { ViewTransition } from "react";
@@ -495,7 +502,7 @@ export function SkeletonOut({ children }: { children: React.ReactNode }) {
 }
 ```
 
-- [ ] **Step 5: Change the frame and the cards**
+- [x] **Step 5: Change the frame and the cards**
 
 ```diff
 --- a/src/components/card-styles.ts
@@ -643,12 +650,12 @@ export function SkeletonOut({ children }: { children: React.ReactNode }) {
      />
 ```
 
-- [ ] **Step 6: Run the tests and the checks**
+- [x] **Step 6: Run the tests and the checks**
 
 Run: `pnpm e2e e2e/motion.spec.ts --project=w360 --workers=2 && pnpm check`
 Expected: all pass.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src e2e/motion.spec.ts
@@ -665,7 +672,7 @@ git commit -m "feat(ui): shared motion, a clear top bar and a sliding tab marker
 - Consumes: the class names of Task 1, `PageIn`, `SkeletonOut`.
 - Produces: `TitleBackdrop` reaches 3.5rem above its parent, behind the clear top bar. Its parent must be `relative isolate` and must not clip.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 test("the banner picture moves when motion is allowed", async ({ page }) => {
@@ -674,12 +681,12 @@ test("the banner picture moves when motion is allowed", async ({ page }) => {
 });
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `pnpm e2e e2e/motion.spec.ts --project=w360 --workers=2`
 Expected: the new test fails, because no `hero-drift` runs.
 
-- [ ] **Step 3: Change the banner, the rows and the page.** The shade behind the text belongs to the text block, so it holds on a white cover too.
+- [x] **Step 3: Change the banner, the rows and the page.** The shade behind the text belongs to the text block, so it holds on a white cover too.
 
 ```diff
 --- a/src/app/(site)/loading.tsx
@@ -882,12 +889,12 @@ Expected: the new test fails, because no `hero-drift` runs.
    );
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `pnpm e2e e2e/motion.spec.ts e2e/home.spec.ts --project=w360 --project=w768 --project=w1280 --workers=2`
 Expected: all pass. "keyboard focus is visible and scrolls into view" in `home.spec.ts` already checks that a `shelf` row brings the whole focused card into view.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src e2e/motion.spec.ts
@@ -905,7 +912,7 @@ git commit -m "feat(home): a deeper banner and rows that move with the finger"
 - Consumes: `PageIn`, `SkeletonOut`, `press`, `reveal-items`.
 - Produces: `FilterRow({ label?, children })`, whose children are `li`; `GridSkeleton({ heading, children })`; `FilterRowSkeleton()`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 test("cards start in the upper half of a phone screen", async ({
@@ -928,12 +935,12 @@ test("the active filter is scrolled into view", async ({ page }) => {
 });
 ```
 
-- [ ] **Step 2: Run them**
+- [x] **Step 2: Run them**
 
 Run: `pnpm e2e e2e/motion.spec.ts --project=w360 --workers=2`
 Expected: "cards start in the upper half of a phone screen" fails at `/browse`. The second passes while the chips still wrap, and guards the new row.
 
-- [ ] **Step 3: Create** `src/components/filter-row.tsx`
+- [x] **Step 3: Create** `src/components/filter-row.tsx`
 
 ```tsx
 "use client";
@@ -971,7 +978,7 @@ export function FilterRow({
 }
 ```
 
-- [ ] **Step 4: Use it on the pages, and give each skeleton the shape of its page**
+- [x] **Step 4: Use it on the pages, and give each skeleton the shape of its page**
 
 ```diff
 --- a/src/app/(site)/albums/loading.tsx
@@ -1323,12 +1330,12 @@ export function FilterRow({
          <Search className="size-4" aria-hidden="true" />
 ```
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run: `pnpm e2e e2e/motion.spec.ts e2e/catalog.spec.ts e2e/albums.spec.ts --project=w360 --project=w768 --project=w1280 --workers=2`
 Expected: all pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src e2e/motion.spec.ts
@@ -1345,7 +1352,7 @@ git commit -m "feat(lists): filters on one line and skeletons shaped like the pa
 - Consumes: `cover-land`, `reveal-items`, `press`, `TitleBackdrop`; from `@/lib/reading-progress`: `readProgressRaw(account)`, `parseProgress(raw)`, `subscribeProgress`, `chapterPercent(entry)`.
 - Produces: `ChapterList({ account, slug, chapters })`. `account` comes from `progressAccount(user)`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 test("the chapter where reading stopped is marked", async ({ page }) => {
@@ -1387,12 +1394,12 @@ test("the chapter where reading stopped is marked", async ({ page }) => {
 });
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `pnpm e2e e2e/motion.spec.ts --project=w360 --workers=2`
 Expected: the new test fails: the third tile does not contain "Page 4".
 
-- [ ] **Step 3: Change the page and the list.** The large number is drawn by CSS from `data-number`, so the text of the link stays "Chapter 3".
+- [x] **Step 3: Change the page and the list.** The large number is drawn by CSS from `data-number`, so the text of the link stays "Chapter 3".
 
 ```diff
 --- a/src/app/(site)/titles/[slug]/loading.tsx
@@ -1656,12 +1663,12 @@ Expected: the new test fails: the third tile does not contain "Page 4".
      chapters: "Chapters",
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `pnpm e2e e2e/motion.spec.ts e2e/title.spec.ts e2e/accounts.spec.ts --project=w360 --project=w768 --project=w1280 --workers=2`
 Expected: all pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src e2e/motion.spec.ts
@@ -1677,7 +1684,7 @@ git commit -m "feat(comic): a fuller header and chapters that show where you sto
 **Interfaces:**
 - Consumes: `PageIn`, `TitleBackdrop`, `reveal`, `reveal-items`. The player is not touched.
 
-- [ ] **Step 1: Let the test of the photo rows measure the finished state.** Photos below the first six rise as they scroll in, so their edges are not final while they do. Only the start of this test changes, not what it expects:
+- [x] **Step 1: Let the test of the photo rows measure the finished state.** Photos below the first six rise as they scroll in, so their edges are not final while they do. Only the start of this test changes, not what it expects:
 
 ```diff
 --- a/e2e/albums.spec.ts
@@ -1691,7 +1698,7 @@ git commit -m "feat(comic): a fuller header and chapters that show where you sto
    await expect(photos(page)).toHaveCount(PHOTO_COUNT);
 ```
 
-- [ ] **Step 2: Change the three components**
+- [x] **Step 2: Change the three components**
 
 ```diff
 --- a/src/components/album-details.tsx
@@ -1775,12 +1782,12 @@ git commit -m "feat(comic): a fuller header and chapters that show where you sto
  }
 ```
 
-- [ ] **Step 3: Run the tests**
+- [x] **Step 3: Run the tests**
 
 Run: `pnpm e2e e2e/motion.spec.ts e2e/albums.spec.ts e2e/watch.spec.ts --project=w360 --project=w768 --project=w1280 --workers=2`
 Expected: all pass.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src e2e/albums.spec.ts
@@ -1796,7 +1803,7 @@ git commit -m "feat(video, album): the light of the cover behind the page"
 **Interfaces:**
 - Consumes: `read-line`, `wall-drift`, `press`, `PageIn`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 test("the end of a chapter names the next one", async ({ page }) => {
@@ -1821,12 +1828,12 @@ test.describe("logged out", () => {
 });
 ```
 
-- [ ] **Step 2: Run them**
+- [x] **Step 2: Run them**
 
 Run: `pnpm e2e e2e/motion.spec.ts --project=w360 --workers=2`
 Expected: both new tests fail.
 
-- [ ] **Step 3: Change the three files.** Nothing moves on the comic pages themselves, and the login form stands still.
+- [x] **Step 3: Change the three files.** Nothing moves on the comic pages themselves, and the login form stands still.
 
 ```diff
 --- a/src/app/(site)/account/page.tsx
@@ -1902,12 +1909,12 @@ Expected: both new tests fail.
            ) : (
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `pnpm e2e e2e/motion.spec.ts e2e/reader.spec.ts e2e/auth.spec.ts --project=w360 --project=w768 --project=w1280 --workers=2`
 Expected: all pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src e2e/motion.spec.ts
@@ -1923,13 +1930,13 @@ git commit -m "feat(reader, login): a progress line, the next chapter and a slow
 - Consumes: the accounts that `e2e/prepare-database.ts` writes.
 - Produces: `pnpm exec tsx scripts/draw-covers.ts` and `pnpm exec tsx scripts/check-look.ts <address> <folder>`.
 
-- [ ] **Step 1: Take the cover script from the preview.** It draws original pictures for the sample titles and refuses a database whose name does not end in `_test`. The branch `preview-lively-cinema` exists only on the owner's computer; keep it until this phase is done.
+- [x] **Step 1: Take the cover script from the preview.** It draws original pictures for the sample titles and refuses a database whose name does not end in `_test`. The branch `preview-lively-cinema` exists only on the owner's computer; keep it until this phase is done.
 
 ```bash
 git show 066b184:prisma/preview-art.ts > scripts/draw-covers.ts
 ```
 
-- [ ] **Step 2: Create** `scripts/check-look.ts`
+- [x] **Step 2: Create** `scripts/check-look.ts`
 
 ```ts
 /**
@@ -2151,7 +2158,7 @@ main().catch((error: unknown) => {
 });
 ```
 
-- [ ] **Step 3: Start a server with drawn covers.** Port 3300, for this computer only:
+- [x] **Step 3: Start a server with drawn covers.** Port 3300, for this computer only:
 
 ```bash
 pnpm exec tsx e2e/prepare-database.ts && pnpm exec tsx scripts/draw-covers.ts
@@ -2159,7 +2166,7 @@ APP_ORIGIN=http://localhost:3300 NEXT_PUBLIC_CDN_URL=http://localhost:3300/dev-s
   NEXT_DIST_DIR=.next-e2e pnpm exec next dev -p 3300 -H localhost
 ```
 
-- [ ] **Step 4: Run the script** in a second terminal, with nothing else running
+- [x] **Step 4: Run the script** in a second terminal, with nothing else running
 
 Run: `pnpm exec tsx scripts/check-look.ts http://localhost:3300 look`
 Expected, as measured on the draft (frame times differ a little each time):
@@ -2185,9 +2192,9 @@ comic: half of the frames within 16.7 ms, 95% within 16.7 ms, longest 16.8 ms
 
 The design asks for at least 4.5 : 1, and for 95% of the frames within 20 ms. If a number is worse, find out why before going on. The slow zoom and `shelf` are the first effects to drop.
 
-- [ ] **Step 5: Look at each picture** in `look/` at 360, 768 and 1280 px: nothing cut off, no hole in the layout, text readable, skeletons as tall as their page. Then delete the folder; it is not committed.
+- [x] **Step 5: Look at each picture** in `look/` at 360, 768 and 1280 px: nothing cut off, no hole in the layout, text readable, skeletons as tall as their page. Then delete the folder; it is not committed.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts
@@ -2199,7 +2206,7 @@ git commit -m "chore: draw sample covers, and check contrast and scrolling"
 **Files:**
 - Modify: `PLAN.md`, `docs/superpowers/specs/2026-12-29-lively-cinema-design.md`, this file
 
-- [ ] **Step 1: Run everything.** Stop the server of Task 7 first. Check free memory and disk space before the browser tests.
+- [x] **Step 1: Run everything.** Stop the server of Task 7 first. Check free memory and disk space before the browser tests.
 
 ```bash
 pnpm check
@@ -2210,7 +2217,7 @@ pnpm build
 
 Expected: all pass. A test that needed its second try is reported as "flaky": find out why. `pnpm build` needs the dummy variables of the `Dockerfile` when `.env` has none.
 
-- [ ] **Step 2: Change `PLAN.md`.** In section 4:
+- [x] **Step 2: Change `PLAN.md`.** In section 4:
 
 ```diff
 -Mood: a dark cinema with bright cover art. The covers bring the color and the interface stays quiet.
@@ -2241,14 +2248,14 @@ Notes:
 - `scripts/check-look.ts` takes pictures of every page and measures contrast and scrolling. It is not part of CI, where the machines differ too much.
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add PLAN.md docs
 git commit -m "docs: record phase 18"
 ```
 
-- [ ] **Step 4: Bring the work to the phase branch**, from the main checkout, which has it open:
+- [x] **Step 4: Bring the work to the phase branch**, from the main checkout, which has it open:
 
 ```bash
 git merge --ff-only phase-18-build

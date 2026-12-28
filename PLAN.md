@@ -75,13 +75,13 @@ Like comics, but there is no "Process" button: each photo is its own background 
 
 ## 4. UI direction
 
-Mood: a dark cinema with bright cover art. The covers bring the color and the interface stays quiet.
+Mood: a dark cinema with bright cover art. The covers bring the color, and the page moves with the reader's finger (see `docs/superpowers/specs/2026-12-29-lively-cinema-design.md`).
 
 - Dark background, one bright accent color, clear text contrast (WCAG AA)
 - One display font and one body font. Both must support Vietnamese accents: test with "Truyện Đặc Sắc Hữu Nghị".
 - Home: a banner with up to 5 titles, then rows for "Recently viewed" (from browser history), "New comics", "New videos" and "New albums"
 - Covers use a fixed 2:3 ratio. Video thumbnails use 16:9. A list with both uses 16:9 frames for all (see `docs/superpowers/specs/2026-12-25-ui-refresh-design.md`).
-- Motion is short and has a purpose. Respect `prefers-reduced-motion`.
+- Motion lives in one part of `src/app/globals.css` and follows the rules in section 4 of that design. With `prefers-reduced-motion` nothing moves.
 - Reader: controls hide while reading and return with one tap
 - Mobile first: check at 360 px, 768 px and 1280 px
 - Every page has loading, empty and error states
@@ -361,6 +361,24 @@ Notes:
 - The names follow the chosen genres, not what is in the video.
 - Lint, types, 731 unit tests and 384 database tests pass, the production build works, and the e2e suite passes in one run without a retry (321 tests over three widths, 28 for admin content, 2 logins; two workers, 6.3 minutes). The form was looked at on screen at 360, 768 and 1280 px.
 - No migration, no new dependency and no new environment variable.
+
+### Phase 18: Lively cinema
+Design: `docs/superpowers/specs/2026-12-29-lively-cinema-design.md`.
+Plan: `docs/superpowers/plans/2026-12-29-phase-18-lively-cinema.md`.
+
+- [x] Shared motion, a clear top bar and a sliding tab marker
+- [x] Home, lists, comic, video, album, reader and login
+- [x] Tests for reduced motion, sideways scroll, skeletons and the marked chapter
+- [x] Contrast on a white cover and frame times on a slow processor
+- [ ] Owner: try home, Browse and a comic on your own phone before the release
+- [ ] Owner: allow the push to `main`, which updates the live site
+
+Notes:
+- Lint, types, 731 unit tests and 384 database tests pass, the production build works, and the e2e suite passes in one run without a retry (375 tests and 2 logins, two workers, 8.8 minutes).
+- With a white cover, all text that lies on it has at least 4.8 : 1. At a quarter of the processor speed, 95% of the frames of home, Browse and a comic take at most 16.8 ms. Both come from `scripts/check-look.ts`, which also takes pictures of every page. It is not part of CI, where the machines differ too much.
+- The glow of the cover behind a page is a little darker than in the preview, because text on it was hard to read with a white cover.
+- Not tried yet: a real phone, and real covers.
+- No new dependency, no migration and no new environment variable.
 
 ## 6. Environment variables
 
