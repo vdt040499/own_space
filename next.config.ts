@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Project rules live in CLAUDE.md; do not let `next dev` write AGENTS.md.
   agentRules: false,
+  // The dev badge covers buttons at the bottom of a phone screen in E2E runs.
+  ...(DIST_DIR === DEFAULT_DIST_DIR ? {} : { devIndicators: false }),
   experimental: {
     agentUpgrade: false,
     // Lets requireAdmin() call forbidden() for a 403 page.

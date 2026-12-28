@@ -67,6 +67,9 @@ export const routes = {
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}`,
     preview: (id: string): string =>
       `${ADMIN_BASE}/chapters/${encodeURIComponent(id)}/preview`,
+    /** The unedited picture of an album photo, for the editor. */
+    photoSource: (photoId: string): string =>
+      `${ADMIN_BASE}/photos/${encodeURIComponent(photoId)}/source`,
     /** An image of an owner-only title. */
     albumPreview: (id: string): string =>
       `${ADMIN_BASE}/titles/${encodeURIComponent(id)}/preview`,

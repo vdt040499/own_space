@@ -21,12 +21,14 @@ import { useOpenPhoto } from "@/components/use-open-photo";
 import type { ActionResult } from "@/lib/action-result";
 import type { AlbumPhoto } from "@/lib/catalog-schemas";
 import { titleImageUrl } from "@/lib/image-url";
+import type { PhotoEdit } from "@/lib/photo-edit";
 import { moveItem } from "@/lib/page-order";
 import { photoHash } from "@/lib/photo-hash";
 import { tileAfterRemoval, type AlbumChoice } from "@/lib/photo-review";
 import type { ProcessingErrorCode } from "@/lib/processing-error";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/en";
+import { PhotoEditor } from "./photo-editor";
 import { PhotoMessage } from "./photo-message";
 import { PhotoReview } from "./photo-review";
 
@@ -41,6 +43,8 @@ export type ManagedPhoto = {
   error: ProcessingErrorCode | null;
   /** True when the original of a failed photo is still there. */
   canRetry: boolean;
+  /** How it is edited now, or `null`. */
+  edit: PhotoEdit | null;
 };
 
 const text = messages.admin.photos;
@@ -85,6 +89,7 @@ export function PhotoManager({
   coverAction,
   deleteAction,
   moveAction,
+  editAction,
   retryAction,
 }: {
   titleId: string;
@@ -100,6 +105,7 @@ export function PhotoManager({
   coverAction: Action;
   deleteAction: Action;
   moveAction: Action;
+  editAction: Action;
   retryAction: Action;
 }) {
   const [shown, setShown] = useOptimistic(photos);
@@ -188,6 +194,10 @@ export function PhotoManager({
       setMoved(album);
     });
   }
+
+  /** By id: tiles may move while the editor is open. */
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = shown.find(({ id }) => id === editingId);
 
   const message = <PhotoMessage error={error} moved={moved} />;
 
@@ -348,7 +358,21 @@ export function PhotoManager({
         onMove={moveToAlbum}
         onCover={chooseCover}
         onDelete={remove}
+        onEdit={(tile) => {
+          setError(null);
+          setMoved(null);
+          setEditingId(shown[tile]!.id);
+        }}
       />
+      {editing ? (
+        <PhotoEditor
+          key={editing.id}
+          photoId={editing.id}
+          saved={editing.edit}
+          onSave={(edit) => editAction({ id: editing.id, edit })}
+          onClosed={() => setEditingId(null)}
+        />
+      ) : null}
     </div>
   );
 }

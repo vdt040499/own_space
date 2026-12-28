@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import {
   addPhotosInput,
+  editPhotoInput,
   idInput,
   movePhotoInput,
   photoUploadRequest,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/admin-schemas";
 import { routes } from "@/lib/routes";
 import { adminAction } from "@/server/admin/action";
+import { editPhoto } from "@/server/admin/photo-edits";
 import {
   addPhotos,
   deletePhoto,
@@ -50,6 +52,12 @@ export const retryPhotoAction = adminAction(idInput, async (input) => {
 
 export const deletePhotoAction = adminAction(idInput, async (input) => {
   const result = await deletePhoto(input, db, getStorage());
+  if (result.ok) refreshAlbum(result.data.titleId);
+  return result;
+});
+
+export const editPhotoAction = adminAction(editPhotoInput, async (input) => {
+  const result = await editPhoto(input, db, getStorage());
   if (result.ok) refreshAlbum(result.data.titleId);
   return result;
 });

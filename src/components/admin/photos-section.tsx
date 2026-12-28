@@ -3,12 +3,14 @@ import Link from "next/link";
 import {
   addPhotosAction,
   deletePhotoAction,
+  editPhotoAction,
   movePhotoAction,
   reorderPhotosAction,
   requestPhotoUploadsAction,
   retryPhotoAction,
   setCoverPhotoAction,
 } from "@/app/admin/albums/actions";
+import { parsePhotoEdit } from "@/lib/photo-edit";
 import type { AlbumChoice } from "@/lib/photo-review";
 import { parseProcessingError } from "@/lib/processing-error";
 import { routes } from "@/lib/routes";
@@ -28,6 +30,8 @@ type StoredPhoto = {
   thumbKey: string | null;
   width: number | null;
   height: number | null;
+  /** Settings of its edit, as saved. */
+  edit: unknown;
 };
 
 /** An album's photos: upload, order, cover and what went wrong. */
@@ -102,6 +106,7 @@ export function PhotosSection({
                 ? (parseProcessingError(error)?.code ?? "unknown")
                 : null,
             canRetry: sourceKey !== null,
+            edit: parsePhotoEdit(photo.edit),
           };
         })}
         albums={albums}
@@ -109,6 +114,7 @@ export function PhotosSection({
         coverAction={setCoverPhotoAction}
         deleteAction={deletePhotoAction}
         moveAction={movePhotoAction}
+        editAction={editPhotoAction}
         retryAction={retryPhotoAction}
       />
     </Panel>

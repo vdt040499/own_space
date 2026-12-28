@@ -1,7 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { FolderInput, Star, Trash2, type LucideIcon } from "lucide-react";
+import {
+  FolderInput,
+  SlidersHorizontal,
+  Star,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import { useMemo, useRef, type ReactNode, type SyntheticEvent } from "react";
 import type { AlbumPhoto } from "@/lib/catalog-schemas";
 import type { AlbumChoice } from "@/lib/photo-review";
@@ -60,6 +66,7 @@ export function PhotoReview({
   onMove,
   onCover,
   onDelete,
+  onEdit,
 }: {
   /** For the names of downloaded photos. */
   slug: string;
@@ -78,6 +85,7 @@ export function PhotoReview({
   onMove: (tile: number, album: AlbumChoice) => void;
   onCover: (tile: number) => void;
   onDelete: (tile: number) => void;
+  onEdit: (tile: number) => void;
 }) {
   const picker = useRef<HTMLDialogElement>(null);
   // A new array cuts off the viewer's slide animation, and this renders again
@@ -116,6 +124,11 @@ export function PhotoReview({
               aria-label={text.review.actions}
               className="mx-auto flex max-w-md"
             >
+              <BarButton
+                Icon={SlidersHorizontal}
+                label={text.editor.edit}
+                onClick={() => onEdit(tile)}
+              />
               <BarButton
                 Icon={FolderInput}
                 label={text.review.move}

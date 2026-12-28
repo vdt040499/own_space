@@ -356,3 +356,148 @@ test("the open photo stays as it is while others are processed", async ({
   await expect(zoomedOut).toBeEnabled();
   await expect(page).toHaveURL(/#photo-2$/);
 });
+
+const { editor } = text;
+const editorDialog = (page: Page) =>
+  page.getByRole("dialog", { name: editor.title });
+const editorButton = (page: Page, name: string) =>
+  editorDialog(page).getByRole("button", { name, exact: true });
+
+/** Opens the editor for the open photo and waits for its picture. */
+async function openEditor(page: Page) {
+  await barButton(page, editor.edit).click();
+  await expect(page.getByTestId("photo-preview")).toBeVisible();
+}
+
+/** Saves the edit and waits until the editor is gone. */
+async function saveEdit(page: Page) {
+  await editorButton(page, editor.save).click();
+  await expect(editorDialog(page)).toHaveCount(0);
+}
+
+test("a photo is edited, and goes back to what it was", async ({
+  page,
+  browser,
+}, testInfo) => {
+  const name = await createAlbum(page, "E2E Dark Room", testInfo);
+  await addPhotos(page, "1.png");
+  await publish(page);
+  await expect(
+    page.getByRole("button", { name: admin.unpublish }),
+  ).toBeVisible();
+  const [original] = await order(page);
+
+  // 1100 x 1600, turned and cut to a square.
+  await openPhoto(page, 1);
+  await expectOpen(page, 1100);
+  await openEditor(page);
+  await expect(editorButton(page, editor.save)).toBeDisabled();
+  await editorButton(page, editor.turnRight).click();
+  await editorButton(page, editor.shapes.square).click();
+  await editorButton(page, editor.filters).click();
+  await editorButton(page, editor.filterNames.warm).click();
+  const preview = page.getByTestId("photo-preview");
+  await expect(preview).toHaveJSProperty("width", 1024);
+  await expect(preview).toHaveJSProperty("height", 1024);
+  await editorButton(page, editor.adjust).click();
+  await expect(
+    editorDialog(page).getByLabel(editor.tones.warmth),
+  ).not.toHaveValue("0");
+  await saveEdit(page);
+  await expectOpen(page, 1100);
+  await expect(page.locator(".yarl__slide_current img")).toHaveJSProperty(
+    "naturalHeight",
+    1100,
+  );
+  expect(await order(page)).not.toEqual([original]);
+
+  const reader = await browser.newContext({ storageState: READER_STATE });
+  const readerPage = await reader.newPage();
+  await readerPage.goto(`/titles/${slugify(name)}`);
+  const seen = readerPage
+    .getByRole("list", { name: messages.album.photos })
+    .locator("img");
+  await expect(seen).toHaveAttribute("height", "1100");
+  const source = await barButton(page, editor.edit).evaluate(() =>
+    performance.getEntriesByType("resource").map((entry) => entry.name),
+  );
+  const sourceUrl = source.find((url) => url.endsWith("/source"));
+  expect(sourceUrl).toBeDefined();
+  expect((await reader.request.get(sourceUrl!)).status()).toBe(403);
+
+  // The settings are still there, and a reset brings the photo back.
+  await openEditor(page);
+  await editorButton(page, editor.filters).click();
+  await expect(editorButton(page, editor.filterNames.warm)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await editorButton(page, editor.reset).click();
+  await expect(editorDialog(page).getByText(editor.resetHint)).toBeVisible();
+  await saveEdit(page);
+  await expect(page.locator(".yarl__slide_current img")).toHaveJSProperty(
+    "naturalHeight",
+    1600,
+  );
+  await readerPage.reload();
+  await expect(seen).toHaveAttribute("height", "1600");
+  await reader.close();
+});
+
+test("a photo is cropped by hand on a phone", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const album = await createAlbum(page, "E2E Pocket Crop", testInfo);
+  await addPhotos(page, "1.png");
+  await openPhoto(page, 1);
+  await expectOpen(page, 1100);
+  await openEditor(page);
+
+  // Nothing sticks out, and saving needs no scrolling.
+  expect(
+    await editorDialog(page).evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBe(0);
+  await expect(editorButton(page, editor.save)).toBeInViewport();
+
+  const frame = (await page.getByTestId("crop-frame").boundingBox())!;
+  const corner = [frame.x + frame.width, frame.y + frame.height] as const;
+  await page.mouse.move(corner[0] - 2, corner[1] - 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    corner[0] - 2 - frame.width / 2,
+    corner[1] - 2 - frame.height / 4,
+    { steps: 5 },
+  );
+  await page.mouse.up();
+
+  // Closing now would lose the crop, so it asks. "No" stays.
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toBe(editor.confirmDiscard);
+    void dialog.dismiss();
+  });
+  await page.keyboard.press("Escape");
+  await expect(editorDialog(page)).toBeVisible();
+
+  // A lost connection keeps the edit on screen.
+  await page.route("**/admin/titles/**", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.continue(),
+  );
+  await editorButton(page, editor.save).click();
+  await expect(editorDialog(page).getByRole("alert")).toHaveText(
+    admin.errors.unexpected,
+  );
+  await page.unroute("**/admin/titles/**");
+
+  await saveEdit(page);
+  await expect(viewer(page, album)).toBeVisible();
+  // Half as wide and three quarters as high, give or take a pixel on screen.
+  const photo = page.locator(".yarl__slide_current img");
+  await expect
+    .poll(() =>
+      photo.evaluate(
+        ({ naturalWidth, naturalHeight }: HTMLImageElement) =>
+          Math.abs(naturalWidth - 550) < 15 &&
+          Math.abs(naturalHeight - 1200) < 15,
+      ),
+    )
+    .toBe(true);
+});
