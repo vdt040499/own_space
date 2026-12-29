@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 /**
- * The provider's player. The URL is signed and expires, so never cache it.
+ * The provider's player, over the whole box around it. The URL is signed and expires, so never cache it.
  *
  * The frame is created by hand so it can be removed when the page is hidden:
  * Next keeps previous pages alive in the DOM, and a hidden video keeps playing.
@@ -24,10 +24,5 @@ export function VideoPlayer({ src, title }: { src: string; title: string }) {
     return () => frame.remove();
   }, [src, title]);
 
-  return (
-    <div
-      ref={box}
-      className="aspect-video w-full overflow-hidden rounded-md bg-black"
-    />
-  );
+  return <div ref={box} className="absolute inset-0" />;
 }

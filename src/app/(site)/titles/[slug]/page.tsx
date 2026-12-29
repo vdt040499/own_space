@@ -7,10 +7,17 @@ import { PageIn } from "@/components/page-motion";
 import { ResumeButton } from "@/components/resume-button";
 import { TitleBackdrop } from "@/components/title-backdrop";
 import { TitleCover } from "@/components/title-cover";
+import {
+  COMIC_COVER_CLASS,
+  COMIC_GRID_CLASS,
+  COMIC_NAME_CLASS,
+  COMIC_TEXT_CLASS,
+} from "@/components/title-layout";
 import { VideoDetails } from "@/components/video-details";
 import { Badge } from "@/components/ui/badge";
 import { progressAccount } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
 import { getTitleBySlug, similarVideos } from "@/server/catalog/queries";
@@ -53,8 +60,8 @@ export default async function TitlePage({
         <header className="relative isolate">
           <TitleBackdrop title={title} />
           {/* On a phone the facts stand beside the cover and the name below it. */}
-          <div className="mx-auto grid max-w-6xl grid-cols-[auto_1fr] gap-x-5 gap-y-6 px-4 pt-6 pb-8 sm:grid-rows-[1fr_auto] sm:gap-x-8 md:gap-x-12 md:px-8 md:pt-12 md:pb-12">
-            <div className="cover-land relative w-44 shrink-0 self-end overflow-hidden rounded-xl shadow-2xl ring-1 shadow-black/70 ring-white/15 sm:row-span-2 sm:w-52 md:w-72">
+          <div className={COMIC_GRID_CLASS}>
+            <div className={cn("cover-land", COMIC_COVER_CLASS)}>
               <div className="aspect-[2/3]">
                 <TitleCover title={title} ratio="2:3" priority />
               </div>
@@ -87,10 +94,8 @@ export default async function TitlePage({
               </div>
             </div>
 
-            <div className="col-span-2 min-w-0 max-w-2xl sm:col-span-1">
-              <h1 className="font-heading text-4xl leading-[1.05] font-bold text-balance break-words md:text-6xl">
-                {title.name}
-              </h1>
+            <div className={COMIC_TEXT_CLASS}>
+              <h1 className={COMIC_NAME_CLASS}>{title.name}</h1>
               <p className="mt-4 max-w-prose text-base leading-relaxed text-foreground/85">
                 {title.description}
               </p>

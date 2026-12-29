@@ -5,6 +5,10 @@ import { PageIn } from "@/components/page-motion";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { SaveViewed } from "@/components/save-viewed";
 import { TitleBackdrop } from "@/components/title-backdrop";
+import {
+  ALBUM_HEADER_CLASS,
+  ALBUM_NAME_CLASS,
+} from "@/components/title-layout";
 import { Badge } from "@/components/ui/badge";
 import type { TitleDetail } from "@/lib/catalog-schemas";
 import { countLabel } from "@/lib/count-label";
@@ -28,10 +32,8 @@ export function AlbumDetails({
       <article>
         <header className="relative isolate">
           <TitleBackdrop title={title} />
-          <div className="mx-auto max-w-6xl px-4 pt-10 pb-8 md:px-8 md:pt-16 md:pb-10">
-            <h1 className="max-w-3xl font-heading text-4xl leading-[1.05] font-bold text-balance break-words md:text-5xl">
-              {title.name}
-            </h1>
+          <div className={ALBUM_HEADER_CLASS}>
+            <h1 className={ALBUM_NAME_CLASS}>{title.name}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
               <FreshBadge fresh={title.fresh} />
               <span className="text-foreground/80">

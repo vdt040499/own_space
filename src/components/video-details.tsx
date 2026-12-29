@@ -4,6 +4,13 @@ import { FreshBadge } from "@/components/fresh-badge";
 import { PageIn } from "@/components/page-motion";
 import { SaveViewed } from "@/components/save-viewed";
 import { TitleBackdrop } from "@/components/title-backdrop";
+import { TitleCover } from "@/components/title-cover";
+import {
+  VIDEO_GRID_CLASS,
+  VIDEO_LIGHT_CLASS,
+  VIDEO_NAME_CLASS,
+  VIDEO_PLAYER_CLASS,
+} from "@/components/title-layout";
 import { Badge } from "@/components/ui/badge";
 import { VideoDownload } from "@/components/video-download";
 import { VideoPlayer } from "@/components/video-player";
@@ -33,19 +40,22 @@ export function VideoDetails({
   return (
     <PageIn>
       <div className="relative isolate">
-        {/* The cover's light behind the player. It ends below it. */}
-        <div className="absolute inset-x-0 top-0 -z-10 h-[26rem] md:h-[36rem]">
+        <div className={VIDEO_LIGHT_CLASS}>
           <TitleBackdrop title={title} />
         </div>
-        <article className="mx-auto grid max-w-6xl gap-10 px-4 pt-6 md:px-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
+        <article className={VIDEO_GRID_CLASS}>
           <div className="flex min-w-0 flex-col gap-4">
             {title.videoId ? (
               <>
                 {/* Signed only after the page has checked login and visibility. */}
-                <VideoPlayer
-                  src={getVideoService().embedUrl(title.videoId)}
-                  title={title.name}
-                />
+                <div className={VIDEO_PLAYER_CLASS}>
+                  {/* Stays behind the player until that shows something. */}
+                  <TitleCover title={title} ratio="16:9" decorative />
+                  <VideoPlayer
+                    src={getVideoService().embedUrl(title.videoId)}
+                    title={title.name}
+                  />
+                </div>
                 <SaveViewed
                   account={account}
                   type="VIDEO"
@@ -55,9 +65,7 @@ export function VideoDetails({
               </>
             ) : null}
 
-            <h1 className="font-heading text-2xl font-bold break-words md:text-3xl">
-              {title.name}
-            </h1>
+            <h1 className={VIDEO_NAME_CLASS}>{title.name}</h1>
 
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <FreshBadge fresh={title.fresh} />

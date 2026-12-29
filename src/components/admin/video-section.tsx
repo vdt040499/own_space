@@ -1,4 +1,5 @@
 import { VideoDownload } from "@/components/video-download";
+import { VIDEO_PLAYER_CLASS } from "@/components/title-layout";
 import { VideoPlayer } from "@/components/video-player";
 import { parseVideoError } from "@/lib/video-error";
 import { messages } from "@/messages/en";
@@ -44,10 +45,12 @@ export function VideoSection({
 
       {ready && bunnyVideoId ? (
         <Panel id="preview" heading={messages.admin.video.previewHeading}>
-          <VideoPlayer
-            src={getVideoService().embedUrl(bunnyVideoId)}
-            title={titleName}
-          />
+          <div className={VIDEO_PLAYER_CLASS}>
+            <VideoPlayer
+              src={getVideoService().embedUrl(bunnyVideoId)}
+              title={titleName}
+            />
+          </div>
           <VideoDownload slug={slug} videoId={bunnyVideoId} />
         </Panel>
       ) : null}

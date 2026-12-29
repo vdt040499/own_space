@@ -82,3 +82,16 @@ test("a similar video opens with only one player alive", async ({ page }) => {
   // Next keeps the old page hidden in the DOM; its player must not stay alive.
   await expect(page.locator("iframe")).toHaveCount(1);
 });
+
+test("the cover stands behind the player until it shows something", async ({
+  page,
+}) => {
+  // A player that never answers.
+  await page.route("**/dev-video/player/**", () => {});
+  await page.goto(TITLE, { waitUntil: "commit" });
+  const player = page.locator("article iframe");
+  await expect(player).toBeVisible();
+  const cover = page.locator("article .aspect-video").first();
+  await expect(cover.locator("img, svg").first()).toBeVisible();
+  expect(await player.boundingBox()).toEqual(await cover.boundingBox());
+});
