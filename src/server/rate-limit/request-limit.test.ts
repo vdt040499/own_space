@@ -93,6 +93,22 @@ describe("checkRequestLimit", () => {
     expect(checkRequestLimit(request(null), limiters, false)).toBeNull();
   });
 
+  it.each(["::1", "127.0.0.1", "::ffff:127.0.0.1"])(
+    "this computer (%s) is never limited outside production, and is in it",
+    (ip) => {
+      const limiters = smallLimiters(0);
+      expect(checkRequestLimit(request(ip), limiters, false)).toBeNull();
+      expect(checkRequestLimit(request(ip), limiters, true)?.status).toBe(429);
+    },
+  );
+
+  it("outside production, another device is still limited", () => {
+    const limiters = smallLimiters(0);
+    expect(
+      checkRequestLimit(request("192.168.1.5"), limiters, false)?.status,
+    ).toBe(429);
+  });
+
   it("in production, no X-Forwarded-For is limited under one shared key", () => {
     const limiters = smallLimiters(1);
     expect(checkRequestLimit(request(null), limiters, true)).toBeNull();

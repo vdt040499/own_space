@@ -9,6 +9,8 @@ import { createSlidingWindow, type SlidingWindow } from "./sliding-window";
 
 const TOO_MANY_REQUESTS = 429;
 const READ_METHODS = new Set(["GET", "HEAD"]);
+/** This computer, as Next writes it into X-Forwarded-For with no proxy. */
+const LOOPBACK = new Set(["::1", "127.0.0.1", "::ffff:127.0.0.1"]);
 
 export type RequestLimiters = { page: SlidingWindow; action: SlidingWindow };
 
@@ -36,10 +38,12 @@ export function tooManyRequests(limiter: SlidingWindow): Response {
 /**
  * Counts one request against its client's budget.
  *
- * @param production - Outside production a request with no X-Forwarded-For
- *   (no proxy in front, as in `next dev` and e2e) is never limited. In
- *   production every request comes through the proxy, so a missing header
- *   shares one budget instead of escaping the limit.
+ * @param production - Outside production a request from this computer (as in
+ *   `next dev` and e2e, where every test would share one budget) is never
+ *   limited. Next fills in X-Forwarded-For itself when no proxy did, so that
+ *   is a loopback address and not only a missing header. In production every
+ *   request comes through the proxy, so both share a budget instead of
+ *   escaping the limit.
  * @returns null when the request may go on, otherwise a 429 response.
  */
 export function checkRequestLimit(
@@ -48,7 +52,7 @@ export function checkRequestLimit(
   production: boolean,
 ): Response | null {
   const ip = clientIp(request.headers);
-  if (!ip && !production) return null;
+  if (!production && (!ip || LOOPBACK.has(ip))) return null;
   const key = ip ?? UNKNOWN_CLIENT;
   const limiter = READ_METHODS.has(request.method)
     ? limiters.page
