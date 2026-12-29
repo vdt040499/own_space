@@ -19,6 +19,8 @@ type TitleCoverProps = {
   decorative?: boolean;
   /** True for the picture that is on screen first. */
   priority?: boolean;
+  /** Also tells React not to hold back the page for this picture. */
+  onLoad?: () => void;
   className?: string;
 };
 
@@ -28,6 +30,7 @@ export function TitleCover({
   ratio,
   decorative = false,
   priority = false,
+  onLoad,
   className,
 }: TitleCoverProps) {
   if (!title.coverKey) {
@@ -54,6 +57,7 @@ export function TitleCover({
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
       decoding="async"
+      onLoad={onLoad}
       className={cn("cover-light size-full object-cover", className)}
       style={lightStyle(title.light)}
     />

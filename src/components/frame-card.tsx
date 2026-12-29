@@ -1,12 +1,12 @@
-import Link from "next/link";
 import { CARD_ART_CLASS, CARD_BOX_CLASS } from "@/components/card-styles";
+import { FlightLink } from "@/components/cover-flight";
 import { FrameArt } from "@/components/frame-art";
 import { FreshBadge } from "@/components/fresh-badge";
 import { TYPE_ICONS } from "@/components/type-icons";
 import { cardMeta, type CardTitle } from "@/lib/card-title";
 import { countLabel } from "@/lib/count-label";
+import { toFlightTitle } from "@/lib/flight-title";
 import { formatDuration } from "@/lib/format-duration";
-import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/en";
 
@@ -49,8 +49,9 @@ export function FrameCard({
   const line = meta ?? (size ? null : cardMeta(title, messages.title.chapter));
 
   return (
-    <Link
-      href={href ?? routes.title(title.slug)}
+    <FlightLink
+      title={toFlightTitle(title)}
+      href={href}
       data-card
       className={cn(
         "group press block scroll-mx-4 rounded-md outline-offset-4",
@@ -97,6 +98,6 @@ export function FrameCard({
           </span>
         ) : null}
       </p>
-    </Link>
+    </FlightLink>
   );
 }

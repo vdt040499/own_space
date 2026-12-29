@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { CARD_ART_CLASS, CARD_BOX_CLASS } from "@/components/card-styles";
+import { FlightLink } from "@/components/cover-flight";
 import { FreshBadge } from "@/components/fresh-badge";
 import { TitleCover } from "@/components/title-cover";
 import { cardMeta, type CardTitle } from "@/lib/card-title";
-import { routes } from "@/lib/routes";
+import { toFlightTitle } from "@/lib/flight-title";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/en";
 
@@ -22,8 +22,8 @@ export function PosterCard({
   const genre = title.genres[0];
 
   return (
-    <Link
-      href={routes.title(title.slug)}
+    <FlightLink
+      title={toFlightTitle(title)}
       data-card
       className={cn(
         "group press block scroll-mx-4 rounded-md outline-offset-4",
@@ -84,6 +84,6 @@ export function PosterCard({
           </p>
         </div>
       </div>
-    </Link>
+    </FlightLink>
   );
 }

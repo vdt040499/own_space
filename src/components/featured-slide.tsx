@@ -1,11 +1,11 @@
-import Link from "next/link";
+import { FlightLink } from "@/components/cover-flight";
 import { FreshBadge } from "@/components/fresh-badge";
 import { TitleBackdrop } from "@/components/title-backdrop";
 import { TitleCover } from "@/components/title-cover";
 import { TYPE_ICONS } from "@/components/type-icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cardMeta, type CardTitle } from "@/lib/card-title";
-import { routes } from "@/lib/routes";
+import { toFlightTitle } from "@/lib/flight-title";
 import { cn } from "@/lib/utils";
 import { messages } from "@/messages/en";
 
@@ -79,8 +79,9 @@ export function FeaturedSlide({ title, first }: FeaturedSlideProps) {
           <p className="mt-3 line-clamp-2 max-w-prose text-base leading-relaxed text-foreground/85 md:line-clamp-3">
             {title.description}
           </p>
-          <Link
-            href={routes.title(title.slug)}
+          {/* The picture does not fly: on a phone it fills the banner. */}
+          <FlightLink
+            title={toFlightTitle(title)}
             className={cn(
               buttonVariants({ size: "lg" }),
               "press mt-5 h-12 rounded-full px-7 text-base",
@@ -88,7 +89,7 @@ export function FeaturedSlide({ title, first }: FeaturedSlideProps) {
           >
             <TypeIcon className="size-4" aria-hidden="true" />
             {isVideo ? messages.home.watchNow : messages.home.readNow}
-          </Link>
+          </FlightLink>
         </div>
       </div>
     </div>
