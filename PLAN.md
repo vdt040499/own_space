@@ -380,6 +380,25 @@ Notes:
 - The owner tried it with sample data on their own phone on 2026-12-29, over the home network. Not tried before the release: real covers.
 - No new dependency, no migration and no new environment variable.
 
+### Phase 19: Colours from the cover
+Design: `docs/superpowers/specs/2026-12-29-cover-colours-design.md`.
+Plan: `docs/superpowers/plans/2026-12-29-phase-19-cover-colours.md`.
+
+- [x] Three colours read from each cover, stored with the picture they are from
+- [x] A job that keeps them up to date, also for covers that exist already
+- [x] Light on pages and cards without a blur, with a limit for text
+- [x] Contrast on the brightest covers, and frame times on a slow processor
+- [ ] Owner: try home, a comic, a video and an album on your own phone
+- [ ] Owner: allow the push to `main`, which updates the live site
+
+Notes:
+- Lint, types, 761 unit tests and 403 database tests pass, the production build works, and the e2e suite passes in one run without a retry (381 passed, 4 skipped, three workers, 6.2 minutes).
+- On white and yellow covers, all text has at least 5.2 : 1. At a quarter of the processor speed, 95% of the frames of home, Browse and a comic take at most 16.8 ms.
+- With the colours of 17 sample covers emptied, the job had read them all again within a minute. The live site fills in its covers the same way after the release.
+- Fixed on the way: all browser tests shared the request limit of one computer (120 actions a minute), so admin tests failed when they ran fast. This computer is no longer limited outside production. Production is unchanged.
+- One migration, which only adds two columns. No new dependency and no new environment variable.
+- Not tried yet: a real phone and real covers.
+
 ## 6. Environment variables
 
 ```bash

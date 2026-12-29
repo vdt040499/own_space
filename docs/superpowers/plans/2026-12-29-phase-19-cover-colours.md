@@ -33,7 +33,8 @@ All code below was tried on 2026-12-29 in a throwaway copy. Then this file was f
 - On the first version, 349 browser tests for readers passed. The only failure was the new test itself, at the sample album: its photos are drawings, not files. The seed now gives these albums their colours. The four tests of `admin-cover.spec.ts` passed after that.
 - `scripts/check-look.ts`: every text has at least 5.2 : 1 on white and yellow covers, and 95% of the frames take at most 16.8 ms at a quarter of the processor speed.
 - With the colours of 17 sample covers emptied, the job had read them all again on its next turn.
-- Not run when this was written: the whole browser suite in one go (task 6), a real phone, and real covers.
+- Not run when this was written: the whole browser suite in one go, a real phone, and real covers. The suite ran in task 6: 381 passed, none failed.
+- Added while building, and not in the tasks below: `src/server/rate-limit/request-limit.ts` no longer limits this computer outside production. Next fills in `X-Forwarded-For` itself, so all browser tests shared 120 actions a minute, and four admin tests failed when the suite ran fast.
 - A Mac on battery falls asleep during long tests, and then tests fail after minutes of waiting. Put `caffeinate -i` in front of the browser suite.
 
 ## Things that are easy to get wrong
@@ -98,7 +99,7 @@ export E2E_DB="$(sed -n 's/^TEST_DATABASE_URL=//p' .env | sed 's/phase19_test/ph
 - Produces from `@/lib/cover-light`: `type CoverLight = readonly [string, string, string]`, `COVER_COLOR_COUNT`, `MAX_LUMINANCE`, `toLight(hex): string`, `coverLight({ slug, coverKey, coverColors, coverColorsKey }): CoverLight | null`.
 - Produces from `@/server/images/read-colors`: `readCoverColors(input: Buffer): Promise<string[]>`, three hex colours. Throws `ImageError`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `src/lib/oklab.test.ts`
 
@@ -297,12 +298,12 @@ describe("readCoverColors", () => {
 });
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `pnpm exec vitest run --project unit src/lib/oklab.test.ts src/lib/cover-light.test.ts src/server/images/read-colors.test.ts`
 Expected: 3 files fail, because the modules do not exist.
 
-- [ ] **Step 3: Write the colour maths** in `src/lib/oklab.ts`
+- [x] **Step 3: Write the colour maths** in `src/lib/oklab.ts`
 
 ```ts
 /** Lightness 0 to 1, then two axes for the hue; far from 0 is a strong colour. */
@@ -366,7 +367,7 @@ export const fromHex = (hex: string): Rgb => [
 ];
 ```
 
-- [ ] **Step 4: Write the light** in `src/lib/cover-light.ts`
+- [x] **Step 4: Write the light** in `src/lib/cover-light.ts`
 
 ```ts
 import { pickPalette } from "./cover-palette";
@@ -446,7 +447,7 @@ export function coverLight(title: {
 }
 ```
 
-- [ ] **Step 5: Read the colours** in `src/server/images/read-colors.ts`
+- [x] **Step 5: Read the colours** in `src/server/images/read-colors.ts`
 
 ```ts
 import { chroma, toHex, toLab, toRgb, type Lab, type Rgb } from "@/lib/oklab";
@@ -511,12 +512,12 @@ export async function readCoverColors(input: Buffer): Promise<string[]> {
 }
 ```
 
-- [ ] **Step 6: Run the tests again**
+- [x] **Step 6: Run the tests again**
 
 Run: the command of step 2, then `pnpm lint && pnpm typecheck`
 Expected: 24 tests pass, no lint or type error.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/lib/oklab* src/lib/cover-light* src/server/images/read-colors*
@@ -540,7 +541,7 @@ git commit -m "feat(covers): read three colours from a cover and make light of t
 
 The two existing `cardArt` tests become tests of `titlePictures`, because that function now does what they check. `toCardTitle` gets the new field in its test.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```diff
 diff --git a/src/lib/album-art.test.ts b/src/lib/album-art.test.ts
@@ -657,12 +658,12 @@ diff --git a/src/server/db/constraints.db.test.ts b/src/server/db/constraints.db
 +});
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `pnpm exec vitest run --project unit src/lib/album-art.test.ts src/lib/card-title.test.ts` and `pnpm exec vitest run --project db src/server/db/constraints.db.test.ts`
 Expected: the new tests fail: `titlePictures` does not exist, and the database does not know `coverColors`.
 
-- [ ] **Step 3: Add the columns**
+- [x] **Step 3: Add the columns**
 
 ```diff
 diff --git a/prisma/schema.prisma b/prisma/schema.prisma
@@ -701,7 +702,7 @@ ALTER TABLE "Title" ADD CONSTRAINT "Title_cover_colors_complete"
 
 Run: `pnpm exec prisma format && pnpm exec prisma generate`
 
-- [ ] **Step 4: Hand the light to pages and cards**
+- [x] **Step 4: Hand the light to pages and cards**
 
 ```diff
 diff --git a/src/components/recent-row.tsx b/src/components/recent-row.tsx
@@ -851,17 +852,17 @@ diff --git a/prisma/seed-core.ts b/prisma/seed-core.ts
    }
 ```
 
-- [ ] **Step 5: Run the tests again**
+- [x] **Step 5: Run the tests again**
 
 Run: the two commands of step 2, then `pnpm lint && pnpm typecheck`
 Expected: all pass. The database tests apply the migration `20261229120000_cover_colours`.
 
-- [ ] **Step 6: Check that the schema and the migrations agree**
+- [x] **Step 6: Check that the schema and the migrations agree**
 
 Run: `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`
 Expected: `No difference detected.`
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add prisma src
@@ -883,7 +884,7 @@ git commit -m "feat(covers): store the colours of a cover with the picture they 
 
 A broken picture counts as a failed try. Storage that cannot be reached does not: it ends the turn, `startRepeating` logs it, and the next turn goes on. Otherwise three minutes without storage would leave every cover without colours until a restart.
 
-- [ ] **Step 1: Write the failing tests** in `src/server/jobs/cover-colors.db.test.ts`
+- [x] **Step 1: Write the failing tests** in `src/server/jobs/cover-colors.db.test.ts`
 
 ```ts
 import { mkdtemp, rm } from "node:fs/promises";
@@ -1163,12 +1164,12 @@ it("never sends the key of the picture to a page", async () => {
 });
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `pnpm exec vitest run --project db src/server/jobs/cover-colors.db.test.ts`
 Expected: FAIL, `./cover-colors` cannot be found.
 
-- [ ] **Step 3: Write the job** in `src/server/jobs/cover-colors.ts`
+- [x] **Step 3: Write the job** in `src/server/jobs/cover-colors.ts`
 
 ```ts
 import "server-only";
@@ -1289,12 +1290,12 @@ export async function addMissingCoverColors(
 }
 ```
 
-- [ ] **Step 4: Run the tests again**
+- [x] **Step 4: Run the tests again**
 
 Run: the command of step 2
 Expected: 14 tests pass.
 
-- [ ] **Step 5: Start it once a minute, and after admin actions that can change a cover**
+- [x] **Step 5: Start it once a minute, and after admin actions that can change a cover**
 
 ```diff
 diff --git a/src/app/admin/albums/actions.ts b/src/app/admin/albums/actions.ts
@@ -1407,7 +1408,7 @@ diff --git a/src/server/jobs/enqueue.ts b/src/server/jobs/enqueue.ts
 +}
 ```
 
-- [ ] **Step 6: Run all database tests**, in two halves at the same time
+- [x] **Step 6: Run all database tests**, in two halves at the same time
 
 ```bash
 (pnpm exec vitest run --project db --shard=1/2) & (TEST_DATABASE_URL="$E2E_DB" pnpm exec vitest run --project db --shard=2/2) & wait
@@ -1416,7 +1417,7 @@ pnpm lint && pnpm typecheck
 
 Expected: 403 tests pass in both halves together, no lint or type error.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src
@@ -1438,7 +1439,7 @@ git commit -m "feat(covers): a job keeps the colours of every cover up to date"
 
 The light behind a loading picture is the background of the `img` in `TitleCover` itself. So every card, the banner and the photos beside an album's cover get it from one place.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `e2e/cover-light.spec.ts`
 
@@ -1530,7 +1531,7 @@ diff --git a/e2e/admin-cover.spec.ts b/e2e/admin-cover.spec.ts
    for (const file of ["stills", "video-file"]) {
 ```
 
-- [ ] **Step 2: Run the first one to make sure it fails**
+- [x] **Step 2: Run the first one to make sure it fails**
 
 ```bash
 TEST_DATABASE_URL="$E2E_DB" pnpm exec tsx e2e/prepare-database.ts
@@ -1539,7 +1540,7 @@ TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test cover-light --project=w360
 
 Expected: FAIL on `/`, because blurred elements are found.
 
-- [ ] **Step 3: Draw it**
+- [x] **Step 3: Draw it**
 
 ```diff
 diff --git a/src/app/globals.css b/src/app/globals.css
@@ -1693,12 +1694,12 @@ diff --git a/src/components/title-cover.tsx b/src/components/title-cover.tsx
  }
 ```
 
-- [ ] **Step 4: Run the tests again**
+- [x] **Step 4: Run the tests again**
 
 Run: `TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test cover-light --project=w360 --project=w768 --project=w1280`, then `pnpm check`
 Expected: 5 passed, which are 3 tests and 2 logins; lint, types, format and 757 unit tests pass. The new test in `admin-cover.spec.ts` runs with the whole suite in task 6.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src e2e
@@ -1717,7 +1718,7 @@ git commit -m "feat(ui): light from the colours of a cover instead of a blurred 
 
 White pictures alone no longer test the light, because it comes from the database now. So the script also sets the three variables to the light of the brightest covers there can be: white and yellow. It now also measures the texts below the video player.
 
-- [ ] **Step 1: Give sample covers their colours, and measure on the brightest covers**
+- [x] **Step 1: Give sample covers their colours, and measure on the brightest covers**
 
 ```diff
 diff --git a/scripts/check-look.ts b/scripts/check-look.ts
@@ -1872,7 +1873,7 @@ diff --git a/scripts/draw-covers.ts b/scripts/draw-covers.ts
    console.log(`${titles.length} covers drawn`);
 ```
 
-- [ ] **Step 2: Start the sample site and run the script**
+- [x] **Step 2: Start the sample site and run the script**
 
 ```bash
 pnpm exec tsx e2e/prepare-database.ts && pnpm exec tsx scripts/draw-covers.ts
@@ -1882,9 +1883,9 @@ pnpm exec tsx scripts/check-look.ts http://localhost:3300 <folder outside the re
 
 Expected: `Contrast: enough` (at least 4.5 : 1 everywhere) and 95% of the frames within 20 ms on home, Browse and the comic.
 
-- [ ] **Step 3: Look at the pictures** of home, Browse, comic, video and album at 360, 768 and 1280 px. The light must look like the cover, no page may be without light, and no gradient may show an edge. Compare them with phase 18: only the light may differ.
+- [x] **Step 3: Look at the pictures** of home, Browse, comic, video and album at 360, 768 and 1280 px. The light must look like the cover, no page may be without light, and no gradient may show an edge. Compare them with phase 18: only the light may differ.
 
-- [ ] **Step 4: See the job fill in covers that exist already**, as it will on the live site. Empty the colours in the sample database, wait a little over a minute and count:
+- [x] **Step 4: See the job fill in covers that exist already**, as it will on the live site. Empty the colours in the sample database, wait a little over a minute and count:
 
 ```bash
 docker exec own_space-db-1 psql -U app -d comic_video_phase19_test -c "UPDATE \"Title\" SET \"coverColors\" = '{}', \"coverColorsKey\" = NULL"
@@ -1894,7 +1895,7 @@ docker exec own_space-db-1 psql -U app -d comic_video_phase19_test -c "SELECT ty
 
 Expected: every comic and video has colours. The three sample albums have none, because their photos are no files. Then stop the server you started.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts
@@ -1908,7 +1909,7 @@ git commit -m "chore: sample covers with colours, and contrast on the brightest 
 **Files:**
 - Modify: `PLAN.md`, `docs/superpowers/plans/2026-12-29-phase-19-cover-colours.md`
 
-- [ ] **Step 1: Run everything**
+- [x] **Step 1: Run everything**
 
 ```bash
 pnpm check
@@ -1930,7 +1931,7 @@ APP_ORIGIN=https://example.invalid NEXT_PUBLIC_CDN_URL=https://cdn.example.inval
 
 Expected: it ends with the list of routes and exit code 0.
 
-- [ ] **Step 2: Add phase 19 to `PLAN.md`**, after phase 18. Tick a line only when its check has passed.
+- [x] **Step 2: Add phase 19 to `PLAN.md`**, after phase 18. Tick a line only when its check has passed.
 
 ```markdown
 ### Phase 19: Colours from the cover
@@ -1947,7 +1948,7 @@ Plan: `docs/superpowers/plans/2026-12-29-phase-19-cover-colours.md`.
 
 Under it, a "Notes" list with the real numbers of step 1 and of task 5.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add PLAN.md docs
