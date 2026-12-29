@@ -1922,7 +1922,7 @@ git add PLAN.md docs
 git commit -m "docs: record phase 20"
 ```
 
-- [ ] **Step 4: Stop and ask the owner to try it.** With their OK, open the sample site on the home network as in phase 19 and give them the address and the sample login. That is a development server: it does not load skeletons ahead, so covers start later there than on the live site. Tell them so. Switch it off afterwards.
+- [x] **Step 4: Stop and ask the owner to try it.** With their OK, open the sample site on the home network as in phase 19 and give them the address and the sample login. That is a development server: it does not load skeletons ahead, so covers start later there than on the live site. Tell them so. Switch it off afterwards.
 
 - [ ] **Step 5: Release, only after the owner allows it.** Merge into `main` and push. GitHub runs the checks and updates the server. There is no migration.
 

@@ -407,8 +407,8 @@ Plan: `docs/superpowers/plans/2026-12-29-phase-20-cover-flies.md`.
 - [x] A skeleton in the shape of the tapped title, with its name, cover and light
 - [x] The cover flies from the card to the page
 - [x] Time on a production build, and Safari's engine
-- [ ] Owner: try a comic, a video and an album on your own phone
-- [ ] Owner: allow the push to `main`, which updates the live site
+- [x] Owner: try a comic, a video and an album on your own phone
+- [x] Owner: allow the push to `main`, which updates the live site
 
 Notes:
 - Lint, types, 762 unit tests and 403 database tests pass, and the production build works.
@@ -417,7 +417,7 @@ Notes:
 - The new tests and `motion.spec.ts` pass in Safari's engine as an iPhone 14.
 - Fixed on the way: since phase 18 the grey loading boxes could not be seen, because their class had the name of a class in shadcn.
 - No migration, no new dependency and no new environment variable.
-- Not tried yet: a real phone, real covers, and Bunny's real player over the cover.
+- The owner tried it with sample data on their own phone on 2026-12-30, over the home network. Not tried before the release: real covers, and Bunny's real player over the cover.
 
 ## 6. Environment variables
 
