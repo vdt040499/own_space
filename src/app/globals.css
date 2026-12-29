@@ -147,6 +147,17 @@
     display: none;
   }
 
+  /*
+   * The light of a cover, from colours that `coverLight` made dark enough for
+   * text. Without colours the variables are not set and nothing is drawn.
+   */
+  .cover-light {
+    background-image:
+      radial-gradient(90% 90% at 12% 8%, var(--light-1), transparent),
+      radial-gradient(90% 100% at 92% 30%, var(--light-2), transparent),
+      linear-gradient(var(--light-3), var(--light-3));
+  }
+
   /* One slide of the banner is the clock for everything inside it. */
   .hero-slide {
     view-timeline: --slide inline;

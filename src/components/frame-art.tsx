@@ -1,3 +1,4 @@
+import { lightStyle } from "@/components/light-style";
 import { TitleCover } from "@/components/title-cover";
 import type { CardTitle } from "@/lib/card-title";
 import { cn } from "@/lib/utils";
@@ -7,7 +8,7 @@ const COLLAGE_CLASS = ["grid-cols-1", "grid-cols-2", "grid-cols-3 grid-rows-2"];
 
 /**
  * Any cover in a 16:9 frame: a video's thumbnail fills it, a comic's poster
- * stands uncropped in front of its own blurred colours, and an album shows its
+ * stands uncropped in front of its own colours, and an album shows its
  * cover with two more photos. This is what lets all types share a row. The
  * parent gives the box: `relative`, 16:9 and `overflow-hidden`.
  */
@@ -18,7 +19,7 @@ export function FrameArt({
 }: {
   title: Pick<
     CardTitle,
-    "slug" | "name" | "type" | "coverKey" | "previewKeys"
+    "slug" | "name" | "type" | "coverKey" | "previewKeys" | "light"
   > & {
     ownerOnly?: boolean;
   };
@@ -61,13 +62,10 @@ export function FrameArt({
     );
   }
   return (
-    <div className={cn("relative size-full", className)}>
-      <TitleCover
-        title={title}
-        ratio="2:3"
-        decorative
-        className="scale-125 opacity-60 blur-lg"
-      />
+    <div
+      className={cn("cover-light relative size-full", className)}
+      style={lightStyle(title.light)}
+    >
       <div
         className={cn(
           "absolute inset-y-[6%] aspect-[2/3] overflow-hidden rounded-sm shadow-lg ring-1 shadow-black/60 ring-white/15",

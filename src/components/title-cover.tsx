@@ -1,4 +1,6 @@
 import { PlaceholderCover } from "@/components/placeholder-cover";
+import { lightStyle } from "@/components/light-style";
+import type { CoverLight } from "@/lib/cover-light";
 import { titleImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 
@@ -7,6 +9,8 @@ type TitleCoverProps = {
     slug: string;
     name: string;
     coverKey: string | null;
+    /** Fills the box until the picture is there. */
+    light?: CoverLight | null;
     /** Only the admin pages have such titles; their images are private. */
     ownerOnly?: boolean;
   };
@@ -50,7 +54,8 @@ export function TitleCover({
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
       decoding="async"
-      className={cn("size-full object-cover", className)}
+      className={cn("cover-light size-full object-cover", className)}
+      style={lightStyle(title.light)}
     />
   );
 }

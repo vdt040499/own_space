@@ -190,6 +190,45 @@ test("the frame at the chosen second is on screen and becomes the cover", async 
   expect(await edges(page)).toEqual(["green", "green"]);
 });
 
+test("a card has the colours of its cover while the picture loads", async ({
+  page,
+}, info) => {
+  const name = info.retry ? `E2E Light ${info.retry}` : "E2E Light";
+  await page.goto("/admin/titles/new");
+  await page.getByLabel(messages.admin.fields.name, { exact: true }).fill(name);
+  await page.getByRole("button", { name: messages.admin.save }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  await page.getByTestId("cover-input").setInputFiles({
+    name: "red.png",
+    mimeType: "image/png",
+    buffer: await sharp({
+      create: { width: 600, height: 900, channels: 3, background: "#f00" },
+    })
+      .png()
+      .toBuffer(),
+  });
+  await page.getByRole("button", { name: cover.save }).click();
+  await expect(page.getByText(cover.done)).toBeVisible();
+
+  // The pictures never arrive.
+  await page.route("**/covers/**", () => {});
+  const art = page
+    .getByRole("link", { name: new RegExp(name) })
+    .locator("img.cover-light");
+  // The colours are read right after the answer to "save".
+  await expect(async () => {
+    await page.goto("/admin", { waitUntil: "domcontentloaded" });
+    await expect(art).toHaveAttribute("style", /--light-1/, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  const { data } = await sharp(await art.screenshot())
+    .resize(1, 1)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  expect(nameOf(data)).toBe("red");
+  expect(data[0]! - data[2]!).toBeGreaterThan(40);
+});
+
 test("a READER gets 403 for the pictures and the file", async ({ browser }) => {
   const reader = await browser.newContext({ storageState: READER_STATE });
   for (const file of ["stills", "video-file"]) {
