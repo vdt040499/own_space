@@ -161,6 +161,9 @@ with sample data.
 
 ## 9. Outline of phase 19: colours from the cover
 
+Its own design: `2026-12-29-cover-colours-design.md`. Where the two differ, that
+one counts.
+
 Today each viewer's phone blurs a cover to colour the page, which is heavy. When
 a cover is saved, the server can find its main colour with `sharp` and store it
 with the title. Pages then draw a plain gradient.
