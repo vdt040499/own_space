@@ -102,7 +102,7 @@ TEST_DATABASE_URL="$E2E_DB" pnpm exec tsx e2e/prepare-database.ts
 **Interfaces:**
 - Produces: the class `shine`, used only by `<Skeleton>`. Nothing else changes for callers.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```diff
 diff --git a/e2e/motion.spec.ts b/e2e/motion.spec.ts
@@ -132,7 +132,7 @@ diff --git a/e2e/motion.spec.ts b/e2e/motion.spec.ts
    const chip = page.getByRole("link", { name: "Tutorial", exact: true });
 ```
 
-- [ ] **Step 2: Run it to make sure it fails**
+- [x] **Step 2: Run it to make sure it fails**
 
 ```bash
 TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test motion --project=w360 --retries=0 -g "loading boxes"
@@ -140,7 +140,7 @@ TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test motion --project=w360 --re
 
 Expected: FAIL, `background-clip` is `text`.
 
-- [ ] **Step 3: Give the class a name of its own**
+- [x] **Step 3: Give the class a name of its own**
 
 ```diff
 diff --git a/src/app/globals.css b/src/app/globals.css
@@ -206,7 +206,7 @@ diff --git a/src/components/ui/skeleton.tsx b/src/components/ui/skeleton.tsx
    );
 ```
 
-- [ ] **Step 4: Run the whole file again**
+- [x] **Step 4: Run the whole file again**
 
 ```bash
 TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test motion --project=w360 --retries=0
@@ -214,7 +214,7 @@ TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test motion --project=w360 --re
 
 Expected: PASS, also "nothing jumps when a page replaces its skeleton".
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src e2e
@@ -236,7 +236,7 @@ git commit -m "fix(ui): loading boxes were hidden by a class of the same name"
 
 One thing looks different: the cover of a comic now stands at the top of its row, not at the bottom. This shows only when the text beside it is taller than the cover.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```diff
 diff --git a/e2e/watch.spec.ts b/e2e/watch.spec.ts
@@ -261,7 +261,7 @@ diff --git a/e2e/watch.spec.ts b/e2e/watch.spec.ts
 +});
 ```
 
-- [ ] **Step 2: Run it to make sure it fails**
+- [x] **Step 2: Run it to make sure it fails**
 
 ```bash
 TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test watch --project=w360 --retries=0 -g "stands behind"
@@ -269,7 +269,7 @@ TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test watch --project=w360 --ret
 
 Expected: FAIL, there is no picture in the box of the player.
 
-- [ ] **Step 3: Write the shared boxes**
+- [x] **Step 3: Write the shared boxes**
 
 `src/components/title-layout.ts`:
 
@@ -303,7 +303,7 @@ export const ALBUM_NAME_CLASS =
   "max-w-3xl font-heading text-4xl leading-[1.05] font-bold text-balance break-words md:text-5xl";
 ```
 
-- [ ] **Step 4: Use them on the pages**
+- [x] **Step 4: Use them on the pages**
 
 ```diff
 diff --git a/src/app/(site)/titles/[slug]/page.tsx b/src/app/(site)/titles/[slug]/page.tsx
@@ -480,7 +480,7 @@ diff --git a/src/components/video-player.tsx b/src/components/video-player.tsx
  }
 ```
 
-- [ ] **Step 5: Run the tests of the three pages**
+- [x] **Step 5: Run the tests of the three pages**
 
 ```bash
 TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test watch title.spec albums.spec --project=w360 --project=w1280 --retries=0
@@ -488,7 +488,7 @@ TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test watch title.spec albums.sp
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src e2e
@@ -513,7 +513,7 @@ git commit -m "refactor(ui): boxes shared by title pages, and the cover behind t
   - `TitleCover` takes `onLoad?: () => void`
   - for tests: `recordFlights(page)`, `seenSoFar(page)`, `forgetSeen(page)`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `src/lib/flight-title.test.ts`:
 
@@ -725,7 +725,7 @@ test("a link that is no card never shows the cover tapped before", async ({
 });
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 ```bash
 pnpm exec vitest run --project unit src/lib/flight-title.test.ts
@@ -734,7 +734,7 @@ TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test cover-flight --project=w36
 
 Expected: the unit test cannot find `./flight-title`. In the browser the three skeletons and the banner button fail, because the skeleton has no name in it. "A link that is no card" passes already and has to go on passing.
 
-- [ ] **Step 3: Remember the tap**
+- [x] **Step 3: Remember the tap**
 
 `src/lib/flight-title.ts`:
 
@@ -806,7 +806,7 @@ export function FlightLink({
 }
 ```
 
-- [ ] **Step 4: Draw what is known**
+- [x] **Step 4: Draw what is known**
 
 `src/components/title-skeleton.tsx`:
 
@@ -1024,7 +1024,7 @@ diff --git a/src/components/title-cover.tsx b/src/components/title-cover.tsx
      />
 ```
 
-- [ ] **Step 5: Let cards and the banner button use the new link**
+- [x] **Step 5: Let cards and the banner button use the new link**
 
 ```diff
 diff --git a/src/components/featured-slide.tsx b/src/components/featured-slide.tsx
@@ -1139,14 +1139,14 @@ diff --git a/src/components/poster-card.tsx b/src/components/poster-card.tsx
  }
 ```
 
-- [ ] **Step 6: Run the tests again**, at all three widths. Expected: PASS.
+- [x] **Step 6: Run the tests again**, at all three widths. Expected: PASS.
 
 ```bash
 pnpm exec vitest run --project unit src/lib/flight-title.test.ts
 TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test cover-flight --project=w360 --project=w768 --project=w1280 --retries=0
 ```
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src e2e
@@ -1165,7 +1165,7 @@ git commit -m "feat(ui): the skeleton of a title shows what the tapped card knew
 - Consumes: `FlightLink`, `useFlight` and the memory of the last tap from task 3.
 - Produces: `FlightStart({ children })` around the one element that is the picture of a card; `FlightEnd({ slug, landing?, className?, children })`, a box with a cover. The class `cover-fly` for `::view-transition-group`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```diff
 diff --git a/e2e/cover-flight.spec.ts b/e2e/cover-flight.spec.ts
@@ -1284,7 +1284,7 @@ diff --git a/e2e/cover-flight.spec.ts b/e2e/cover-flight.spec.ts
  });
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 ```bash
 TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test cover-flight --project=w360 --retries=0
@@ -1292,7 +1292,7 @@ TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test cover-flight --project=w36
 
 Expected: the four tests with a flight fail with an empty list. The others pass.
 
-- [ ] **Step 3: Name the start and the end**
+- [x] **Step 3: Name the start and the end**
 
 ```diff
 diff --git a/src/components/cover-flight.tsx b/src/components/cover-flight.tsx
@@ -1400,7 +1400,7 @@ diff --git a/src/components/cover-flight.tsx b/src/components/cover-flight.tsx
  }
 ```
 
-- [ ] **Step 4: Put them around the pictures**
+- [x] **Step 4: Put them around the pictures**
 
 ```diff
 diff --git a/src/app/(site)/titles/[slug]/page.tsx b/src/app/(site)/titles/[slug]/page.tsx
@@ -1571,7 +1571,7 @@ diff --git a/src/components/video-details.tsx b/src/components/video-details.tsx
                    type="VIDEO"
 ```
 
-- [ ] **Step 5: Set the length of the flight**
+- [x] **Step 5: Set the length of the flight**
 
 ```diff
 diff --git a/src/app/globals.css b/src/app/globals.css
@@ -1595,13 +1595,13 @@ diff --git a/src/app/globals.css b/src/app/globals.css
  ::view-transition-group(mobile-nav) {
 ```
 
-- [ ] **Step 6: Run the tests again**, at all three widths and with `motion.spec.ts`. Expected: PASS.
+- [x] **Step 6: Run the tests again**, at all three widths and with `motion.spec.ts`. Expected: PASS.
 
 ```bash
 TEST_DATABASE_URL="$E2E_DB" pnpm exec playwright test cover-flight motion --project=w360 --project=w768 --project=w1280 --retries=0
 ```
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src e2e
@@ -1618,7 +1618,7 @@ git commit -m "feat(ui): the cover of a tapped card flies to its page"
 **Interfaces:**
 - Consumes: `recordFlights`, `seenSoFar`, `forgetSeen` from task 3.
 
-- [ ] **Step 1: Write the script**
+- [x] **Step 1: Write the script**
 
 `scripts/check-flight.ts`:
 
@@ -1835,7 +1835,7 @@ main().catch((error: unknown) => {
 });
 ```
 
-- [ ] **Step 2: Run it** with fresh accounts and drawn covers. It builds the site itself and takes about a minute.
+- [x] **Step 2: Run it** with fresh accounts and drawn covers. It builds the site itself and takes about a minute.
 
 ```bash
 pnpm exec tsx e2e/prepare-database.ts && pnpm exec tsx scripts/draw-covers.ts
@@ -1844,9 +1844,9 @@ caffeinate -i pnpm exec tsx scripts/check-flight.ts <folder outside the reposito
 
 Expected: `Flights: good`. Every flight starts within 150 ms, also with a late answer and a cover that is not in the cache. The page comes at most about 25 ms later than in the table above for `main`.
 
-- [ ] **Step 3: Look at the pictures** it took. Cover, name and light are there, and the boxes below them can be seen. In the picture without cache, colours stand in the place of the cover.
+- [x] **Step 3: Look at the pictures** it took. Cover, name and light are there, and the boxes below them can be seen. In the picture without cache, colours stand in the place of the cover.
 
-- [ ] **Step 4: Run the tests in Safari's engine.** `pnpm exec playwright install webkit` loads it into Playwright's own cache, not into the project. Save this as `pw-webkit.config.ts` and do not commit it:
+- [x] **Step 4: Run the tests in Safari's engine.** `pnpm exec playwright install webkit` loads it into Playwright's own cache, not into the project. Save this as `pw-webkit.config.ts` and do not commit it:
 
 ```text
 import { devices } from "@playwright/test";
@@ -1874,7 +1874,7 @@ rm pw-webkit.config.ts
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts
@@ -1888,7 +1888,7 @@ git commit -m "chore: time the flight of a cover on a production build"
 **Files:**
 - Modify: `PLAN.md`, `docs/superpowers/plans/2026-12-29-phase-20-cover-flies.md`
 
-- [ ] **Step 1: Run everything.** Look at free memory and disk space first; the browser suite takes six to eight minutes.
+- [x] **Step 1: Run everything.** Look at free memory and disk space first; the browser suite takes six to eight minutes.
 
 ```bash
 pnpm check
@@ -1898,7 +1898,7 @@ TEST_DATABASE_URL="$E2E_DB" caffeinate -i pnpm exec playwright test --workers=3
 
 Expected: no failure and no "flaky" test. The production build was already made by the script of task 5.
 
-- [ ] **Step 2: Add phase 20 to `PLAN.md`**, after phase 19. Tick a line only when its check has passed.
+- [x] **Step 2: Add phase 20 to `PLAN.md`**, after phase 19. Tick a line only when its check has passed.
 
 ```markdown
 ### Phase 20: The cover flies to its page
@@ -1915,7 +1915,7 @@ Plan: `docs/superpowers/plans/2026-12-29-phase-20-cover-flies.md`.
 
 Under it, a "Notes" list with the real numbers of step 1 and of task 5.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add PLAN.md docs

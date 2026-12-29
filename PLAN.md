@@ -399,6 +399,26 @@ Notes:
 - One migration, which only adds two columns. No new dependency and no new environment variable.
 - The owner tried it with sample data on their own phone on 2026-12-29, over the home network. Not tried before the release: real covers.
 
+### Phase 20: The cover flies to its page
+Design: `docs/superpowers/specs/2026-12-29-cover-flies-design.md`.
+Plan: `docs/superpowers/plans/2026-12-29-phase-20-cover-flies.md`.
+
+- [x] Loading boxes that can be seen again
+- [x] A skeleton in the shape of the tapped title, with its name, cover and light
+- [x] The cover flies from the card to the page
+- [x] Time on a production build, and Safari's engine
+- [ ] Owner: try a comic, a video and an album on your own phone
+- [ ] Owner: allow the push to `main`, which updates the live site
+
+Notes:
+- Lint, types, 762 unit tests and 403 database tests pass, and the production build works.
+- All 421 e2e tests have a result: 417 passed, 4 skipped. This was not one clean run. The computer was busy with another program (load above 60 on 8 cores), so tests ran with two workers and could wait up to 25 seconds. In the main run (387 passed) the password test in `accounts.spec.ts` still ran out of time, which kept the 29 admin tests from starting. Run again, both passed.
+- On a production build at 360 px, the cover starts to move 35 to 39 ms after the tap, also with an answer that is 600 ms late or a cover that is not in the cache. The page comes after 364 to 365 ms, about 17 ms later than before.
+- The new tests and `motion.spec.ts` pass in Safari's engine as an iPhone 14.
+- Fixed on the way: since phase 18 the grey loading boxes could not be seen, because their class had the name of a class in shadcn.
+- No migration, no new dependency and no new environment variable.
+- Not tried yet: a real phone, real covers, and Bunny's real player over the cover.
+
 ## 6. Environment variables
 
 ```bash
