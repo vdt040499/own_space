@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FlightEnd } from "@/components/cover-flight";
 import { FrameCard } from "@/components/frame-card";
 import { FreshBadge } from "@/components/fresh-badge";
 import { PageIn } from "@/components/page-motion";
@@ -48,14 +49,14 @@ export function VideoDetails({
             {title.videoId ? (
               <>
                 {/* Signed only after the page has checked login and visibility. */}
-                <div className={VIDEO_PLAYER_CLASS}>
+                <FlightEnd slug={title.slug} className={VIDEO_PLAYER_CLASS}>
                   {/* Stays behind the player until that shows something. */}
                   <TitleCover title={title} ratio="16:9" decorative />
                   <VideoPlayer
                     src={getVideoService().embedUrl(title.videoId)}
                     title={title.name}
                   />
-                </div>
+                </FlightEnd>
                 <SaveViewed
                   account={account}
                   type="VIDEO"

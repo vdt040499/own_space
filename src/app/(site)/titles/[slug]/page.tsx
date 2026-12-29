@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ZodError } from "zod";
 import { AlbumDetails } from "@/components/album-details";
 import { ChapterList } from "@/components/chapter-list";
+import { FlightEnd } from "@/components/cover-flight";
 import { FreshBadge } from "@/components/fresh-badge";
 import { PageIn } from "@/components/page-motion";
 import { ResumeButton } from "@/components/resume-button";
@@ -17,7 +18,6 @@ import { VideoDetails } from "@/components/video-details";
 import { Badge } from "@/components/ui/badge";
 import { progressAccount } from "@/lib/reading-progress";
 import { routes } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import { messages } from "@/messages/en";
 import { requireUser } from "@/server/auth/require";
 import { getTitleBySlug, similarVideos } from "@/server/catalog/queries";
@@ -61,11 +61,11 @@ export default async function TitlePage({
           <TitleBackdrop title={title} />
           {/* On a phone the facts stand beside the cover and the name below it. */}
           <div className={COMIC_GRID_CLASS}>
-            <div className={cn("cover-land", COMIC_COVER_CLASS)}>
+            <FlightEnd slug={title.slug} landing className={COMIC_COVER_CLASS}>
               <div className="aspect-[2/3]">
                 <TitleCover title={title} ratio="2:3" priority />
               </div>
-            </div>
+            </FlightEnd>
 
             <div className="flex min-w-0 flex-col items-start gap-3 self-end">
               <FreshBadge fresh={title.fresh} />

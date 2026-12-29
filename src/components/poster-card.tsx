@@ -1,5 +1,5 @@
 import { CARD_ART_CLASS, CARD_BOX_CLASS } from "@/components/card-styles";
-import { FlightLink } from "@/components/cover-flight";
+import { FlightLink, FlightStart } from "@/components/cover-flight";
 import { FreshBadge } from "@/components/fresh-badge";
 import { TitleCover } from "@/components/title-cover";
 import { cardMeta, type CardTitle } from "@/lib/card-title";
@@ -31,12 +31,16 @@ export function PosterCard({
       )}
     >
       <div className={cn(CARD_BOX_CLASS, "aspect-[2/3]")}>
-        <TitleCover
-          title={title}
-          ratio="2:3"
-          decorative
-          className={CARD_ART_CLASS}
-        />
+        <FlightStart>
+          <div className="size-full">
+            <TitleCover
+              title={title}
+              ratio="2:3"
+              decorative
+              className={CARD_ART_CLASS}
+            />
+          </div>
+        </FlightStart>
         <FreshBadge
           fresh={title.fresh}
           className={cn(

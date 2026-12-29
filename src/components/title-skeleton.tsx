@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { useFlight } from "@/components/cover-flight";
+import { FlightEnd, useFlight } from "@/components/cover-flight";
 import { TitleBackdrop } from "@/components/title-backdrop";
 import { TitleCover } from "@/components/title-cover";
 import {
@@ -64,11 +64,11 @@ function ComicSkeleton({ title }: { title?: FlightTitle }) {
       {title ? <TitleBackdrop title={title} /> : null}
       <div className={COMIC_GRID_CLASS}>
         {title ? (
-          <div className={COMIC_COVER_CLASS}>
+          <FlightEnd slug={title.slug} className={COMIC_COVER_CLASS}>
             <div className="aspect-[2/3]">
               <Cover title={title} ratio="2:3" />
             </div>
-          </div>
+          </FlightEnd>
         ) : (
           <Skeleton className="aspect-[2/3] w-44 rounded-xl sm:row-span-2 sm:w-52 md:w-72" />
         )}
@@ -99,9 +99,9 @@ function VideoSkeleton({ title }: { title: FlightTitle }) {
       </div>
       <div className={VIDEO_GRID_CLASS}>
         <div className="flex min-w-0 flex-col gap-4">
-          <div className={VIDEO_PLAYER_CLASS}>
+          <FlightEnd slug={title.slug} className={VIDEO_PLAYER_CLASS}>
             <Cover title={title} ratio="16:9" />
-          </div>
+          </FlightEnd>
           <p className={VIDEO_NAME_CLASS}>{title.name}</p>
           <Skeleton className="h-5 w-48" />
           <Skeleton className="h-14 w-full max-w-prose" />

@@ -367,6 +367,15 @@
 ::view-transition-new(.page-in) {
   animation: page-in 420ms var(--ease-soft) both;
 }
+/*
+ * The cover on its way from a card to its page. React shows the page only when
+ * this is over, so longer means later.
+ */
+::view-transition-group(.cover-fly) {
+  z-index: 50;
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-soft);
+}
 /* The bars stay where they are while the page between them changes. */
 ::view-transition-group(site-header),
 ::view-transition-group(mobile-nav) {

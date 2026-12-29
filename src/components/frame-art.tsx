@@ -1,3 +1,4 @@
+import { FlightStart } from "@/components/cover-flight";
 import { lightStyle } from "@/components/light-style";
 import { TitleCover } from "@/components/title-cover";
 import type { CardTitle } from "@/lib/card-title";
@@ -29,7 +30,16 @@ export function FrameArt({
 }) {
   if (title.type === "VIDEO") {
     return (
-      <TitleCover title={title} ratio="16:9" decorative className={className} />
+      <FlightStart>
+        <div className="size-full">
+          <TitleCover
+            title={title}
+            ratio="16:9"
+            decorative
+            className={className}
+          />
+        </div>
+      </FlightStart>
     );
   }
   if (title.type === "ALBUM") {
@@ -66,14 +76,16 @@ export function FrameArt({
       className={cn("cover-light relative size-full", className)}
       style={lightStyle(title.light)}
     >
-      <div
-        className={cn(
-          "absolute inset-y-[6%] aspect-[2/3] overflow-hidden rounded-sm shadow-lg ring-1 shadow-black/60 ring-white/15",
-          posterAt === "center" ? "left-1/2 -translate-x-1/2" : "right-[6%]",
-        )}
-      >
-        <TitleCover title={title} ratio="2:3" decorative />
-      </div>
+      <FlightStart>
+        <div
+          className={cn(
+            "absolute inset-y-[6%] aspect-[2/3] overflow-hidden rounded-sm shadow-lg ring-1 shadow-black/60 ring-white/15",
+            posterAt === "center" ? "left-1/2 -translate-x-1/2" : "right-[6%]",
+          )}
+        >
+          <TitleCover title={title} ratio="2:3" decorative />
+        </div>
+      </FlightStart>
     </div>
   );
 }
