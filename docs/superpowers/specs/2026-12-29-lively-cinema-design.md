@@ -175,6 +175,9 @@ the covers that exist. The colour of an "Only me" title must reach only the
 
 ## 10. Outline of phase 20: the cover flies
 
+Its own design: `2026-12-29-cover-flies-design.md`. Where the two differ, that
+one counts. It needs neither the cache nor the fetching ahead described here.
+
 A cover can move from a list to its page only if that page is ready at the
 moment of the tap. Today the skeleton comes first, so nothing flies. The page's
 data would have to be cached and fetched ahead.
