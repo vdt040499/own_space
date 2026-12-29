@@ -1955,7 +1955,7 @@ git add PLAN.md docs
 git commit -m "docs: record phase 19"
 ```
 
-- [ ] **Step 4: Stop and ask the owner to try it.** With their OK, open the sample site on the home network as in phase 18 and give them the address and the sample login. Switch it off afterwards.
+- [x] **Step 4: Stop and ask the owner to try it.** With their OK, open the sample site on the home network as in phase 18 and give them the address and the sample login. Switch it off afterwards.
 
 - [ ] **Step 5: Release, only after the owner allows it.** Merge into `main` and push. GitHub runs the checks and updates the server, which backs up the database first because there is a new migration.
 
