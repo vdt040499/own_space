@@ -1,6 +1,7 @@
 # The cover flies to its page (phase 20)
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-12-29.
+Plan: `docs/superpowers/plans/2026-12-29-phase-20-cover-flies.md`.
 Follows section 10 of `2026-12-29-lively-cinema-design.md`.
 
 ## 1. What and why
@@ -40,8 +41,9 @@ Chromium at phone size:
 | One video in two rows of the home page | Flies from the card that was tapped |
 | Reduced motion | No flight, same content |
 
-**Not tried:** Safari, a real phone, covers from the real CDN, and a tap on
-"Similar videos", which goes from one title page to another.
+**Not tried then:** Safari, a real phone, covers from the real CDN, and a tap on
+"Similar videos". While the plan was written, Safari's engine (WebKit) and similar
+videos were tried and work.
 
 ## 3. How it works
 
@@ -57,16 +59,17 @@ Chromium at phone size:
 Without a remembered title (a typed address, a reload, a link in a text) the
 skeleton looks as it does today.
 
-The code lives in one new file, `src/components/cover-flight.tsx`: the link of a
-card, the start and the end of a flight, and the skeleton that knows its title.
-Cards and pages only wrap their picture with it.
+The memory, the link of a card and the two ends of a flight are in
+`src/components/cover-flight.tsx`. The skeleton is `src/components/title-skeleton.tsx`,
+and it shares its boxes with the pages through `src/components/title-layout.ts`.
+Cards and pages only wrap their picture.
 
 ## 4. What happens where
 
 | Tapped | On the new page |
 |---|---|
 | Comic card (poster or wide frame) | The poster flies to the cover |
-| Video card, also under "Similar videos" | The picture flies to the place of the player, which then covers it |
+| Video card, also under "Similar videos" | The picture flies to the place of the player and stays there until the player shows something |
 | Album card | No flight, because an album page has no cover. Name and light are there at once |
 | Button on the home banner | No flight, because on a phone that picture fills the banner and fades out. Cover, name and light are there at once |
 | Comic under "Recently viewed" | Opens the reader, as today |
@@ -97,8 +100,20 @@ height.
   would show the cover of the card tapped before.
 - **Names must differ for each card, not for each title.** A title can stand in two
   rows of one page, and React refuses two pictures with the same name.
-- **The top bar looked solid during the flight** when the list had been scrolled.
-  To check while building.
+- **The top bar looked solid** while a skeleton stood there. It is clear only on a
+  page that can scroll, so the skeleton is now at least as tall as the screen.
+
+Found while writing the plan:
+
+- **The grey boxes of all skeletons have been invisible since phase 18**, also on the
+  live site. Only the light that passes over them could be seen. Their class
+  `shimmer` has the name of a class in shadcn, which hides the ground. The first
+  task repairs this.
+- **The cover of a comic stood at the bottom of its row**, so a long text beside it
+  would have moved it when the page arrives. It now stands at the top.
+- **On a wide screen the name of a comic can move a little** when the page arrives,
+  because it stands on top of a text whose length is not known. On a phone it does
+  not move.
 
 ## 7. Privacy
 
