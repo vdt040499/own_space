@@ -1,6 +1,6 @@
 /**
  * Looks at the site the way a test cannot: pictures of every page at three
- * widths, the contrast of text over a white cover, and how evenly the pages
+ * widths, the contrast of text over very bright covers, and how evenly the pages
  * scroll on a slow processor. Needs a running development server with drawn
  * covers (`scripts/draw-covers.ts`) and the accounts of `e2e/prepare-database.ts`.
  *
@@ -11,6 +11,8 @@ import { join } from "node:path";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { readE2eAccounts } from "../e2e/support/accounts";
+import { toLight } from "../src/lib/cover-light";
+import { luminance, type Rgb } from "../src/lib/oklab";
 import { messages } from "../src/messages/en";
 
 const WIDTHS = [
@@ -36,8 +38,10 @@ const ON_COVER = [
   ["home", `.hero-slide :is(h1, h2, p), [data-card] p, ${TOP_BAR}`],
   ["comic", `article header :is(h1, p, p > span), ${TOP_BAR}`],
   ["album", `article header :is(h1, p), ${TOP_BAR}`],
-  ["video", TOP_BAR],
+  ["video", `article :is(h1, p, .tabular-nums), ${TOP_BAR}`],
 ] as const;
+/** The brightest covers there can be: the picture and the light it gives. */
+const BRIGHT = { white: "#ffffff", yellow: "#ffe600" } as const;
 const MIN_CONTRAST = 4.5;
 const SETTLE_MS = 1500;
 const SLOWDOWN = 4;
@@ -58,15 +62,6 @@ async function signIn(browser: Browser) {
   const state = await context.storageState();
   await context.close();
   return state;
-}
-
-/** WCAG relative luminance of an sRGB colour, 0 to 1. */
-function luminance([r, g, b]: number[]): number {
-  const part = (value: number) => {
-    const v = value / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * part(r!) + 0.7152 * part(g!) + 0.0722 * part(b!);
 }
 
 /** The text with the lowest contrast against what is really behind it. */
@@ -111,13 +106,15 @@ async function lowestContrast(page: Page, selector: string) {
         .removeAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
-      let lightest = [0, 0, 0];
+      let lightest: Rgb = [0, 0, 0];
       for (let i = 0; i < data.length; i += info.channels) {
-        const pixel = [data[i]!, data[i + 1]!, data[i + 2]!];
+        const pixel: Rgb = [data[i]!, data[i + 1]!, data[i + 2]!];
         if (luminance(pixel) > luminance(lightest)) lightest = pixel;
       }
       const alpha = color[3]! / 255;
-      const seen = lightest.map((v, i) => color[i]! * alpha + v * (1 - alpha));
+      const mix = (i: 0 | 1 | 2) =>
+        color[i]! * alpha + lightest[i] * (1 - alpha);
+      const seen: Rgb = [mix(0), mix(1), mix(2)];
       const ratio = (luminance(seen) + 0.05) / (luminance(lightest) + 0.05);
       return { text, ratio };
     }),
@@ -129,12 +126,6 @@ async function main() {
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const storageState = await signIn(browser);
-  const white = await sharp({
-    create: { width: 60, height: 90, channels: 3, background: "#fff" },
-  })
-    .webp()
-    .toBuffer();
-
   let enough = true;
   await Promise.all(
     WIDTHS.map(async ({ name, width, height }) => {
@@ -148,19 +139,33 @@ async function main() {
         await page.waitForTimeout(SETTLE_MS);
         await page.screenshot({ path: join(out, `${key}-${name}.png`) });
       }
-      await page.route("**/covers/**", (route) =>
-        route.fulfill({ contentType: "image/webp", body: white }),
-      );
-      for (const [key, selector] of ON_COVER) {
-        await page.goto(base + PAGES[key]);
-        await page.waitForTimeout(SETTLE_MS);
-        await page.screenshot({ path: join(out, `white-${key}-${name}.png`) });
-        const lowest = await lowestContrast(page, selector);
-        if (!lowest) throw new Error(`No text found on ${key} at ${name}`);
-        enough &&= lowest.ratio >= MIN_CONTRAST;
-        console.log(
-          `${key} ${name}: ${lowest.ratio.toFixed(1)} : 1 on a white cover, "${lowest.text}"`,
+      for (const [colour, hex] of Object.entries(BRIGHT)) {
+        const body = await sharp({
+          create: { width: 60, height: 90, channels: 3, background: hex },
+        })
+          .webp()
+          .toBuffer();
+        await page.unroute("**/covers/**");
+        await page.route("**/covers/**", (route) =>
+          route.fulfill({ contentType: "image/webp", body }),
         );
+        for (const [key, selector] of ON_COVER) {
+          await page.goto(base + PAGES[key]);
+          const light = toLight(hex);
+          await page.addStyleTag({
+            content: `.cover-light { --light-1: ${light} !important; --light-2: ${light} !important; --light-3: ${light} !important }`,
+          });
+          await page.waitForTimeout(SETTLE_MS);
+          await page.screenshot({
+            path: join(out, `${colour}-${key}-${name}.png`),
+          });
+          const lowest = await lowestContrast(page, selector);
+          if (!lowest) throw new Error(`No text found on ${key} at ${name}`);
+          enough &&= lowest.ratio >= MIN_CONTRAST;
+          console.log(
+            `${key} ${name}: ${lowest.ratio.toFixed(1)} : 1 on a ${colour} cover, "${lowest.text}"`,
+          );
+        }
       }
       await context.close();
     }),

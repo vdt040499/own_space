@@ -9,6 +9,7 @@ import { dirname } from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import sharp from "sharp";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { readCoverColors } from "../src/server/images/read-colors";
 
 type Sky = [
   top: string,
@@ -149,11 +150,15 @@ async function main() {
     const coverKey = `covers/${title.id}/${randomUUID()}.webp`;
     const path = `.dev-storage/public/${coverKey}`;
     await mkdir(dirname(path), { recursive: true });
-    await writeFile(
-      path,
-      await sharp(Buffer.from(svg)).webp({ quality: 84 }).toBuffer(),
-    );
-    await db.title.update({ where: { id: title.id }, data: { coverKey } });
+    const picture = await sharp(Buffer.from(svg))
+      .webp({ quality: 84 })
+      .toBuffer();
+    await writeFile(path, picture);
+    const coverColors = await readCoverColors(picture);
+    await db.title.update({
+      where: { id: title.id },
+      data: { coverKey, coverColors, coverColorsKey: coverKey },
+    });
   }
   await db.$disconnect();
   console.log(`${titles.length} covers drawn`);
