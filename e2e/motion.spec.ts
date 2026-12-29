@@ -123,6 +123,21 @@ test("nothing jumps when a page replaces its skeleton", async ({
   await context.close();
 });
 
+test("loading boxes can be seen", async ({ browser }) => {
+  // Without JavaScript the skeleton is never replaced.
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: READER_STATE,
+  });
+  const page = await context.newPage();
+  await page.goto(COMIC);
+  const box = page.locator('[role="status"] [data-slot="skeleton"]').first();
+  await expect(box).toBeVisible();
+  // A class of the same name in a library once cut the colour to the text.
+  await expect(box).toHaveCSS("background-clip", "border-box");
+  await context.close();
+});
+
 test("the active filter is scrolled into view", async ({ page }) => {
   await open(page, "/browse?genre=tutorial");
   const chip = page.getByRole("link", { name: "Tutorial", exact: true });
