@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/server/db/client";
 import { getStorage } from "@/server/storage";
 import { processChapter } from "./chapter-processor";
+import { addCoverColors } from "./cover-colors";
 import { createJobQueue } from "./job-queue";
 import { processPhoto } from "./photo-processor";
 
@@ -19,5 +20,12 @@ export function enqueueChapter(chapterId: string): void {
 export function enqueuePhoto(photoId: string): void {
   queue.enqueue(`photo:${photoId}`, () =>
     processPhoto(photoId, { db, storage: getStorage() }),
+  );
+}
+
+/** Reads the colours of a title's cover after a change that may concern it. */
+export function enqueueCoverColors(titleId: string): void {
+  queue.enqueue(`colors:${titleId}`, () =>
+    addCoverColors(titleId, { db, storage: getStorage() }),
   );
 }

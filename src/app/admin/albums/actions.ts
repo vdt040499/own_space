@@ -22,11 +22,15 @@ import {
   setCoverPhoto,
 } from "@/server/admin/photos";
 import { db } from "@/server/db/client";
-import { enqueuePhoto } from "@/server/jobs/enqueue";
+import { enqueueCoverColors, enqueuePhoto } from "@/server/jobs/enqueue";
 import { getStorage } from "@/server/storage";
 
-/** The album's page shows every photo; the library its cover and count. */
+/**
+ * The album's page shows every photo; the library its cover and count. Any of
+ * these changes may also give the album another cover.
+ */
 function refreshAlbum(titleId: string): void {
+  enqueueCoverColors(titleId);
   revalidatePath(routes.admin.title(titleId));
   revalidatePath(routes.admin.home);
 }

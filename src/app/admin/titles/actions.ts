@@ -22,6 +22,7 @@ import {
 } from "@/server/admin/titles";
 import { prepareVideoUpload } from "@/server/admin/videos";
 import { db } from "@/server/db/client";
+import { enqueueCoverColors } from "@/server/jobs/enqueue";
 import { syncVideo } from "@/server/jobs/video-sync";
 import { getVideoService, VideoError } from "@/server/video";
 import { getStorage } from "@/server/storage";
@@ -120,6 +121,7 @@ export const processCoverAction = adminAction(
       fromVideo,
     });
     if (result.ok) {
+      enqueueCoverColors(titleId);
       revalidatePath(routes.admin.title(titleId));
       revalidatePath(routes.admin.home);
     }

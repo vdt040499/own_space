@@ -1,5 +1,7 @@
 /** How often files that are still to be deleted are looked for. */
 const DELETION_RETRY_SECONDS = 60;
+/** How often covers whose colours are missing or old are looked for. */
+const COVER_COLORS_SECONDS = 60;
 
 /**
  * Runs once when the Next.js server starts.
@@ -10,6 +12,7 @@ const DELETION_RETRY_SECONDS = 60;
  * - Videos still waiting for the provider are checked on a timer, in case a
  *   webhook is missed. The same check makes missing video covers.
  * - Files that could not be deleted are tried again on a second timer.
+ * - Covers without colours get them on a third timer.
  */
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -30,6 +33,7 @@ export async function register(): Promise<void> {
       { getStorage },
       sync,
       deletions,
+      colors,
       { startRepeating },
     ] = await Promise.all([
       import("@/server/env"),
@@ -37,6 +41,7 @@ export async function register(): Promise<void> {
       import("@/server/storage"),
       import("@/server/jobs/video-sync"),
       import("@/server/jobs/deletions"),
+      import("@/server/jobs/cover-colors"),
       import("@/server/jobs/repeat"),
     ]);
     const services = () => ({
@@ -53,6 +58,11 @@ export async function register(): Promise<void> {
       "deletion.retry",
       () => deletions.retryDeletions(services()),
       DELETION_RETRY_SECONDS,
+    );
+    startRepeating(
+      "cover.colors",
+      () => colors.addMissingCoverColors(services()),
+      COVER_COLORS_SECONDS,
     );
   }
 }
