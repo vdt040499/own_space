@@ -1,6 +1,7 @@
 # Colours from the cover (phase 19)
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-12-29.
+Plan: `docs/superpowers/plans/2026-12-29-phase-19-cover-colours.md`.
 Follows section 9 of `2026-12-29-lively-cinema-design.md`.
 
 ## 1. What and why
@@ -82,6 +83,8 @@ picture from the bucket `imageBucket` names, and saves the colours with its key.
 - After an admin action that can change a cover, it runs for that title at once.
 - A picture that cannot be read is tried three times, then not again until the
   server restarts or the cover changes. The page works without colours.
+- While storage cannot be reached, nothing counts as a try. The job stops and
+  goes on a minute later.
 
 **Covers that exist already** are done by the same job after the update. The
 first design planned a command for this. It is not needed, so there is nothing
@@ -115,7 +118,9 @@ rules for motion stay as they are.
 | A comic in a wide frame (home rows, Browse, admin home) | Second, blurred copy of its cover | Light behind the poster |
 | Every card, while its picture loads | Dark box | Light in the colours of the cover |
 
-`TitleBackdrop`, `FrameArt` and the two cards keep their names and their place.
+`TitleBackdrop` and `FrameArt` keep their names and their place. The light of a
+card is the background of the picture itself, in `TitleCover`, so the banner and
+the photos on an album's card have it too.
 After this phase no page blurs a cover.
 
 ## 7. Privacy
