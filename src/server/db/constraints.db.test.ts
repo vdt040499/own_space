@@ -163,3 +163,30 @@ describe("album photos", () => {
     await expect(makePhoto({ status, ...files })).rejects.toThrow();
   });
 });
+
+describe("the colours of a cover", () => {
+  const three = ["#501141", "#89433d", "#451a42"];
+  const make = (data: object) =>
+    db.title.create({ data: { ...baseTitle, ...data } });
+
+  it("may be missing", async () => {
+    await expect(make({})).resolves.toMatchObject({
+      coverColors: [],
+      coverColorsKey: null,
+    });
+  });
+
+  it("accepts three with the picture they are from", async () => {
+    await expect(
+      make({ coverColors: three, coverColorsKey: "covers/a/1.webp" }),
+    ).resolves.toMatchObject({ coverColors: three });
+  });
+
+  it.each([
+    ["colours without a picture", { coverColors: three }],
+    ["a picture without colours", { coverColorsKey: "k" }],
+    ["two colours", { coverColors: three.slice(1), coverColorsKey: "k" }],
+  ])("rejects %s", async (_name, data) => {
+    await expect(make(data)).rejects.toThrow();
+  });
+});

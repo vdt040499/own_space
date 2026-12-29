@@ -1,3 +1,4 @@
+import { coverLight, type CoverLight } from "./cover-light";
 import type { TitleTypeValue } from "./title-type";
 
 /** Photos an album's card shows beside its cover. */
@@ -23,16 +24,34 @@ export function albumArt(
   };
 }
 
-/** The pictures on any title's card; only an album has more than its cover. */
-export function cardArt(title: {
+/** What decides which picture a title shows. */
+export type CoverSource = {
   type: TitleTypeValue;
   coverKey: string | null;
   photos: readonly { thumbKey: string | null }[];
-}): ReturnType<typeof albumArt> {
+};
+
+/** The pictures of any title; only an album has more than its cover. */
+export function titlePictures(title: CoverSource): ReturnType<typeof albumArt> {
   return title.type === "ALBUM"
     ? albumArt(
         title.coverKey,
         title.photos.map((photo) => photo.thumbKey),
       )
     : { coverKey: title.coverKey, previewKeys: [] };
+}
+
+/** What any title's card shows: its pictures and the light of its cover. */
+export function cardArt(
+  title: CoverSource & {
+    slug: string;
+    coverColors: readonly string[];
+    coverColorsKey: string | null;
+  },
+): ReturnType<typeof albumArt> & { light: CoverLight | null } {
+  const pictures = titlePictures(title);
+  return {
+    ...pictures,
+    light: coverLight({ ...title, coverKey: pictures.coverKey }),
+  };
 }

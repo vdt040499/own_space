@@ -1,4 +1,5 @@
 import type { PrismaClient } from "../src/generated/prisma/client";
+import { pickPalette } from "../src/lib/cover-palette";
 import {
   SEED_CATEGORIES,
   SEED_GENRES,
@@ -151,6 +152,16 @@ export async function seed(db: PrismaClient): Promise<SeedSummary> {
           thumbKey: `seed/${t.slug}/photos/${i + 1}/thumb.webp`,
           ...size,
         })),
+      });
+      // These drawings are no files the server could read colours from.
+      const first = `seed/${t.slug}/photos/1`;
+      const { from, to } = pickPalette(first);
+      await db.title.update({
+        where: { id: title.id },
+        data: {
+          coverColors: [from, from, to],
+          coverColorsKey: `${first}/thumb.webp`,
+        },
       });
       summary.photos += t.photos.length;
     }

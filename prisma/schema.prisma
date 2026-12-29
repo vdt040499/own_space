@@ -74,27 +74,32 @@ model Device {
 }
 
 model Title {
-  id          String        @id @default(cuid())
-  type        TitleType
-  name        String
-  slug        String        @unique
-  description String        @default("")
+  id             String        @id @default(cuid())
+  type           TitleType
+  name           String
+  slug           String        @unique
+  description    String        @default("")
   /// Object key in the public bucket, never a URL. An album has the thumbKey
   /// of the chosen photo here, or null for its first photo.
-  coverKey    String?
-  ageRating   AgeRating?
-  rightsNote  String?
+  coverKey       String?
+  /// Three colours such as "#89433d", read from the picture `coverColorsKey`.
+  /// They count only while the title shows that picture (`coverLight`).
+  /// Written only by src/server/jobs/cover-colors.ts.
+  coverColors    String[]      @default([])
+  coverColorsKey String?
+  ageRating      AgeRating?
+  rightsNote     String?
   /// Videos only; a comic never has one (database CHECK).
-  categoryId  String?
-  status      ContentStatus @default(DRAFT)
+  categoryId     String?
+  status         ContentStatus @default(DRAFT)
   /// Only the ADMIN may see it: never published (database CHECK), and its
   /// images are in the private bucket. Goes from true to false, never back.
-  ownerOnly   Boolean       @default(false)
+  ownerOnly      Boolean       @default(false)
   /// Made up by the app that sent the draft, so sending twice makes one title.
-  importId    String?       @unique
-  publishedAt DateTime?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  importId       String?       @unique
+  publishedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   category Category?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   genres   TitleGenre[]

@@ -1,5 +1,6 @@
 import type { Freshness } from "./freshness";
 import { TITLE_TYPES, type TitleTypeValue } from "./title-type";
+import type { CoverLight } from "./cover-light";
 import { z } from "./zod";
 
 export const PAGE_SIZE = { default: 24, max: 50 } as const;
@@ -61,6 +62,8 @@ export type TitleSummary = {
   coverKey: string | null;
   /** Up to two photos shown beside an album's cover; empty for other types. */
   previewKeys: string[];
+  /** Colours for the light behind it; null while they are not known. */
+  light: CoverLight | null;
   ageRating: AgeRatingValue | null;
   genres: string[];
   /** Latest published chapter of a comic; null for other types. */

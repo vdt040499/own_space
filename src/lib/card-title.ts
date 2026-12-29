@@ -1,4 +1,5 @@
 import type { TitleSummary } from "./catalog-schemas";
+import type { CoverLight } from "./cover-light";
 import { formatDuration } from "./format-duration";
 import type { Freshness } from "./freshness";
 import type { TitleTypeValue } from "./title-type";
@@ -11,6 +12,8 @@ export type CardTitle = {
   coverKey: string | null;
   /** Photos beside an album's cover. */
   previewKeys: string[];
+  /** Colours for the light behind it; null while they are not known. */
+  light: CoverLight | null;
   genres: string[];
   /** Latest published chapter of a comic. */
   latestNumber: number | null;
@@ -40,6 +43,7 @@ export function toCardTitle(t: TitleSummary): CardTitle {
     type: t.type,
     coverKey: t.coverKey,
     previewKeys: t.previewKeys,
+    light: t.light,
     genres: t.genres,
     latestNumber: t.latestNumber,
     durationSec: t.durationSec,

@@ -76,6 +76,8 @@ export function listAdminTitles(db: PrismaClient) {
       name: true,
       type: true,
       coverKey: true,
+      coverColors: true,
+      coverColorsKey: true,
       status: true,
       ownerOnly: true,
       video: { select: { status: true, durationSec: true } },

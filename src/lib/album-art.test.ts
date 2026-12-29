@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { albumArt, cardArt } from "./album-art";
+import { albumArt, cardArt, titlePictures } from "./album-art";
+import { toLight } from "./cover-light";
 
 describe("albumArt", () => {
   it("uses the first photo as the cover and the next two beside it", () => {
@@ -29,20 +30,43 @@ describe("albumArt", () => {
   });
 });
 
-describe("cardArt", () => {
+describe("titlePictures", () => {
   const photos = [{ thumbKey: "a" }, { thumbKey: "b" }];
 
   it("takes an album's pictures from its photos", () => {
-    expect(cardArt({ type: "ALBUM", coverKey: null, photos })).toEqual({
+    expect(titlePictures({ type: "ALBUM", coverKey: null, photos })).toEqual({
       coverKey: "a",
       previewKeys: ["b"],
     });
   });
 
   it("leaves the cover of other titles alone", () => {
-    expect(cardArt({ type: "COMIC", coverKey: null, photos: [] })).toEqual({
-      coverKey: null,
-      previewKeys: [],
+    expect(
+      titlePictures({ type: "COMIC", coverKey: null, photos: [] }),
+    ).toEqual({ coverKey: null, previewKeys: [] });
+  });
+});
+
+describe("cardArt", () => {
+  const album = {
+    type: "ALBUM",
+    slug: "harbor",
+    coverKey: null,
+    coverColors: ["#d8102a", "#2f7f7a", "#3a6ea5"],
+    coverColorsKey: "a",
+  } as const;
+
+  it("has the light of the photo that is the cover", () => {
+    const photos = [{ thumbKey: "a" }, { thumbKey: "b" }];
+    expect(cardArt({ ...album, photos })).toEqual({
+      coverKey: "a",
+      previewKeys: ["b"],
+      light: album.coverColors.map(toLight),
     });
+  });
+
+  it("has no light once another photo comes first", () => {
+    const photos = [{ thumbKey: "b" }, { thumbKey: "a" }];
+    expect(cardArt({ ...album, photos }).light).toBeNull();
   });
 });

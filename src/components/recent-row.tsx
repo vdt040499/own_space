@@ -50,6 +50,7 @@ function savedCard(slug: string, entry: ProgressEntry): CardTitle {
     type: entry.type,
     coverKey: null,
     previewKeys: [],
+    light: null,
     genres: [],
     latestNumber: null,
     durationSec: null,
